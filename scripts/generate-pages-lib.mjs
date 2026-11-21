@@ -32,9 +32,9 @@ function referenceList(references) {
   return references.map(reference => `<li><a href="${escapeHtml(reference.url || '#')}" target="_blank" rel="noopener noreferrer">${escapeHtml(reference.citation)} ↗</a></li>`).join('');
 }
 
-export async function generateCalculatorPages(root = scriptRoot) {
-  const calculatorRoot = resolve(root, 'web', 'calculators');
-  const converterRoot = resolve(root, 'web', 'converters');
+export async function generateCalculatorPages(root = scriptRoot, webRoot = resolve(root, 'web')) {
+  const calculatorRoot = resolve(webRoot, 'calculators');
+  const converterRoot = resolve(webRoot, 'converters');
   const calculatorDefinitions = listPublicCalculators();
   const converterDefinitions = listPublicConverters();
   const calculatorIds = new Set(calculatorDefinitions.map(definition => definition.id));
@@ -89,10 +89,10 @@ export async function generateCalculatorPages(root = scriptRoot) {
 </body></html>`;
     await writeGenerated(resolve(folder, 'index.html'), page);
   }
-  await generateFieldPages(root, calculatorDefinitions);
+  await generateFieldPages(root, calculatorDefinitions, webRoot);
   const definitions = calculatorDefinitions;
   const converterRouteLines = converterDefinitions.map(definition => `  '/converters/${definition.id}/',`).join('\n');
-  const workerPath = resolve(root, 'web', 'sw.js');
+  const workerPath = resolve(webRoot, 'sw.js');
   const worker = await readFile(workerPath, 'utf8');
   const routeLines = definitions.map(definition => `  '/calculators/${definition.id}/',`).join('\n');
   const updatedWorker = worker.replace(
@@ -121,8 +121,8 @@ export async function generateCalculatorPages(root = scriptRoot) {
   return Object.freeze({ calculators: definitions.length, converters: converterDefinitions.length });
 }
 
-export async function generateFieldPages(root = scriptRoot, definitions = listPublicCalculators()) {
-  const outputRoot = resolve(root, 'web', 'fields');
+export async function generateFieldPages(root = scriptRoot, definitions = listPublicCalculators(), webRoot = resolve(root, 'web')) {
+  const outputRoot = resolve(webRoot, 'fields');
   const fieldToolMap = createFieldToolIndex(definitions);
   const slugs = new Set();
   for (const [index, field] of FIELD_DIRECTORY.entries()) {

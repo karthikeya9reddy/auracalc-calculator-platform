@@ -56,13 +56,15 @@ const server = createServer(async (request, response) => {
     return;
   }
   const url = new URL(request.url || '/', 'http://localhost');
-  const file = await chooseFile(url.pathname);
+  let file = await chooseFile(url.pathname);
+  const status = file ? 200 : 404;
+  if (!file && request.headers.accept?.includes('text/html')) file = await chooseFile('/404.html');
   if (!file) {
     response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Not found');
     return;
   }
   const extension = extname(file).toLowerCase();
-  response.writeHead(200, {
+  response.writeHead(status, {
     'Content-Type': mimeTypes.get(extension) || 'application/octet-stream',
     'Cache-Control': servingBuild ? 'public, max-age=300' : 'no-store',
     'X-Content-Type-Options': 'nosniff',

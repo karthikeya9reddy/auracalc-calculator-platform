@@ -1,5 +1,5 @@
-const CACHE_NAME = 'auracalc-shell-v7';
-const RUNTIME_CACHE = 'auracalc-runtime-v7';
+const CACHE_NAME = 'auracalc-shell-v8';
+const RUNTIME_CACHE = 'auracalc-runtime-v8';
 const RUNTIME_LIMIT = 180;
 const APP_SHELL = [
   '/', '/app.css', '/aura-theme.css', '/lenis.css', '/scroll.mjs', '/vendor/lenis.mjs', '/app.mjs', '/home-app.mjs', '/catalog-topics.mjs', '/unified-search.mjs', '/measurement-search.mjs', '/result-report.mjs', '/conversion-handoff.mjs', '/currency-core.mjs', '/currency/', '/currency/currency.mjs', '/builder-core.mjs', '/builder/', '/builder/builder.mjs', '/field-directory-page.mjs', '/storage.mjs', '/ads.mjs', '/manifest.webmanifest', '/icon.svg', '/unit-converter/', '/converters/', '/fields/', '/measure/', '/measure/photo/', '/measure/ar/', '/measure/speed/', '/measure/measure.css', '/measure/measure.mjs', '/measure/speed-core.mjs', '/measure/ar.mjs', '/measure/ar-core.mjs', '/measurement-core.mjs',
@@ -3421,24 +3421,42 @@ self.addEventListener('activate', event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => (key.startsWith('nexora-shell-') || key.startsWith('auracalc-shell-') || key.startsWith('auracalc-runtime-')) && ![CACHE_NAME,RUNTIME_CACHE].includes(key)).map(key => caches.delete(key)))).then(() => self.clients.claim()));
 });
 
+function supportsNavigationQuery(url) {
+  const keys = [...url.searchParams.keys()];
+  if (new Set(keys).size !== keys.length) return false;
+  if (url.pathname === '/') {
+    return keys.every(key => ['feedback', 'calculator', 'field'].includes(key))
+      && ['idea', 'usability', 'calculation', 'accessibility'].includes(url.searchParams.get('feedback'));
+  }
+  if (!['/measure/', '/measure/photo/', '/measure/ar/', '/measure/speed/'].includes(url.pathname)) return false;
+  return keys.every(key => key === 'mode' || key === 'locale')
+    && (!url.searchParams.has('mode') || ['photo', 'ar', 'speed'].includes(url.searchParams.get('mode')))
+    && (!url.searchParams.has('locale') || ['en-US', 'en-GB', 'de-DE', 'fr-FR', 'hi-IN'].includes(url.searchParams.get('locale')));
+}
+
 let cacheWrite = Promise.resolve();
 self.addEventListener('fetch', event => {
   const requestUrl = new URL(event.request.url);
   if (requestUrl.pathname.startsWith('/api/')) return;
-  if (event.request.method !== 'GET' || requestUrl.origin !== self.location.origin || requestUrl.search) return;
-  const responseTask = fetch(event.request).then(response => {
+  if (event.request.method !== 'GET' || requestUrl.origin !== self.location.origin) return;
+  if (requestUrl.search && (event.request.mode !== 'navigate' || !supportsNavigationQuery(requestUrl))) return;
+  // These routes serve static HTML. Query state remains in the address bar for
+  // the page to interpret. The worker fetches and caches only the bare route.
+  const cacheKey = requestUrl.search ? requestUrl.origin + requestUrl.pathname : event.request;
+  const responseTask = fetch(cacheKey).then(response => {
     if (response.ok) {
       const copy = response.clone();
       cacheWrite = cacheWrite.catch(() => {}).then(async () => {
         const cache = await caches.open(RUNTIME_CACHE);
-        await cache.put(event.request, copy);
+        await cache.put(cacheKey, copy);
         const keys = await cache.keys();
         for (const key of keys.slice(0, Math.max(0, keys.length - RUNTIME_LIMIT))) await cache.delete(key);
       }).catch(() => {}); // A full/private browser cache must not break calculations.
     }
     return response;
   }).catch(async () => {
-    const cached = await caches.match(event.request);
+    const cached = await caches.match(cacheKey, { cacheName: RUNTIME_CACHE })
+      || await caches.match(cacheKey, { cacheName: CACHE_NAME });
     if (cached) return cached;
     if (event.request.mode === 'navigate') return (await caches.match('/offline.html')) || new Response('Offline. Reconnect to open this tool.', { status: 503 });
     return new Response('Offline and this resource has not been cached.', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
