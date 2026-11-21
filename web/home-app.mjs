@@ -888,11 +888,6 @@ function setupNavigation() {
 
 function setupLocale() {
   if (localeSelect && localeSupported.has(locale)) localeSelect.value = locale;
-  localeSelect?.addEventListener('change', () => {
-    if (localeSupported.has(localeSelect.value)) locale = localeSelect.value;
-    renderCatalog();
-    renderFields();
-  });
   document.addEventListener('nexora:locale-change', () => {
     const value = localeSelect?.value;
     if (localeSupported.has(value)) locale = value;
