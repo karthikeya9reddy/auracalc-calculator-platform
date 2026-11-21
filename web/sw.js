@@ -10,7 +10,7 @@ const APP_SHELL = [
   '/src/calculation-core/units.mjs', '/src/calculation-core/number-input.mjs', '/src/calculation-core/quantity.mjs',
   '/src/calculation-core/definition.mjs', '/src/calculation-core/registry.mjs', '/src/calculation-core/engine.mjs',
   '/src/calculation-core/workflow.mjs',
-  '/experience.css', '/builder/studio.mjs', '/builder/studio.css', '/measure/lab.css', '/measure/demo.svg', '/offline.html',
+  '/experience.css', '/report.css', '/builder/studio.mjs', '/builder/studio.css', '/measure/lab.css', '/measure/demo.svg', '/offline.html',
 ];
 
 // Discoverable routes are not downloaded on install. Catalog growth must not

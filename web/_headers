@@ -4,6 +4,7 @@
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: SAMEORIGIN
   Permissions-Policy: camera=(self), geolocation=(self), xr-spatial-tracking=(self), microphone=()
+  Content-Security-Policy-Report-Only: default-src 'none'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' https://fonts.googleapis.com; style-src-attr 'none'; font-src 'self' https://fonts.gstatic.com; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' https://api.frankfurter.dev https://cloudflareinsights.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; frame-ancestors 'self'; base-uri 'none'; form-action 'self'
   Cache-Control: public, max-age=300, must-revalidate
 
 /sw.js

@@ -1,5 +1,5 @@
 import { createServer } from 'node:http';
-import { access, realpath, stat } from 'node:fs/promises';
+import { access, readFile, realpath, stat } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { handleLocalVision, handleVisionStatus } from './vision-service.mjs';
@@ -10,6 +10,19 @@ const staticRoot = resolve(projectRoot, 'dist');
 const webRoot = servingBuild ? staticRoot : resolve(projectRoot, 'web');
 const listenPort = Number.parseInt(process.env.AURACALC_PORT || process.env.NEXORA_PORT || '4173', 10);
 const listenHost = process.env.AURACALC_HOST || process.env.NEXORA_HOST || '127.0.0.1';
+const reportOnly = 'Content-Security-Policy-Report-Only';
+const headerFile = await readFile(resolve(webRoot, '_headers'), 'utf8').catch(error => {
+  if (error.code !== 'ENOENT') throw error;
+  return '';
+});
+const previewHeaders = {};
+for (const name of [reportOnly, 'Permissions-Policy', 'X-Frame-Options']) {
+  const prefix = `${name}:`;
+  const value = headerFile.split(/\r?\n/).map(line => line.trim()).find(line => line.startsWith(prefix));
+  if (!value) continue;
+  const headerName = name === reportOnly && process.env.AURACALC_ENFORCE_CSP === '1' ? 'Content-Security-Policy' : name;
+  previewHeaders[headerName] = value.slice(prefix.length).trim();
+}
 const mimeTypes = new Map([
   ['.html', 'text/html; charset=utf-8'], ['.css', 'text/css; charset=utf-8'],
   ['.js', 'text/javascript; charset=utf-8'], ['.mjs', 'text/javascript; charset=utf-8'],
@@ -65,6 +78,7 @@ const server = createServer(async (request, response) => {
   }
   const extension = extname(file).toLowerCase();
   response.writeHead(status, {
+    ...previewHeaders,
     'Content-Type': mimeTypes.get(extension) || 'application/octet-stream',
     'Cache-Control': servingBuild ? 'public, max-age=300' : 'no-store',
     'X-Content-Type-Options': 'nosniff',
