@@ -411,11 +411,14 @@ export function convertValue(value, fromUnitId, toUnitId) {
   }
   if (from === to) return value;
   const linear = from.offset === 0 && to.offset === 0;
-  // Apply one scale ratio so a representable answer survives an oversized
-  // or tiny intermediate in the base unit. Offset units keep their affine relation.
-  const converted = linear
+  const baseValue = value * from.scale + from.offset;
+  const throughBase = (baseValue - to.offset) / to.scale;
+  // Keep the established rounding at ordinary magnitudes. A direct ratio
+  // rescues linear conversions whose base intermediate is outside normal range.
+  const baseLosesRange = !Number.isFinite(baseValue) || Math.abs(baseValue) < 2 ** -1022;
+  const converted = linear && value !== 0 && (baseLosesRange || !Number.isFinite(throughBase) || throughBase === 0)
     ? value * (from.scale / to.scale)
-    : (value * from.scale + from.offset - to.offset) / to.scale;
+    : throughBase;
   if (!Number.isFinite(converted)) {
     throw new CalculationError('NON_FINITE_RESULT', 'Unit conversion produced a non-finite result.', { fromUnitId, toUnitId });
   }
