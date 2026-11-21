@@ -1,0 +1,258 @@
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { createServer } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import test from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
+import { fileURLToPath } from 'node:url';
+
+// Opt in with AURACALC_CHROME_PATH and a Node runtime with WebSocket.
+const chromePath = process.env.AURACALC_CHROME_PATH;
+const skip = !chromePath || typeof WebSocket !== 'function'
+  ? 'Set AURACALC_CHROME_PATH to Chrome and use Node with WebSocket support.'
+  : false;
+
+async function waitFor(check, description) {
+  for (let attempt = 0; attempt < 200; attempt++) {
+    const result = await check();
+    if (result) return result;
+    await delay(100);
+  }
+  assert.fail(`Timed out waiting for ${description}`);
+}
+
+async function availablePort() {
+  const probe = createServer();
+  probe.listen(0, '127.0.0.1');
+  await once(probe, 'listening');
+  const port = probe.address().port;
+  await new Promise(resolve => probe.close(resolve));
+  return port;
+}
+
+async function connectToPage(profile) {
+  const info = await waitFor(() => readFile(join(profile, 'DevToolsActivePort'), 'utf8').catch(() => null), 'Chrome DevTools port');
+  const port = Number.parseInt(info, 10);
+  const targets = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
+  const socket = new WebSocket(targets.find(target => target.type === 'page').webSocketDebuggerUrl);
+  await new Promise((resolve, reject) => {
+    socket.addEventListener('open', resolve, { once: true });
+    socket.addEventListener('error', reject, { once: true });
+  });
+  const pending = new Map();
+  let id = 0;
+  socket.addEventListener('message', ({ data }) => {
+    const message = JSON.parse(data);
+    const request = pending.get(message.id);
+    if (!request) return;
+    pending.delete(message.id);
+    if (message.error) request.reject(new Error(message.error.message));
+    else request.resolve(message.result);
+  });
+  const send = (method, params) => new Promise((resolve, reject) => {
+    pending.set(++id, { resolve, reject });
+    socket.send(JSON.stringify({ id, method, params }));
+  });
+  const evaluate = async expression => {
+    const { result, exceptionDetails } = await send('Runtime.evaluate', { expression, returnByValue: true });
+    assert.equal(exceptionDetails, undefined, exceptionDetails?.exception?.description);
+    return result.value;
+  };
+  return { send, evaluate, close: () => socket.close() };
+}
+
+test('browser calculator exposes actions only for the current valid inputs', { skip, timeout: 180_000 }, async () => {
+  const port = await availablePort();
+  const origin = `http://127.0.0.1:${port}`;
+  const profile = await mkdtemp(join(tmpdir(), 'auracalc-result-test-'));
+  const cwd = fileURLToPath(new URL('../../', import.meta.url));
+  const server = spawn(process.execPath, ['scripts/dev-server.mjs'], {
+    cwd, stdio: 'ignore', windowsHide: true,
+    env: { ...process.env, AURACALC_PORT: String(port), AURACALC_HOST: '127.0.0.1', OPENAI_API_KEY: '' },
+  });
+  const chrome = spawn(chromePath, ['--headless=new', '--disable-background-networking', '--no-first-run',
+    '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank'], { stdio: 'ignore', windowsHide: true });
+  let browser;
+  try {
+    await waitFor(() => fetch(origin).then(response => response.ok, () => false), 'local site');
+    browser = await connectToPage(profile);
+    const { send, evaluate } = browser;
+    await send('Network.enable');
+    await send('Network.setBypassServiceWorker', { bypass: true });
+    const visit = async (route, selector = '.calculator-form') => {
+      await send('Page.navigate', { url: origin + route });
+      await waitFor(() => evaluate(`location.pathname === ${JSON.stringify(route)} && !!document.querySelector(${JSON.stringify(selector)})`), route);
+    };
+    const enter = async () => {
+      const key = { key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 };
+      await send('Input.dispatchKeyEvent', { ...key, type: 'keyDown', text: '\r' });
+      await send('Input.dispatchKeyEvent', { ...key, type: 'keyUp' });
+    };
+    const state = () => evaluate(`(() => {
+      const card = document.querySelector('.result-card');
+      return {
+        output: card.querySelector('.result-main strong')?.textContent ?? null,
+        actions: [...card.querySelectorAll('.result-actions button')].map(button => button.textContent),
+        flow: !!card.querySelector('.smart-next-steps'),
+        message: card.querySelector('.result-empty p')?.textContent ?? '',
+        live: card.getAttribute('aria-live'),
+        saved: JSON.parse(localStorage.getItem('nexora.history.v1') || '[]').length,
+      };
+    })()`);
+    const assertInactive = async message => {
+      const result = await state();
+      assert.equal(result.output, null);
+      assert.deepEqual(result.actions, []);
+      assert.equal(result.flow, false);
+      assert.equal(result.live, 'polite');
+      assert.match(result.message, message);
+    };
+
+    await visit('/calculators/percentage-change/');
+    await evaluate(`(() => {
+      const [before, after] = document.querySelectorAll('.calculator-form input');
+      before.value = '100';
+      after.value = '125';
+      after.focus();
+    })()`);
+    await enter();
+    const valid = await state();
+    assert.equal(valid.output, '25%');
+    assert.ok(valid.flow);
+    for (const action of ['Save to history', 'Copy answer', 'Download text', 'Print / PDF']) assert.ok(valid.actions.includes(action));
+    await evaluate("document.querySelector('.result-actions button').click()");
+    assert.equal((await state()).saved, 1);
+
+    await evaluate(`(() => {
+      const after = document.querySelectorAll('.calculator-form input')[1];
+      after.value = '-';
+      after.dispatchEvent(new Event('input', { bubbles: true }));
+      after.focus();
+    })()`);
+    await assertInactive(/Inputs changed/);
+    await enter();
+    await assertInactive(/No result was produced/);
+    assert.equal(await evaluate("document.activeElement.getAttribute('role')"), 'alert');
+
+    await evaluate(`(() => {
+      const after = document.querySelectorAll('.calculator-form input')[1];
+      after.value = '150';
+      after.dispatchEvent(new Event('input', { bubbles: true }));
+      after.focus();
+    })()`);
+    await enter();
+    assert.equal((await state()).output, '50%');
+
+    await evaluate(`(() => {
+      const form = document.querySelector('.calculator-form');
+      form.querySelectorAll('input')[1].value = '';
+      form.requestSubmit();
+    })()`);
+    await assertInactive(/Check the highlighted inputs/);
+    await evaluate(`(() => {
+      const form = document.querySelector('.calculator-form');
+      form.querySelectorAll('input')[1].value = '150';
+      form.requestSubmit();
+    })()`);
+    assert.equal((await state()).output, '50%');
+
+    // Exercise native invalid without an edit event or a submit event.
+    await evaluate(`(() => {
+      const form = document.querySelector('.calculator-form');
+      form.noValidate = false;
+      window.submissions = 0;
+      form.addEventListener('submit', () => window.submissions++);
+      const after = form.querySelectorAll('input')[1];
+      after.value = '';
+      after.focus();
+    })()`);
+    await enter();
+    await assertInactive(/Check the highlighted inputs/);
+    assert.equal(await evaluate('window.submissions'), 0);
+    assert.equal((await state()).saved, 1);
+
+    await visit('/calculators/ohms-law/');
+    await evaluate(`(() => {
+      const form = document.querySelector('.calculator-form');
+      form.elements.current.value = '32';
+      form.elements.resistance.value = '12';
+      form.requestSubmit();
+    })()`);
+    assert.equal((await state()).output, '384 V');
+    await evaluate(`(() => {
+      const select = document.querySelector('select[aria-label="Voltage display unit"]');
+      select.value = 'mV';
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    })()`);
+    const formatted = await state();
+    assert.match(formatted.output, /^384[\s,]?000 mV$/);
+    assert.ok(formatted.actions.includes('Download text'));
+    assert.ok(formatted.flow);
+
+    await evaluate(`(() => {
+      const select = document.querySelector('#unit-current');
+      select.value = 'mA';
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    })()`);
+    await assertInactive(/Inputs changed/);
+    await evaluate("document.querySelector('.calculator-form').requestSubmit()");
+    assert.equal((await state()).output, '0.384 V');
+
+    await evaluate(`(() => {
+      const voltage = document.querySelector('#input-voltage');
+      voltage.value = '1';
+      voltage.dispatchEvent(new Event('input', { bubbles: true }));
+    })()`);
+    await assertInactive(/Inputs changed/);
+    await evaluate("document.querySelector('.calculator-form').requestSubmit()");
+    await assertInactive(/No result was produced/);
+    assert.equal((await state()).saved, 1);
+
+    await visit('/calculators/rectangle-area/');
+    await evaluate(`(() => {
+      document.querySelector('.calculator-form .input-help-link').click();
+      document.querySelectorAll('.input-assistant-tab')[1].click();
+      document.querySelector('.input-assistant-tool').click();
+      const form = document.querySelector('.input-assistant-form');
+      form.querySelector('input').value = '10';
+      form.requestSubmit();
+    })()`);
+    assert.equal(await evaluate("!!document.querySelector('.input-assistant-transfer')"), true);
+    await evaluate(`(() => {
+      const form = document.querySelector('.input-assistant-form');
+      form.querySelector('input').value = '';
+      form.requestSubmit();
+    })()`);
+    assert.equal(await evaluate("document.querySelector('.input-assistant-result').hidden"), true);
+    assert.equal(await evaluate("!!document.querySelector('.input-assistant-transfer')"), false);
+
+    await visit('/converters/', '#unitValue');
+    const outputs = await evaluate(`(() => {
+      const output = () => document.querySelector('.unit-result strong').textContent;
+      const value = document.querySelector('#unitValue');
+      value.value = '10';
+      value.dispatchEvent(new Event('input', { bubbles: true }));
+      const length = output();
+      [...document.querySelectorAll('.converter-quick-category')].find(button => button.textContent === 'Mass').click();
+      const mass = output();
+      const category = document.querySelector('#unitCategory');
+      category.selectedIndex = [...category.options].findIndex(option => option.textContent === 'Temperature');
+      category.dispatchEvent(new Event('change', { bubbles: true }));
+      return [length, mass, output()];
+    })()`);
+    assert.ok(outputs.every(output => output && output !== '—'));
+    assert.equal(new Set(outputs).size, 3);
+  } finally {
+    browser?.close();
+    server.kill();
+    if (chrome.exitCode === null) {
+      const exited = once(chrome, 'exit');
+      chrome.kill();
+      await Promise.race([exited, delay(2_000, null, { ref: false })]);
+    }
+    await rm(profile, { recursive: true, force: true, maxRetries: 5 });
+  }
+});

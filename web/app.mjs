@@ -25,7 +25,7 @@ import {
   setHistoryEnabled,
 } from './storage.mjs';
 import { mountSponsoredPlacements } from './ads.mjs';
-import { configureNumericInput } from './numeric-input.mjs';
+import { configureNumericInput, watchCalculationInputs } from './numeric-input.mjs';
 import { numberToEnglishWords } from './number-words.mjs';
 import { renderCalculationVisual } from './visual-system.mjs';
 import { compatibleNextSteps, recommendNextSteps } from './next-step-engine.mjs';
@@ -509,6 +509,7 @@ function readRawInputs(form, definition) {
 }
 
 function renderCalculatorPage(definition, runtime) {
+  currentCalculation = null;
   const restoration = takeSessionValue('nexora.restore.v1');
   const workflowPayload = takeSessionValue('nexora.pending-workflow.v1');
   const measurementPayload = takeSessionValue('auracalc.visual-measurement.v1');
@@ -608,11 +609,19 @@ function renderCalculatorPage(definition, runtime) {
   resultCard.append(renderEmptyResult());
   runtime.append(formCard, resultCard);
 
+  watchCalculationInputs(form, definition.inputs, () => {
+    if (currentCalculation || !error.hidden) {
+      error.hidden = true;
+      clearCalculationResult(resultCard, 'Inputs changed. Calculate again to see an updated result.');
+    }
+  }, () => {
+    error.hidden = true;
+    clearCalculationResult(resultCard, 'No result was produced. Check the highlighted inputs and calculate again.');
+  });
   form.addEventListener('reset', () => {
     error.hidden = true;
-    currentCalculation = null;
     pendingHandoff = null;
-    resultCard.replaceChildren(renderEmptyResult());
+    clearCalculationResult(resultCard);
   });
   form.addEventListener('submit', event => {
     event.preventDefault();
@@ -631,7 +640,6 @@ function renderCalculatorPage(definition, runtime) {
       currentCalculation.workflowContext = workflowContext;
       renderCalculationResult(definition, result, rawInputs, resultCard, pendingHandoff, workflowContext);
     } catch (calculationError) {
-      currentCalculation = null;
       const message = calculationError instanceof CalculationError
         ? calculationError.message
         : 'This input could not be processed. Check the values and try again.';
@@ -640,7 +648,7 @@ function renderCalculatorPage(definition, runtime) {
       error.tabIndex = -1;
       error.focus({ preventScroll: true });
       error.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
-      resultCard.replaceChildren(renderEmptyResult('No result was produced. Fix the issue above and calculate again.'));
+      clearCalculationResult(resultCard, 'No result was produced. Fix the issue above and calculate again.');
     }
   });
   if (currencyControl) {
@@ -673,6 +681,12 @@ function renderEmptyResult(message = 'Your result and its method will appear her
   const empty = node('div', 'result-empty');
   empty.append(node('span', 'result-empty-icon', '∑'), node('strong', '', 'Ready when you are'), node('p', '', message));
   return empty;
+}
+
+function clearCalculationResult(resultCard, message) {
+  currentCalculation = null;
+  if (message && resultCard.querySelector('.result-empty p')?.textContent === message) return;
+  resultCard.replaceChildren(renderEmptyResult(message));
 }
 
 function formatOutput(definition, outputField, outputRecord, unitId = outputRecord.unit, currencyCode = activeCurrencyCode) {
@@ -1038,7 +1052,7 @@ function initCalculatorPage() {
     if (localeHint) localeHint.textContent = `Enter values and choose a unit for each quantity. Number format: ${locale}.`;
     if (currentCalculation?.definition.id === definition.id) {
       const resultCard = runtime.querySelector('.result-card');
-      if (resultCard) renderCalculationResult(definition, currentCalculation.result, currentCalculation.rawInputs, resultCard, currentCalculation.handoff, workflowContext);
+      if (resultCard) clearCalculationResult(resultCard, 'Number format changed. Check your inputs and calculate again.');
     }
   });
 }
@@ -1098,7 +1112,7 @@ function initUnitConverter() {
     const quick = node('button', 'converter-quick-category', name);
     quick.type = 'button';
     quick.setAttribute('aria-pressed', 'false');
-    quick.addEventListener('click', () => selectGroup(group.key));
+    quick.addEventListener('click', () => changeCategory(group.key));
     quickCategories.append(quick);
   }
 
@@ -1184,6 +1198,11 @@ function initUnitConverter() {
     fillUnitSelect(toSelect, group, preferredTo || suggestedTo);
   }
 
+  function changeCategory(key) {
+    selectGroup(key);
+    runConversion();
+  }
+
   function runConversion({ save = false } = {}) {
     error.textContent = '';
     try {
@@ -1249,7 +1268,7 @@ function initUnitConverter() {
       ? `Inputs restored from ${restoration.methodVersion}; conversion will use current registry ${UNIT_REGISTRY_VERSION}.`
       : 'Saved conversion restored.');
   } else runConversion();
-  category.addEventListener('change', () => selectGroup(category.value));
+  category.addEventListener('change', () => changeCategory(category.value));
   fromSelect.addEventListener('change', () => runConversion());
   toSelect.addEventListener('change', () => runConversion());
   valueInput.addEventListener('input', () => runConversion());
