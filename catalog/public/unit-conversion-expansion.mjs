@@ -95,7 +95,7 @@ function createConversion(group, source, target) {
           `Start with ${sourceValue} ${from.symbol}.`,
           absoluteTemperature
             ? `Convert the absolute temperature using the NIST temperature relation, including its scale offset.`
-            : `Normalize through the SI base unit: ${sourceValue} ${from.symbol} × ${from.scale} = ${sourceValue * from.scale} SI units.`,
+            : `Apply the ratio of the SI scale factors: ${from.scale} ÷ ${to.scale}.`,
           `Express the same quantity in ${to.symbol}: ${converted} ${to.symbol}.`,
         ],
       );

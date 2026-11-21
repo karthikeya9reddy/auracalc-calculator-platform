@@ -51,6 +51,21 @@ test('NIST conversion reference examples and temperature semantics remain correc
   assert.throws(() => convertValue(1, 'rpm', 'Hz'), { code: 'DIMENSION_MISMATCH' });
 });
 
+test('representable extreme conversions survive and true range failures are explicit', () => {
+  const distance = converterRegistry.get('convert-kilometers-to-miles');
+  const large = executeCalculation(distance, { value: '1e308' });
+  // The international mile is exactly 1,609.344 metres.
+  assert.ok(Math.abs(large.outputs.converted.value / 6.21371192237334e307 - 1) < 1e-15);
+  assert.ok(large.intermediates.steps.every(step => !step.includes('Infinity')));
+
+  // A nanometre is 1,000 picometres. Allow for rounding the subnormal input.
+  assert.equal(convertValue(1e-320, 'nm', 'pm'), 9.99989e-318);
+  assert.equal(convertValue(Number.MIN_VALUE, 'nm', 'nm'), Number.MIN_VALUE);
+  assert.throws(() => convertValue(Number.MIN_VALUE, 'nm', 'm'), { code: 'RESULT_UNDERFLOW' });
+  assert.throws(() => convertValue(Number.MAX_VALUE, 'km', 'm'), { code: 'NON_FINITE_RESULT' });
+  assert.ok(Math.abs(convertValue(-40, 'degF', 'degC') + 40) < 1e-12);
+});
+
 test('lawn seed mass uses a dimensional sowing rate and accepts common label units', () => {
   const lawn = publicRegistry.get('lawn-seed-mass');
   const rate = lawn.inputs.find(input => input.id === 'sowing-rate');

@@ -245,6 +245,14 @@ test('browser calculator exposes actions only for the current valid inputs', { s
     })()`);
     assert.ok(outputs.every(output => output && output !== '—'));
     assert.equal(new Set(outputs).size, 3);
+
+    await visit('/converters/convert-kilometers-to-miles/');
+    await evaluate(`(() => {
+      const form = document.querySelector('.calculator-form');
+      form.elements.value.value = '1e308';
+      form.requestSubmit();
+    })()`);
+    assert.match((await state()).output, /^6\.21.* mi$/);
   } finally {
     browser?.close();
     server.kill();
