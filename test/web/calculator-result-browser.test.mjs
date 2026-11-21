@@ -111,6 +111,47 @@ test('browser calculator exposes actions only for the current valid inputs', { s
       assert.match(result.message, message);
     };
 
+    await send('Emulation.setDeviceMetricsOverride', { width: 320, height: 800, deviceScaleFactor: 1, mobile: true });
+    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+    await visit('/', '#auraCalculatorGrid .calc-card');
+    const tab = { key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 };
+    await send('Input.dispatchKeyEvent', { ...tab, type: 'keyDown' });
+    await send('Input.dispatchKeyEvent', { ...tab, type: 'keyUp' });
+    assert.equal(await evaluate("document.activeElement.getAttribute('href')"), '#main');
+    await enter();
+    assert.equal(await evaluate('document.activeElement.id'), 'main');
+    const accessibility = await evaluate(`(() => {
+      const text = document.querySelector('.calc-card .card-footer');
+      const luminance = css => css.match(/[0-9]+/g).slice(0, 3).map(Number)
+        .map(channel => channel / 255)
+        .map(channel => channel <= .04045 ? channel / 12.92 : ((channel + .055) / 1.055) ** 2.4)
+        .reduce((sum, channel, i) => sum + channel * [.2126, .7152, .0722][i], 0);
+      const contrast = (luminance(getComputedStyle(text).color) + .05)
+        / (luminance(getComputedStyle(text.closest('.calc-card')).backgroundColor) + .05);
+      const selector = document.querySelector('#feedbackType');
+      const originalScroll = Element.prototype.scrollIntoView;
+      let behavior;
+      Element.prototype.scrollIntoView = options => { behavior = options.behavior; };
+      try { document.querySelector('#focus-search').click(); }
+      finally { Element.prototype.scrollIntoView = originalScroll; }
+      return {
+        contrast, behavior,
+        searchFocus: document.activeElement.id,
+        searchOutline: getComputedStyle(document.activeElement).outlineStyle,
+        overflow: document.documentElement.scrollWidth - innerWidth,
+        hasPlaceholder: selector.validity.valueMissing,
+        namedGroups: document.querySelectorAll('[role=group][aria-label]').length,
+      };
+    })()`);
+    assert.ok(accessibility.contrast >= 4.5, JSON.stringify(accessibility));
+    assert.equal(accessibility.behavior, 'instant');
+    assert.equal(accessibility.searchFocus, 'catalog-search');
+    assert.notEqual(accessibility.searchOutline, 'none');
+    assert.ok(accessibility.overflow <= 0, JSON.stringify(accessibility));
+    assert.equal(accessibility.hasPlaceholder, true);
+    assert.equal(accessibility.namedGroups, 3);
+    await send('Emulation.clearDeviceMetricsOverride');
+
     await visit('/calculators/percentage-change/');
     await evaluate(`(() => {
       const [before, after] = document.querySelectorAll('.calculator-form input');

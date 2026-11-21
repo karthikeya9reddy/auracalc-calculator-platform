@@ -801,6 +801,11 @@ function showToast(message) {
   showToast.timer = setTimeout(() => toast.classList.remove('show'), 2800);
 }
 
+function scrollToContent(target, block = 'start') {
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  target?.scrollIntoView({ behavior: reducedMotion ? 'instant' : 'smooth', block });
+}
+
 function setupSearch() {
   const input = document.querySelector('#catalog-search');
   const form = document.querySelector('#calculatorSearchForm');
@@ -814,7 +819,7 @@ function setupSearch() {
   });
   form?.addEventListener('submit', event => {
     event.preventDefault();
-    document.querySelector('#explore')?.scrollIntoView({ behavior: 'smooth' });
+    scrollToContent(document.querySelector('#explore'));
   });
   input?.addEventListener('keydown', event => {
     if (event.key === 'ArrowDown') {
@@ -827,7 +832,7 @@ function setupSearch() {
   document.querySelector('#reset-search')?.addEventListener('click', clearSearch);
   document.querySelector('#focus-search')?.addEventListener('click', () => {
     document.querySelector('#catalog-search')?.focus();
-    document.querySelector('#explore')?.scrollIntoView({ behavior: 'smooth' });
+    scrollToContent(document.querySelector('#explore'));
   });
   document.querySelector('#favorites-filter')?.addEventListener('click', () => {
     favoritesOnly = !favoritesOnly;
@@ -907,7 +912,7 @@ function setupFeedbackPrefill() {
     if (message && calculatorId && calculatorById.has(calculatorId)) message.value = `Possible issue with ${calculatorById.get(calculatorId).title}: `;
     const field = params.get('field');
     if (message && field && FIELD_DIRECTORY.includes(field)) message.value = `Calculator suggestion for ${field}: `;
-    setTimeout(() => document.querySelector('#feedback')?.scrollIntoView({ behavior: 'smooth' }), 150);
+    setTimeout(() => scrollToContent(document.querySelector('#feedback')), 150);
   }
 }
 
