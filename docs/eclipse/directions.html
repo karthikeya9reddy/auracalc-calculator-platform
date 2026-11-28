@@ -7,7 +7,7 @@ form{clear:both;display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin-top:
 <section class="snow"><small>Ice shelf · light</small><h2>Measure across</h2><strong>3 × 4 = 12 m²</strong><p>Snow, slate tracks and reflected sky. A linear ruler organizes the inputs along one axis. Excellent for scanning, with little room for a memorable instrument at small widths.</p></section>
 <section class="forest"><div><small>Understory · dark</small><h2>Area</h2><p>Forest shadow, bark and autumn light. A persistent side index groups quantities by dimension.</p></div><div>Length 3 m<br>Width 4 m<hr><strong>12 m²</strong><p>Good for many-input technical work. The side index competes with the result on phones.</p></div></section>
 <section class="tide"><div><small>Tidal cut · dual surface</small><h2>Plane area</h2><p>Glacial water on the input side, coastal rock on the result side. The split makes a chain of calculations easy to follow. Long scientific labels complicate a fixed split.</p></div><strong>12 m²</strong></section>
-<section class="sound"><img src="../../web/eclipse/harmonic-2-3.webp" alt="Original rendered torus knot"><small>Harmonics · selected</small><h2>In proportion.</h2><strong>12 m²</strong><p>Cool reflected light and a narrow band of copper, drawn from ice and low coastal sun. Sculpture leads discovery. A stable numerical readout leads computation. On mobile the sculpture follows the tool link and the readout follows the inputs.</p></section></main><script>
+<section class="sound"><img src="views/historical-harmonic.webp" alt="Original rendered torus knot"><small>Harmonics · early study</small><h2>In proportion.</h2><strong>12 m²</strong><p>Cool reflected light and a narrow band of copper, drawn from ice and low coastal sun. Sculpture leads discovery. A stable numerical readout leads computation. On mobile the sculpture follows the tool link and the readout follows the inputs.</p></section></main><script>
 const tools = [['Percent change','calculators/percentage-change/'],['Length conversion','converters/convert-kilometers-to-miles/'],['Pendulum period','calculators/simple-pendulum-period/'],['Compound growth','calculators/compound-growth-estimate/']];
 for(const study of document.querySelectorAll('section')){
   const form=document.createElement('form');
@@ -22,7 +22,7 @@ for(const study of document.querySelectorAll('section')){
   const choices=document.createElement('select');choices.setAttribute('aria-label','Choose a real instrument');
   for(const [name,path] of tools) choices.add(new Option(name,path));
   const link=document.createElement('a');link.textContent='Open instrument ↗';
-  function update(){link.href='http://127.0.0.1:4195/'+choices.value}
+  function update(){link.href='http://127.0.0.1:4288/'+choices.value}
   choices.addEventListener('change',update);update();
   const nav=document.createElement('nav');nav.setAttribute('aria-label',study.className+' instrument discovery');nav.append(choices,link);
   study.append(form,nav);

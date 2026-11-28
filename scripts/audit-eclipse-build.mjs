@@ -4,9 +4,16 @@ import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 const root = 'dist';
+assert.ok(!(await readdir(root)).includes('prototype'), 'The local Fieldwork demo must stay outside the public build');
 const sitemap = await readFile(join(root, 'sitemap.xml'), 'utf8');
 const urls = new Set([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]));
 const origin = new URL([...urls][0]).origin;
+const aboutRoute = origin + '/about/';
+assert.ok(urls.has(aboutRoute), 'The public information page belongs in the sitemap');
+const about = await readFile(join(root, 'about/index.html'), 'utf8');
+assert.ok(about.includes('<link rel="canonical" href="' + aboutRoute + '">'));
+assert.equal(about.replace(/^ *<link rel="canonical" href="[^"]+">\r?\n/m, '').replaceAll('\r\n', '\n'),
+  (await readFile('web/about/index.html', 'utf8')).replaceAll('\r\n', '\n'));
 const counts = {};
 const excluded = [];
 const localScripts = new Set();

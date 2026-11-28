@@ -87,6 +87,12 @@ input::placeholder,textarea::placeholder{color:#516970}
 .site-footer,.measure-footer{background:var(--ground);border-top:1px solid var(--rule);color:var(--fog)}
 /* Instrument bays. Let long derivations grow naturally alongside the form. */
 .section-shell,.studio-shell,.measure-shell{width:min(calc(100% - var(--gutter)*2),1440px);margin-inline:auto}
+.about-page{padding-block:clamp(24px,5vw,72px)}
+.about-page article{max-width:68ch;margin-inline:auto}
+.about-page h1{font:700 clamp(48px,7vw,88px)/1 var(--display);margin:.5em 0}
+.about-page h2{margin:1.6em 0 .5em;font-family:var(--display)}
+.about-page p{color:var(--fog);line-height:1.6}
+.about-page a{color:var(--glacier);text-decoration:underline}
 .tool-page-heading,.studio-hero,.measure-intro,.field-directory-hero,.field-page-hero{border-top:1px solid var(--rule);padding-block:clamp(20px,3vw,44px);margin:clamp(15px,2vw,35px) 0}
 .tool-page-heading h1,.studio-hero h1,.measure-intro h1,.field-directory-hero h1,.field-page-hero h1{
   font:700 clamp(46px,6.4vw,98px)/.96 var(--display);color:var(--ink);letter-spacing:-.038em;text-wrap:balance;margin:10px 0 16px
