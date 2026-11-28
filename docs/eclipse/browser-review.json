@@ -1,0 +1,33 @@
+{
+  "screens": [
+    "home-390",
+    "calculator-390",
+    "convert-390",
+    "studio-390",
+    "home-768",
+    "engineering-768",
+    "home-desktop",
+    "calculator-desktop",
+    "convert-desktop",
+    "currency-desktop",
+    "studio-desktop",
+    "fields-desktop",
+    "measure-desktop",
+    "directory-desktop",
+    "result-sensitivity",
+    "history"
+  ],
+  "overflow": [],
+  "exceptions": [],
+  "workflows": [
+    "Winding control decodes and changes study",
+    "Unit-aware search focused Newtons to pounds-force converter",
+    "3 × 4 rectangle: 12 m²",
+    "Upper sample: 4.5 m → Area 18 m²",
+    "History opens with saved rectangle",
+    "Editing removes sensitivity and invalidates the answer",
+    "2 metres: 6.56168 ft",
+    "Studio hypot: 5",
+    "Practice board: 100"
+  ]
+}

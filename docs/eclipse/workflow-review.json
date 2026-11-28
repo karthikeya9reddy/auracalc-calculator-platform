@@ -1,0 +1,58 @@
+{
+  "cspTrace": [],
+  "export": "rectangle-area-2026-11-28.txt",
+  "print": {
+    "title": "Rectangle area and perimeter — AuraCalc report",
+    "printButtonHidden": true,
+    "containsArea": true
+  },
+  "flowInputs": [
+    [
+      "base-area",
+      "12"
+    ],
+    [
+      "depth",
+      ""
+    ]
+  ],
+  "volume": "24 m³",
+  "cspCalc": [],
+  "menu": true,
+  "zoom": {
+    "viewport": 320,
+    "scrollWidth": 640
+  },
+  "offline": {
+    "rectangle": "12 m²",
+    "fallback": "Reconnect to open this tool | AuraCalc"
+  },
+  "zoomAt640": {
+    "viewport": 640,
+    "scrollWidth": 640
+  },
+  "zoomAt1280": {
+    "viewport": 1280,
+    "scrollWidth": 1270
+  },
+  "trace": {
+    "library": "GSAP 3.13.0",
+    "initialLoad": false,
+    "onDemand": true,
+    "reducedMotionLoadsLibrary": false,
+    "keyboardAngleChange": "0° to 5°",
+    "emulatedTouch": true,
+    "frameSample": {
+      "frames": 112,
+      "medianMs": 13.399999999999636,
+      "p95Ms": 13.5,
+      "longestMs": 13.5
+    }
+  },
+  "textContrastOnPlate": {
+    "pearl": 13.817890512296149,
+    "fog": 9.229832805679976,
+    "copper": 9.754321617590822,
+    "glacier": 10.616436804042966
+  }
+}
