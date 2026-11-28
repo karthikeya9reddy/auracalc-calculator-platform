@@ -52,7 +52,8 @@ async function writeSearchMetadata(root, baseUrl) {
   await writeFile(resolve(root, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${new URL('/sitemap.xml', baseUrl).href}\n`, 'utf8');
 }
 
-const publicUrl = process.env.AURACALC_PUBLIC_URL || process.env.NEXORA_PUBLIC_URL;
+const publicUrl = process.env.AURACALC_PUBLIC_URL || process.env.NEXORA_PUBLIC_URL
+  || (process.env.CF_PAGES === '1' ? 'https://auracalc-calculator-platform.pages.dev/' : undefined);
 const baseUrl = publicUrl ? new URL(publicUrl) : null;
 if (baseUrl && (baseUrl.protocol !== 'https:' || baseUrl.pathname !== '/' || baseUrl.search || baseUrl.hash
   || baseUrl.username || baseUrl.password)) {

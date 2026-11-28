@@ -3,11 +3,31 @@ import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-const root = 'dist';
-assert.ok(!(await readdir(root)).includes('prototype'), 'The local Fieldwork demo must stay outside the public build');
+const root = process.argv[2] || 'dist';
+const publishedFiles = await readdir(root, { recursive: true, withFileTypes: true });
+for (const entry of publishedFiles) {
+  assert.ok(!['prototype', 'docs', 'sources'].includes(entry.name), 'Local review material in public build: ' + entry.name);
+  assert.ok(!/\.(mp4|webm|mov)$/i.test(entry.name), 'Recording in public build: ' + entry.name);
+}
+for (const notice of ['LICENSE', 'THIRD_PARTY_NOTICES.md']) {
+  assert.deepEqual(await readFile(join(root, notice)), await readFile(notice));
+}
 const sitemap = await readFile(join(root, 'sitemap.xml'), 'utf8');
-const urls = new Set([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]));
+const listedUrls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
+const urls = new Set(listedUrls);
+assert.equal(urls.size, listedUrls.length, 'Duplicate sitemap URL');
 const origin = new URL([...urls][0]).origin;
+const verifiedUrls = new Set();
+const robots = await readFile(join(root, 'robots.txt'), 'utf8');
+assert.ok(robots.includes('Sitemap: ' + origin + '/sitemap.xml'));
+for (const url of urls) {
+  const { origin: routeOrigin, pathname } = new URL(url);
+  assert.equal(routeOrigin, origin);
+  if (/^\/(calculators|converters|fields)\/.+\/$/.test(pathname)) continue;
+  const html = await readFile(join(root, pathname.slice(1), 'index.html'), 'utf8');
+  assert.ok(html.includes('<link rel="canonical" href="' + url + '">'), url);
+  verifiedUrls.add(url);
+}
 const aboutRoute = origin + '/about/';
 assert.ok(urls.has(aboutRoute), 'The public information page belongs in the sitemap');
 const about = await readFile(join(root, 'about/index.html'), 'utf8');
@@ -36,13 +56,15 @@ for (const family of ['calculators', 'converters', 'fields']) {
       } else {
         assert.ok(html.includes('<link rel="canonical" href="' + origin + route + '">'), route);
         assert.ok(urls.has(origin + route), route);
+        verifiedUrls.add(origin + route);
       }
     }));
   }
 }
+assert.deepEqual(verifiedUrls, urls, 'Each sitemap entry must have a corresponding page');
 const assets = (await readdir('web/eclipse')).map(name => 'eclipse/' + name);
 assets.push('vendor/gsap.min.js', 'app.mjs', 'home-app.mjs', 'sw.js', 'aura-theme.css', 'report.css',
-  'google107c576fa62d0500.html', 'BingSiteAuth.xml');
+  'google107c576fa62d0500.html', 'BingSiteAuth.xml', 'vendor/LENIS-LICENSE.txt', 'icon.svg', '404.html', '_headers');
 for (const path of assets.filter(path => path !== 'sw.js')) {
   assert.deepEqual(await readFile(join(root, path)), await readFile(join('web', path)), path);
 }
