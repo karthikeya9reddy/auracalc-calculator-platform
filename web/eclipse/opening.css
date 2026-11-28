@@ -407,3 +407,4 @@ html:has(.opening-header .nav-links.open){overflow:hidden}
     #fields.atlas-visible::after{transform:translateY(-12%)}
   }
 }
+.art-cover.has-prism>.turn-prism:not(:disabled){position:absolute}

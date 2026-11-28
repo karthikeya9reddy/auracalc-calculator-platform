@@ -482,3 +482,31 @@ button, .calc-card, .field-card, .workspace-sections a { touch-action:manipulati
     @keyframes reading-type{from{translate:0 .32em}to{translate:0 0}}
   }
 }
+
+/* An ink shutter crosses behind the label. Pressing exposes the narrow
+   registration line. Neither layer handles pointer or keyboard events. */
+body :is(.button-primary,.run-button,.measure-button-primary,.search-mini,.turn-prism):not(:disabled){
+  position:relative;isolation:isolate;overflow:hidden;background-color:#173e50;color:#fff2dc}
+body :is(.button-primary,.run-button,.measure-button-primary,.search-mini,.turn-prism):not(:disabled)::before{
+  content:"";position:absolute;inset:-1px;z-index:-1;pointer-events:none;background:#83482f;
+  clip-path:polygon(0 0,0 0,0 100%,0 100%)}
+body :is(.button-primary,.run-button,.measure-button-primary,.search-mini,.turn-prism):not(:disabled):is(:hover,:focus-visible)::before{
+  clip-path:polygon(0 0,116% 0,100% 100%,0 100%)}
+body :is(.button-primary,.run-button,.measure-button-primary,.search-mini,.turn-prism):not(:disabled)::after{
+  content:"";position:absolute;pointer-events:none;inset:auto 12% 3px;height:2px;
+  background:#ffd495;transform:scaleX(0);transform-origin:center}
+body :is(.button-primary,.run-button,.measure-button-primary,.search-mini,.turn-prism):not(:disabled):active::after{transform:scaleX(1)}
+@media(prefers-reduced-motion:no-preference){
+  body :is(.button-primary,.run-button,.measure-button-primary,.search-mini,.turn-prism):not(:disabled)::before{
+    transition:clip-path .42s cubic-bezier(.22,.85,.23,1)}
+  body :is(.button-primary,.run-button,.measure-button-primary,.search-mini,.turn-prism):not(:disabled)::after{transition:transform .22s var(--ease)}
+  body :is(.button-primary,.run-button,.measure-button-primary,.search-mini,.turn-prism):not(:disabled):active{scale:.97}
+  body :is(.button-primary,.run-button,.measure-button-primary,.search-mini,.turn-prism):not(:disabled):active::after{transition-duration:.07s}
+  @supports(animation-timeline:view()){
+    :is(.tool-method-info,.converter-directory,.studio-compare,.measure-how){position:relative;isolation:isolate}
+    :is(.tool-method-info,.converter-directory,.studio-compare,.measure-how)::before{content:"";position:absolute;inset:0;
+      z-index:-1;pointer-events:none;background:linear-gradient(115deg,#e5eeee 0 58%,#f0e3c9 58% 73%,#e1ebe7 73%);
+      animation:uncover-method linear both;animation-timeline:view();animation-range:entry 0% entry 85%}
+    @keyframes uncover-method{from{clip-path:polygon(0 0,0 0,0 100%,0 100%)}to{clip-path:polygon(0 0,112% 0,100% 100%,0 100%)}}
+  }
+}

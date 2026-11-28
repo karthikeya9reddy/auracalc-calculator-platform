@@ -144,6 +144,7 @@ const pen = surface.getContext('2d', {alpha:false});
 const prismButton = stage.querySelector('.turn-prism');
 let angle = -.8;
 let targetAngle = .95;
+let scrollTurn = 0;
 let elevation = 0;
 let targetElevation = 0;
 let visible = true;
@@ -171,7 +172,7 @@ function paintPrism() {
   const steps = 72;
   const facets = [];
   function section(t) {
-    const phase = t*7.6 + angle;
+    const phase = t*7.6 + angle + scrollTurn;
     const axisY = height*(.54 + .20*Math.sin(t*6.1 + elevation*.65));
     const radius = height*(.16 + .30*Math.pow(Math.sin(Math.PI*t),2));
     return Array.from({length:bands+1}, (_,j) => {
@@ -187,7 +188,7 @@ function paintPrism() {
     const right=section(t);
     for(let j=0;j<bands;j++){
       const points=[left[j],right[j],right[j+1],left[j+1]];
-      const phase=t*7.6+angle+(j/bands-.5)*1.6;
+      const phase=t*7.6+angle+scrollTurn+(j/bands-.5)*1.6;
       const reflectionAngle = phase + .36*Math.sin(phase*2.2+j*.11);
       const sample = Math.round(127.5*(1+Math.sin(reflectionAngle)));
       facets.push({points,depth:(left[j][2]+right[j+1][2])/2,color:reflection[sample]});
@@ -246,6 +247,21 @@ if(pen){
   cover.addEventListener('pointermove',steer,{passive:true});
   cover.addEventListener('pointerdown',steer,{passive:true});
   prismButton.addEventListener('click',()=>{targetAngle+=Math.PI*.7;updatePrism()});
+  // Fold the ribbon with the page as its stage leaves the viewport.
+  let scrollFrame = 0;
+  function readScrollTurn() {
+    scrollFrame = 0;
+    if (!visible || activeCover || document.hidden) return;
+    const box = stage.getBoundingClientRect();
+    scrollTurn = motion.matches ? Math.max(0, Math.min(1, window.scrollY/Math.max(1,window.scrollY+box.bottom)))*2.8 : 0;
+    updatePrism();
+  }
+  function requestScrollTurn() {
+    if (motion.matches && !scrollFrame && visible && !activeCover && !document.hidden)
+      scrollFrame = requestAnimationFrame(readScrollTurn);
+  }
+  window.addEventListener('scroll',requestScrollTurn,{passive:true});
+  motion.addEventListener('change',readScrollTurn);
   document.addEventListener('visibilitychange',updatePrism);
 }
 
