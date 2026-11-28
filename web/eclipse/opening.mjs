@@ -168,8 +168,8 @@ function paintPrism() {
   backdrop.addColorStop(1,'#291e37');
   pen.fillStyle = backdrop;
   pen.fillRect(0,0,width,height);
-  const bands = 12;
-  const steps = 72;
+  const bands = 9;
+  const steps = Math.max(28, Math.min(54, Math.ceil(width / 25)));
   const facets = [];
   function section(t) {
     const phase = t*7.6 + angle + scrollTurn;
@@ -199,7 +199,11 @@ function paintPrism() {
   pen.lineWidth=.65;
   for(const facet of facets){
     pen.beginPath();
-    facet.points.forEach(([x,y],index)=>index ? pen.lineTo(x,y) : pen.moveTo(x,y));
+    const [a,b,c,d] = facet.points;
+    pen.moveTo(a[0],a[1]);
+    pen.lineTo(b[0],b[1]);
+    pen.lineTo(c[0],c[1]);
+    pen.lineTo(d[0],d[1]);
     pen.closePath();
     pen.strokeStyle=pen.fillStyle=facet.color;
     pen.fill();pen.stroke();
@@ -269,4 +273,24 @@ if (!CSS.supports('animation-timeline:view()') && 'IntersectionObserver' in wind
   const fields = document.querySelector('#fields');
   new IntersectionObserver(([entry]) => fields.classList.toggle('atlas-visible',entry.isIntersecting),
     {rootMargin:'0px 0px -15% 0px'}).observe(fields);
+}
+
+const shelfPreview = document.querySelector('.workspace-preview');
+const shelfRows = [...document.querySelectorAll('.workspace-choices a')];
+const shelfScenes = ['measure','studio','convert'];
+function showWorkspace(row) {
+  const index = shelfRows.indexOf(row);
+  if(index >= 0) shelfPreview.dataset.scene = shelfScenes[index];
+}
+for(const row of shelfRows){
+  row.addEventListener('pointerenter',()=>showWorkspace(row));
+  row.addEventListener('focus',()=>showWorkspace(row));
+}
+if(shelfPreview && 'IntersectionObserver' in window){
+  const shelfObserver = new IntersectionObserver(entries=>{
+    if(shelfRows.some(row=>row.matches(':hover,:focus')))return;
+    const entering=entries.filter(entry=>entry.isIntersecting);
+    if(entering.length)showWorkspace(entering[0].target);
+  },{rootMargin:'-45% 0px -45% 0px'});
+  for(const row of shelfRows)shelfObserver.observe(row);
 }

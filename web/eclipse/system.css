@@ -510,3 +510,26 @@ body :is(.button-primary,.run-button,.measure-button-primary,.search-mini,.turn-
     @keyframes uncover-method{from{clip-path:polygon(0 0,0 0,0 100%,0 100%)}to{clip-path:polygon(0 0,112% 0,100% 100%,0 100%)}}
   }
 }
+.tool-page .currency-context-control{background:#e3eeeb;border:1px solid #9eb7b4}
+.tool-page .currency-context-copy label{color:#193e4d}
+.tool-page .currency-context-copy small,.tool-page .currency-context-note{color:#38545d}
+.tool-page .currency-context-control select{background:#fafbf7;color:#183442;border-color:#708d96}
+#historyDialog .history-list .history-empty{background:#e8f0ed;border-color:#839a99;color:#334f58}
+@media(prefers-reduced-motion:no-preference){
+ .converter-quick-category:not(:disabled),.studio-text-button:not(:disabled),.button-secondary:not(:disabled){transition:background-color .22s,box-shadow .24s,transform .18s}
+ .converter-quick-category:not(:disabled):is(:focus-visible,:hover){box-shadow:inset 0 -3px #d89d56}
+ .studio-text-button:not(:disabled):is(:hover,:focus-visible){text-decoration:underline;text-underline-offset:.35em}
+ .button-secondary:not(:disabled):active,.studio-text-button:not(:disabled):active{transform:translateY(2px)}
+ .unit-converter-form .swap-units:active{transform:rotate(12deg)}
+}
+.converter-directory .directory-group{padding:clamp(16px,2vw,28px)}
+.converter-directory .directory-links a{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;color:#185266;border-radius:3px}
+.converter-directory .directory-links a::after{content:"↗";font-size:17px;color:#86472c;opacity:0}
+.converter-directory .directory-links a:is(:hover,:focus-visible){background:#e2eeea;color:#173e4d;text-decoration:none;box-shadow:inset 3px 0 #b46742}
+.converter-directory .directory-links a:is(:hover,:focus-visible)::after{opacity:1}
+.site-footer a:not(.brand):is(:hover,:focus-visible),.workspace-sections a:is(:hover,:focus-visible),.studio-text-button:is(:hover,:focus-visible){color:#783c26;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.3em}
+:is(.tool-page,.studio-page,.measure-page) :is(.button-quiet,.button-secondary,.measure-button-secondary):not(:disabled):is(:hover,:focus-visible){background:#deebe7;color:#163f50;border-color:#739798;box-shadow:inset 0 -2px #739798}
+@media(prefers-reduced-motion:no-preference){
+ .converter-directory .directory-links a::after{transform:translate(-4px,3px);transition:transform .2s var(--ease),opacity .18s}
+ .converter-directory .directory-links a:is(:hover,:focus-visible)::after{transform:none}
+}
