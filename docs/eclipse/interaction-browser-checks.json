@@ -1,0 +1,35 @@
+{
+  "chrome": {
+    "rectangleAndUnitSwitch": true,
+    "baselineAndChangedScenario": true,
+    "answerAndMethodWidths": [
+      320,
+      390,
+      768,
+      1280
+    ],
+    "errors": []
+  },
+  "firefox": {
+    "rectangleAndUnitSwitch": true,
+    "baselineAndChangedScenario": true,
+    "answerAndMethodWidths": [
+      320,
+      390,
+      768,
+      1280
+    ],
+    "errors": []
+  },
+  "webkit": {
+    "rectangleAndUnitSwitch": true,
+    "baselineAndChangedScenario": true,
+    "answerAndMethodWidths": [
+      320,
+      390,
+      768,
+      1280
+    ],
+    "errors": []
+  }
+}

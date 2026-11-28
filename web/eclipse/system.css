@@ -325,3 +325,47 @@ button, .calc-card, .field-card, .workspace-sections a { touch-action:manipulati
 .field-page-hero p, .measure-panel p {color:var(--fog)}
 .speedometer #speed-status {color:#d3dfeb}
 .measure-panel .scale-record {background:var(--raised);color:var(--ink);border-color:var(--rule)}
+
+.drawing-study {border-block:1px solid var(--rule);padding:14px 0;margin:20px 0;color:var(--ink)}
+.drawing-study summary,.tool-preview summary {cursor:pointer;font-weight:650}
+.drawing-study summary span {margin-left:1em;color:var(--fog);font-weight:400}
+.drawing-desk {display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:24px;align-items:center;padding-block:20px}
+#draft-view {width:100%;background:var(--raised);border-radius:10px}
+#draft-shape {fill:#c5d8fc;stroke:#304cc5;stroke-width:2}
+#draft-grip {fill:#a94721;stroke:white;stroke-width:3;cursor:ew-resize;touch-action:none}
+#draft-label {fill:var(--ink);font:15px var(--sans)}
+.drawing-controls {display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.drawing-controls label,.drawing-controls output {display:block}
+.drawing-controls input,.drawing-controls select {width:100%;min-height:42px;padding:6px;border:1px solid var(--rule);border-radius:4px;background:var(--plate);color:var(--ink)}
+.drawing-controls output {color:var(--copper);font:700 28px var(--display)}
+.drawing-controls a {grid-column:1/-1;color:var(--glacier)}
+#focused-tool,.field-inspector {padding:16px;border-inline-start:3px solid var(--glacier);background:var(--raised);color:var(--ink)}
+#focused-tool {height:9rem;overflow:auto;margin-bottom:14px} #focused-tool:empty {display:none}
+.tool-preview {padding:8px 14px;background:var(--plate);color:var(--ink)}
+.received-quantity,.working-step[aria-pressed=true] {border-inline-start:3px solid var(--copper);padding-inline-start:10px}
+.received-label {color:var(--copper)}
+.working-step {text-align:left;background:transparent;color:inherit;border:0;padding:7px;cursor:pointer}
+.field-inspector a {display:block;color:var(--glacier);padding:4px}
+.scenario-tile :is(dd,strong) {font-variant-numeric:tabular-nums}
+.scenario-tile:focus-within,.scenario-tile[data-selected=true] {outline:2px solid var(--glacier)}
+.sample-thumb {width:110px;height:40px;color:var(--glacier)}
+@media(min-width:900px){.tool-preview {display:none}.result-card:has(.result-details[open]),.result-main {scroll-margin-block-start:80px}.result-card:has(.result-details details[open]) .result-main {position:sticky;top:72px;z-index:2}.index-results:has(#focused-tool) {display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,.33fr);gap:12px;align-items:start}.index-results>* {grid-column:1}.index-results #focused-tool {grid-column:2;grid-row:1/span 4;position:sticky;top:84px;height:auto;min-height:12rem}}
+@media(max-width:899px){#focused-tool {display:none}.drawing-desk {grid-template-columns:1fr}.drawing-controls {min-width:0}.drawing-controls input {min-width:0}}
+
+.field-selected {box-shadow:inset 3px 0 var(--glacier)}
+@media(min-width:900px){.field-browse-layout {display:grid;grid-template-columns:minmax(0,1fr) minmax(210px,.32fr);align-items:start;gap:20px}.field-inspector {position:sticky;top:85px}}
+.studio-curve-control {display:flex;align-items:center;gap:1rem;color:var(--ink)}
+.studio-curve-control input {width:min(9rem,45%);padding:8px;color:var(--ink);background:var(--plate)}
+
+.section-inspector svg {width:100%;max-height:220px}.section-inspector th {text-align:start;padding-inline-end:1em}
+.section-inspector td {font-variant-numeric:tabular-nums}
+
+.draft-annotation {fill:var(--ink);font:600 11px var(--sans);paint-order:stroke;stroke:var(--raised);stroke-width:3px}
+
+.result-reading {container-type:inline-size}.result-reading .result-details {margin-top:10px}
+@media(min-width:1050px){.result-reading:has(details[open]) {display:grid;grid-template-columns:minmax(120px,.75fr) minmax(0,1.25fr);gap:12px;align-items:start}.result-reading:has(details[open]) .result-main strong{font-size:clamp(24px,2.3vw,40px)}}
+#builder-scenarios:has(.case-scroll){display:block}
+.case-scroll{overflow-x:auto}.scenario-comparison{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.scenario-comparison :is(th,td){text-align:end;padding:10px;border-bottom:1px solid var(--rule)}
+.scenario-comparison th:first-child{text-align:start}.scenario-comparison small{display:block;color:var(--copper)}
+.case-selected{background:var(--raised);box-shadow:inset 2px 0 var(--glacier)}

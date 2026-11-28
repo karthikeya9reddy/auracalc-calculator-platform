@@ -572,7 +572,14 @@ function renderCalculatorPage(definition, runtime) {
   form.noValidate = true;
   const currencyControl = buildCurrencyControl(definition);
   if (currencyControl) form.append(currencyControl);
-  for (const field of definition.inputs) form.append(buildQuantityControl(field, restoredInputs?.[field.id], definition, form));
+  for (const field of definition.inputs) {
+    const control = buildQuantityControl(field, restoredInputs?.[field.id], definition, form);
+    if (pendingHandoff?.targetInputId === field.id) {
+      control.classList.add('received-quantity');
+      control.append(node('small', 'received-label', field.label + ' carried from the previous calculation'));
+    }
+    form.append(control);
+  }
   const updateCurrencyLabels = () => {
     const currencyCode = currencyControl?.querySelector('select')?.value || activeCurrencyCode;
     form.querySelectorAll('[data-money-unit-field]').forEach(unit => {
@@ -759,6 +766,11 @@ function renderCalculationResult(definition, result, rawInputs, resultCard, hand
   const answerEnd = resultCard.lastElementChild;
   const visual = renderCalculationVisual(definition, result, locale);
   if (visual) resultCard.append(visual);
+  if (definition.id === 'annular-cross-section-area') {
+    const slot = node('div','section-inspector');
+    resultCard.append(slot);
+    import('./eclipse/annular-section.mjs').then(({annularSection}) => slot.append(annularSection(result,locale)));
+  }
   const sensitivity = createSensitivityControl(definition, result, rawInputs, executeCalculation, locale, id => getUnit(id).symbol);
   if (sensitivity) resultCard.append(sensitivity);
   if (handoff) {
@@ -837,7 +849,14 @@ function renderCalculationResult(definition, result, rawInputs, resultCard, hand
   details.append(makeDetails('Method and working', detailMethod(definition, result)));
   details.append(makeDetails('Assumptions and limits', detailLimitations(definition)));
   details.append(makeDetails('Sources and review', detailSources(definition, result)));
-  resultCard.append(details);
+  const primary = resultCard.querySelector('.result-main');
+  if (primary) {
+    const reading = node('div','result-reading');
+    primary.before(reading);
+    reading.append(primary,details);
+  } else {
+    resultCard.append(details);
+  }
 }
 
 function makeDetails(title, content) {
@@ -874,7 +893,18 @@ function detailMethod(definition, result) {
   if (Array.isArray(steps) && steps.length) {
     wrapper.append(node('strong', '', 'Working steps'));
     const ordered = node('ol', 'intermediate-list');
-    for (const step of steps) ordered.append(node('li', '', step));
+    for (const [index,step] of steps.entries()) {
+      const item = node('li');
+      const select = node('button','working-step',step);
+      select.type = 'button';
+      select.setAttribute('aria-label', 'Step ' + (index + 1) + '. ' + step);
+      select.setAttribute('aria-pressed','false');
+      select.addEventListener('click', () => {
+        for (const button of ordered.querySelectorAll('button')) button.setAttribute('aria-pressed', String(button === select));
+      });
+      item.append(select);
+      ordered.append(item);
+    }
     wrapper.append(ordered);
   }
   const list = node('ul', 'intermediate-list');
@@ -1437,7 +1467,14 @@ function showHistoryRecord(record) {
     for (const [key, output] of Object.entries(record.result.outputs)) outputList.append(savedResultRow(key, `${formatNumber(output.value)} ${getUnit(output.unit).symbol}`));
   }
   content.append(outputList);
-  if (record.kind === 'personal-formula' && record.formula) content.append(node('p', 'details-copy', `User-created formula: ${record.formula}`));
+  if (record.kind === 'personal-formula' && record.formula) {
+    const caption = node('p','details-copy','Saved formula: ' + record.formula);
+    content.append(caption);
+    import('./eclipse/formula-thumb.mjs').then(({ formulaThumbnail }) => {
+      const preview = formulaThumbnail(record);
+      if (preview && caption.isConnected) caption.after(preview);
+    }).catch(() => {});
+  }
   const inputs = node('div', 'details-copy');
   inputs.append(node('strong', '', 'Original inputs'));
   const inputList = node('ul', 'intermediate-list');

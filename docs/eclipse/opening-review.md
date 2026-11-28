@@ -1,5 +1,7 @@
 # Revised Eclipse homepage
 
+The [interaction review](interaction-review.md) documents the drawing desk, search previews, saved comparisons and engineering views added after this opening was approved for further development.
+
 [Local homepage](http://127.0.0.1:4288/) · [Desktop](views/revised-home-1440.jpg) · [Phone](views/revised-home-390.jpg)
 
 The opening follows the composition at 0:01–0:05 in the owner's Lusion recording, `Screen Recording 2026-11-23 204616.mp4`. The wordmark sits at the left, a short statement sits off centre, compact navigation sits at the right and one broad image fills the next row. The still is original artwork made for AuraCalc. It depicts arithmetic operators in enamel and black chrome. The pale blue page, ultramarine, ivory highlights and dark ink carry into the tool directory. The full [18-recording study](recording-study.html) remains available.

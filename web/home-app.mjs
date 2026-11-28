@@ -192,6 +192,7 @@ function renderCatalog() {
   }
   const visibleItems = items.slice(0, catalogVisibleLimit);
   grid.replaceChildren();
+  document.querySelector('#focused-tool').textContent = visibleItems.length ? 'Focus a calculator to see its example and input units.' : '';
   visibleItems.forEach(definition => {
     const wrapper = node('div', 'card-shell');
     const card = node('a', 'calc-card');
@@ -215,7 +216,18 @@ function renderCatalog() {
     favorite.setAttribute('data-testid', `favorite-${definition.id}`);
     favorite.addEventListener('click', () => toggleFavorite(definition.id));
 
-    wrapper.append(card, favorite);
+    const preview = node('details', 'tool-preview');
+    const toggle = node('summary', '', 'Preview');
+    const units = definition.inputs.map(field => field.label + (field.acceptedUnits?.length ? ' · ' + field.acceptedUnits.join(', ') : ''));
+    const example = definition.verificationCases?.[0] || definition.method.description;
+    const show = () => {
+      const panel = document.querySelector('#focused-tool');
+      panel.replaceChildren(node('strong', '', definition.title), node('p', '', example), node('small', '', units.join(' / ')));
+    };
+    card.addEventListener('focus', show);
+    card.addEventListener('pointerenter', show);
+    preview.append(toggle, node('p', '', example), node('small', '', units.join(' / ')));
+    wrapper.append(card, favorite, preview);
     grid.append(wrapper);
   });
   const pagination = document.querySelector('#catalog-pagination');

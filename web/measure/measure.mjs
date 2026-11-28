@@ -148,7 +148,7 @@ function renderMeasurements() {
   } else if ((mode === 'area' || mode === 'angle') && points.length) {
     overlay.append(make(mode==='angle'?'polyline':'polygon', { points: points.map(point => `${point.x},${point.y}`).join(' '), class: 'measure-polygon measure-polygon-active' }));
   }
-  points.forEach((point, index) => overlay.append(make('circle', { cx: point.x, cy: point.y, r: Math.max(5, imageWidth * 0.006), class: 'measure-point' }), make('text', { x: point.x + 9, y: point.y - 9, class: 'marker-label' }, String(index + 1))));
+  points.forEach((point, index) => overlay.append(make('circle', { cx: point.x, cy: point.y, r: Math.max(5, imageWidth * 0.006), class: 'measure-point' }), make('text', { x: point.x + 9, y: point.y - 9, class: 'marker-label' }, mode === 'scale' && points.length === 1 ? '1 · Mark the other endpoint' : String(index + 1))));
   updateControls();
   renderNotebook();
 }

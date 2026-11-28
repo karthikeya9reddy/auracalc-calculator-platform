@@ -1,0 +1,53 @@
+{
+  "method": "Chrome CSS rule usage across ten routes and selected desktop states. Unused ranges in this sample can include mobile, print and conditional states.",
+  "routes": [
+    "/",
+    "/calculators/rectangle-area/",
+    "/calculators/annular-cross-section-area/",
+    "/converters/",
+    "/currency/",
+    "/fields/",
+    "/builder/",
+    "/measure/",
+    "/measure/ar/",
+    "/measure/speed/"
+  ],
+  "sheets": {
+    "/experience.css": {
+      "characters": 2390,
+      "usedCharacters": 2381
+    },
+    "/lenis.css": {
+      "characters": 539,
+      "usedCharacters": 0
+    },
+    "/eclipse/system.css": {
+      "characters": 31547,
+      "usedCharacters": 9694
+    },
+    "/eclipse/opening.css": {
+      "characters": 5384,
+      "usedCharacters": 0
+    },
+    "/aura-theme.css": {
+      "characters": 110977,
+      "usedCharacters": 110898
+    },
+    "/app.css": {
+      "characters": 39630,
+      "usedCharacters": 0
+    },
+    "/builder/studio.css": {
+      "characters": 5973,
+      "usedCharacters": 0
+    },
+    "/measure/lab.css": {
+      "characters": 7302,
+      "usedCharacters": 7293
+    },
+    "/measure/measure.css": {
+      "characters": 17596,
+      "usedCharacters": 17587
+    }
+  }
+}

@@ -1,0 +1,38 @@
+[
+  {
+    "variant": "before",
+    "searchMs": 91,
+    "scrollP95Ms": 14,
+    "match": "Rectangle area and perimeter"
+  },
+  {
+    "variant": "after",
+    "searchMs": 86,
+    "scrollP95Ms": 15,
+    "match": "Rectangle area and perimeter"
+  },
+  {
+    "variant": "after",
+    "searchMs": 74,
+    "scrollP95Ms": 15,
+    "match": "Rectangle area and perimeter"
+  },
+  {
+    "variant": "before",
+    "searchMs": 76,
+    "scrollP95Ms": 15,
+    "match": "Rectangle area and perimeter"
+  },
+  {
+    "variant": "before",
+    "searchMs": 76,
+    "scrollP95Ms": 16,
+    "match": "Rectangle area and perimeter"
+  },
+  {
+    "variant": "after",
+    "searchMs": 93,
+    "scrollP95Ms": 17,
+    "match": "Rectangle area and perimeter"
+  }
+]

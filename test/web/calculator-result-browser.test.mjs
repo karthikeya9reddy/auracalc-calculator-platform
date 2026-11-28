@@ -161,6 +161,14 @@ test('browser calculator exposes actions only for the current valid inputs', { s
     await evaluate("document.querySelector('#main-navigation a').focus()");
     await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape' });
     assert.equal(await evaluate("document.querySelector('#mobile-menu-button').getAttribute('aria-expanded')"), 'false');
+    await evaluate("document.querySelector('.drawing-study').open = true");
+    await waitFor(() => evaluate("document.querySelector('#draft-area').value === '12 m²'"), 'rectangle engine result');
+    const drawnWidth = await evaluate("document.querySelector('#draft-shape').getAttribute('width')");
+    await evaluate("const unit = document.querySelector('#draft-unit'); unit.value='cm'; unit.dispatchEvent(new Event('change'))");
+    assert.equal(await evaluate("document.querySelector('#draft-width').value"), '400');
+    assert.equal(await evaluate("document.querySelector('#draft-shape').getAttribute('width')"), drawnWidth);
+    await evaluate("const dimension = document.querySelector('#draft-width'); dimension.value=''; dimension.dispatchEvent(new Event('input'))");
+    assert.equal(await evaluate("document.querySelector('#draft-open').hidden"), true);
     await send('Emulation.clearDeviceMetricsOverride');
 
     await visit('/calculators/percentage-change/');
