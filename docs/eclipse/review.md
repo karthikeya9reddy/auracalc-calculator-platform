@@ -1,8 +1,12 @@
-# Eclipse Ω · Instrument room
+# Eclipse Ω · Visual reviews
 
-Open the [local application](http://127.0.0.1:4195/) or the [local production build](http://127.0.0.1:4196/). From the homepage, select **Trace path**, change the winding ratio, then turn the view angle. Choose **Find a calculator** to move directly into the searchable directory. For a numerical comparison, open **Kinetic energy**, calculate a result and expand **Explore input sensitivity**.
+The current homepage follows the Lusion opening from the owner's recording. See the [current design and checks](opening-review.md) and the [local preview](http://127.0.0.1:4287/).
 
-## Visual record
+## Earlier instrument-room iteration
+
+The remaining sections record the review of checkpoint 7f7e2ef. Its screenshots, winding study and measurements refer to that checkpoint.
+
+### Visual record
 
 | Experience | Browser evidence |
 |---|---|

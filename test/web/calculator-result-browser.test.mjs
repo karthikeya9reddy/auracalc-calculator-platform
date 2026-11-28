@@ -126,8 +126,8 @@ test('browser calculator exposes actions only for the current valid inputs', { s
         .map(channel => channel / 255)
         .map(channel => channel <= .04045 ? channel / 12.92 : ((channel + .055) / 1.055) ** 2.4)
         .reduce((sum, channel, i) => sum + channel * [.2126, .7152, .0722][i], 0);
-      const contrast = (luminance(getComputedStyle(text).color) + .05)
-        / (luminance(getComputedStyle(text.closest('.calc-card')).backgroundColor) + .05);
+      const levels = [getComputedStyle(text).color, getComputedStyle(text.closest('.calc-card')).backgroundColor].map(luminance);
+      const contrast = (Math.max(...levels) + .05) / (Math.min(...levels) + .05);
       const selector = document.querySelector('#feedbackType');
       const originalScroll = Element.prototype.scrollIntoView;
       let behavior;
@@ -140,7 +140,7 @@ test('browser calculator exposes actions only for the current valid inputs', { s
         searchOutline: getComputedStyle(document.activeElement).outlineStyle,
         overflow: document.documentElement.scrollWidth - innerWidth,
         hasPlaceholder: selector.validity.valueMissing,
-        windingOptions: document.querySelectorAll('[role=group][aria-label="Winding ratio"] button').length,
+        openingControls: document.querySelectorAll(".opening button, .opening input").length,
         flowGroup: !!document.querySelector('#workflow [role=group][aria-label]'),
       };
     })()`);
@@ -150,19 +150,17 @@ test('browser calculator exposes actions only for the current valid inputs', { s
     assert.notEqual(accessibility.searchOutline, 'none');
     assert.ok(accessibility.overflow <= 0, JSON.stringify(accessibility));
     assert.equal(accessibility.hasPlaceholder, true);
-    assert.equal(accessibility.windingOptions, 3);
+    assert.equal(accessibility.openingControls, 0);
     assert.equal(accessibility.flowGroup, true);
-    await evaluate("document.querySelector('[data-winding=\"3-4\"]').click()");
-    await waitFor(() => evaluate("document.querySelector('#harmonic-image').src.endsWith('harmonic-3-4.webp')"), 'new winding study');
-    assert.equal(await evaluate("document.querySelector('[data-winding=\"3-4\"]').getAttribute('aria-pressed')"), 'true');
-    await evaluate("document.querySelector('.trace-switch').click()");
-    await waitFor(() => evaluate("document.querySelector('#winding-readout').value.includes('3 axial turns')"), 'reduced motion trace');
+    assert.equal(await evaluate("document.querySelector('.opening-foot .browse-instruments').getAttribute('href')"), '#explore');
     assert.equal(await evaluate('Boolean(window.gsap)'), false);
-    await evaluate("document.querySelector('.trace-switch').click()");
-    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
-    await evaluate("document.querySelector('.trace-switch').click()");
-    await waitFor(() => evaluate("window.gsap?.version === '3.13.0'"), 'optional GSAP timeline');
-    await evaluate("document.querySelector('.trace-switch').click()");
+    await evaluate("document.querySelector('.browse-instruments').click()");
+    assert.equal(await evaluate("document.activeElement.id"), 'catalog-search');
+    await evaluate("document.querySelector('#mobile-menu-button').click()");
+    assert.equal(await evaluate("document.querySelector('#mobile-menu-button').getAttribute('aria-expanded')"), 'true');
+    await evaluate("document.querySelector('#main-navigation a').focus()");
+    await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape' });
+    assert.equal(await evaluate("document.querySelector('#mobile-menu-button').getAttribute('aria-expanded')"), 'false');
     await send('Emulation.clearDeviceMetricsOverride');
 
     await visit('/calculators/percentage-change/');

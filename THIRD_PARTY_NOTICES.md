@@ -2,7 +2,7 @@
 
 ## Lenis
 
-AuraCalc includes Lenis 1.3.27 (`lenis`), copyright (c) 2024 darkroom.engineering,
+The compatibility stylesheet for older pages comes from Lenis 1.3.27 (`lenis`), copyright (c) 2024 darkroom.engineering,
 under the MIT License. The complete license text is reproduced below.
 
 ```text
@@ -37,13 +37,13 @@ license terms in mind when quoting or reproducing its material.
 
 ## Eclipse typefaces
 
-DM Sans and Instrument Serif are served locally under the SIL Open Font License 1.1.
+DM Sans and Barlow Condensed are served locally under the SIL Open Font License 1.1.
 Their original license and copyright notices are in `web/eclipse/dmsans-LICENSE.txt`
-and `web/eclipse/instrumentserif-LICENSE.txt`.
+and `web/eclipse/barlow-LICENSE.txt`.
 
 ## GSAP
 
-The homepage winding study uses GSAP 3.13.0, copyright GreenSock. The unmodified
+The homepage navigation uses GSAP 3.13.0, copyright GreenSock. The unmodified
 browser distribution is pinned in the package lock and copied to
 `web/vendor/gsap.min.js`. Its license notice is preserved in the distribution.
 The standard license covers use on this site. [GSAP license](https://gsap.com/standard-license/)

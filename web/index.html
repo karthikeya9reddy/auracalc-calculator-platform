@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#12181d">
+  <meta name="theme-color" content="#edf1f7">
   <meta name="description" content="AuraCalc is a traceable calculation workspace. Find a tool, check its method and sources, and carry results into your next step.">
   <meta property="og:title" content="AuraCalc — Calculate beautifully">
   <meta property="og:description" content="A growing library of source-backed calculators for everyday questions and technical work.">
@@ -13,19 +13,19 @@
   <link rel="icon" type="image/svg+xml" href="/icon.svg">
   <link rel="preload" href="/eclipse/system.css" as="style">
   <link rel="preload" href="/eclipse/dmsans-regular.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/eclipse/instrumentserif-italic.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/app.css">
   <link rel="stylesheet" href="/lenis.css">
   <link rel="stylesheet" href="/aura-theme.css">
-  <script type="module" src="/eclipse/harmonics.mjs"></script>
+  <link rel="stylesheet" href="/eclipse/opening.css">
+  <script type="module" src="/eclipse/opening.mjs"></script>
   <script type="module" src="/app.mjs"></script>
   <script type="module" src="/home-app.mjs"></script>
 </head>
-<body>
+<body class="home-page">
   <a class="skip-link" href="#main">Skip to content</a>
   <div class="site-shell">
 
-    <header class="site-header">
+    <header class="site-header opening-header">
       <a class="brand" href="#top" aria-label="AuraCalc home">
         <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 34 34"><path d="M7 4h20v5H12v5h11v5H12v5h15v5H7V4Z" /></svg></span>
         <span>AuraCalc</span>
@@ -36,9 +36,8 @@
         <a href="/converters/">Converters</a>
         <a href="/measure/">Measure</a>
         <a href="/builder/">Studio</a>
-      </nav>
-      <div class="header-actions">
-        <label class="sr-only" for="localeSelect">Number format</label>
+        <div class="opening-locale">
+        <label for="localeSelect">Number format</label>
         <select class="locale-picker" id="localeSelect" aria-label="Number format">
           <option value="en-US">1,234.5 · US</option>
           <option value="en-GB">1,234.5 · UK</option>
@@ -46,6 +45,9 @@
           <option value="fr-FR">1 234,5 · FR</option>
           <option value="hi-IN">1,234.5 · IN</option>
         </select>
+        </div>
+      </nav>
+      <div class="header-actions">
         <button class="search-mini" id="focus-search" type="button" aria-label="Focus calculator search"><svg class="ui-icon" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="21" cy="21" r="12"/><path d="m30 30 10 10"/></svg><span>Search</span><kbd>/</kbd></button>
         <button class="icon-action history-action" id="historyButton" type="button" aria-label="Open calculation history" title="History"><svg class="ui-icon" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 15a17 17 0 1 1-2 13M8 7v9h9M24 14v11l8 5"/></svg></button>
         <button class="mobile-menu" id="mobile-menu-button" type="button" aria-expanded="false" aria-controls="main-navigation" aria-label="Open navigation menu"><svg class="ui-icon" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 12h34M7 24h34M7 36h34"/></svg></button>
@@ -53,32 +55,22 @@
     </header>
 
     <main id="main" tabindex="-1">
-      <section class="harmonic-hero" id="top" aria-labelledby="hero-title">
-        <div class="harmonic-copy">
-          <h1 id="hero-title">Instrument <em>room.</em></h1>
-          <p class="intro-text"><span id="hero-tool-count">Formula</span> calculators. Unit conversions, measurement and a studio for your own equations.</p>
+      <section class="opening" id="top" aria-labelledby="hero-title">
+        <h1 id="hero-title">Calculators for everyday questions and technical work<span>.</span></h1>
+        <div class="opening-frame" aria-hidden="true">
+          <picture><source media="(max-width: 650px)" srcset="/eclipse/operators-mobile.webp">
+          <img src="/eclipse/operators-wide.webp" alt="" width="1536" height="740" fetchpriority="high"></picture>
         </div>
-      <nav class="instrument-ports" aria-label="Calculation workspaces">
-        <a class="browse-instruments" href="#explore"><span class="port-glyph" aria-hidden="true">∑</span><span>Find a calculator<small>Search by name, task or unit</small></span><i aria-hidden="true">↓</i></a>
-        <a href="/converters/"><span class="port-glyph" aria-hidden="true">⇄</span><span>Convert units<small>Length, mass, temperature and more</small></span><i aria-hidden="true">↗</i></a>
-        <a href="/builder/"><span class="port-glyph" aria-hidden="true">ƒ</span><span>Formula Studio<small>Build a reusable calculation</small></span><i aria-hidden="true">↗</i></a>
-        <a href="/measure/"><span class="port-glyph" aria-hidden="true">⌖</span><span>Measure<small>Calibrate a photo or use a sensor</small></span><i aria-hidden="true">↗</i></a>
-      </nav>
-        <figure class="harmonic-study">
-          <div class="harmonic-stage">
-          <img id="harmonic-image" src="/eclipse/harmonic-2-3.webp" width="960" height="800" fetchpriority="high" alt="A metallic curve winds twice around its axis and three times around its tube.">
-          <canvas id="winding-canvas" hidden aria-hidden="true"></canvas></div>
-          <figcaption><div><small>Frequency study</small><span>Torus knot</span></div>
-          <div class="winding-options"><button type="button" class="trace-switch" aria-pressed="false" aria-controls="winding-controls" hidden>Trace path</button>
-          <div class="ratio-controls" role="group" aria-label="Winding ratio"><button type="button" data-winding="2-3" aria-pressed="true">2:3</button><button type="button" data-winding="2-5" aria-pressed="false">2:5</button><button type="button" data-winding="3-4" aria-pressed="false">3:4</button></div></div></figcaption>
-          <p class="winding-status" role="status"></p>
-          <div id="winding-controls" hidden><label>View angle <input id="winding-angle" type="range" min="-180" max="180" step="5" value="0"></label><output id="winding-readout" for="winding-angle"></output></div>
-        </figure>
+        <div class="opening-foot">
+          <span><strong id="hero-tool-count">Formula</strong> calculators</span>
+          <a class="browse-instruments" href="#explore">Explore tools <span aria-hidden="true">↓</span></a>
+          <a href="/converters/">Unit converters <span aria-hidden="true">↗</span></a>
+        </div>
       </section>
 
       <section class="catalog-section" id="explore" aria-labelledby="catalog-title" data-scroll-reveal>
         <div class="section-intro">
-          <div><h2 id="catalog-title">Tool <em>index.</em></h2></div>
+          <div><h2 id="catalog-title">Find your tool</h2></div>
           <p class="section-note">Find a calculator, conversion or research field.</p>
         </div>
         <form class="search-bar-wrap" id="calculatorSearchForm" role="search">
@@ -102,20 +94,20 @@
         </div>
         <div class="empty-state" id="empty-state" hidden><span aria-hidden="true">✳</span><p>No live calculator matches that search yet.</p><button class="text-button" id="reset-search" type="button">Clear filters</button></div>
         </div></div>
-        <p class="catalog-truth"><span class="status-dot"></span><span id="catalog-truth-text">Only released tools are counted as live. The wider directory shows research fields awaiting calculator-specific review.</span></p>
+
       </section>
 
 
 
       <section class="field-section" id="fields" aria-labelledby="fields-title" data-scroll-reveal>
-        <div class="section-intro field-intro"><div><p class="eyebrow">Browse by discipline</p><h2 id="fields-title">Research <em>fields.</em></h2></div><p class="section-note">A field appears in the live catalog as its tools pass source, verification, and risk review.</p></div>
+        <div class="section-intro field-intro"><div><p class="eyebrow">Browse by discipline</p><h2 id="fields-title">Research fields</h2></div><p class="section-note">A field appears in the live catalog as its tools pass source, verification, and risk review.</p></div>
         <div class="field-toolbar"><p id="field-status" aria-live="polite">Showing highlighted fields.</p><button class="text-button" type="button" id="toggle-fields" aria-expanded="false">View all 48 fields <span aria-hidden="true">↓</span></button></div>
         <div class="field-grid" id="field-grid"></div>
         <div class="field-note"><span aria-hidden="true">i</span><div><strong>Mapped does not mean covered.</strong><p>Medicine, mining, civil and mechanical engineering, software, hardware, AI, chemistry, physics, VFX/CGI, business, and everyday use are in the research map. Specialized and consequential calculations need appropriate evidence and review before release.</p></div></div>
       </section>
 
       <section class="workflow-section" id="workflow" aria-labelledby="workflow-title" data-scroll-reveal>
-        <div class="workflow-copy"><p class="eyebrow">Calculation Flow</p><h2 id="workflow-title">Carry an answer <em>forward.</em></h2><p>Use a compatible result in a related calculator. Values stay editable, and the source method version travels with them.</p><a class="workflow-link" href="/calculators/rectangle-area/">See the area to volume workflow <span aria-hidden="true">↗</span></a></div>
+        <div class="workflow-copy"><p class="eyebrow">Calculation Flow</p><h2 id="workflow-title">From area to volume</h2><p>Use a compatible result in a related calculator. Values stay editable, and the source method version travels with them.</p><a class="workflow-link" href="/calculators/rectangle-area/">See the area to volume workflow <span aria-hidden="true">↗</span></a></div>
         <div class="workflow-board" role="group" aria-label="A three-step geometry workflow">
           <div class="workflow-step"><span>01</span><div><strong>Measure two sides</strong><small>3 m × 4 m</small></div></div>
           <div class="workflow-line" aria-hidden="true"></div>

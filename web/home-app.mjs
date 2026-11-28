@@ -232,7 +232,7 @@ function renderCatalog() {
   const count = document.querySelector('#search-count');
   if (count) count.textContent = activeQuery || favoritesOnly || activeCategory !== 'All tools'
     ? `${items.length} ${items.length === 1 ? 'calculator' : 'calculators'}${extraMatches ? ` · ${extraMatches} more suggestions` : ''}`
-    : `${calculators.length} live formula ${calculators.length === 1 ? 'calculator' : 'calculators'}`;
+    : '';
   const empty = document.querySelector('#empty-state');
   if (empty) {
     empty.hidden = items.length > 0 || extraMatches > 0;
@@ -254,8 +254,6 @@ function renderCatalog() {
   if (liveStatus) liveStatus.textContent = `${calculators.length} live formula calculators · ${FIELD_DIRECTORY.length} research fields mapped`;
   const catalogLabel = document.querySelector('#catalog-live-label');
   if (catalogLabel) catalogLabel.textContent = `${calculators.length} LIVE FORMULA CALCULATORS`;
-  const truth = document.querySelector('#catalog-truth-text');
-  if (truth) truth.textContent = `${calculators.length} formula-based calculators are currently in the live catalog. Unit converters are listed separately and are not included in this count.`;
 }
 
 function toggleFavorite(id) {
@@ -381,19 +379,23 @@ function clearSearch() {
 function setupNavigation() {
   const button = document.querySelector('#mobile-menu-button');
   const nav = document.querySelector('#main-navigation');
-  button?.addEventListener('click', () => {
-    const expanded = button.getAttribute('aria-expanded') === 'true';
-    button.setAttribute('aria-expanded', String(!expanded));
-    button.setAttribute('aria-label', expanded ? 'Open navigation menu' : 'Close navigation menu');
-    button.replaceChildren(makeIcon(expanded ? 'menu' : 'close', 'ui-icon'));
-    nav?.classList.toggle('open', !expanded);
-  });
+  const setExpanded = expanded => {
+    button?.setAttribute('aria-expanded', String(expanded));
+    button?.setAttribute('aria-label', expanded ? 'Close navigation menu' : 'Open navigation menu');
+    button?.replaceChildren(makeIcon(expanded ? 'close' : 'menu', 'ui-icon'));
+    nav?.classList.toggle('open', expanded);
+  };
+  button?.addEventListener('click', () => setExpanded(button.getAttribute('aria-expanded') !== 'true'));
   nav?.addEventListener('click', event => {
-    if (!event.target.closest('a')) return;
-    nav.classList.remove('open');
-    button?.setAttribute('aria-expanded', 'false');
-    button?.setAttribute('aria-label', 'Open navigation menu');
-    if (button) button.replaceChildren(makeIcon('menu', 'ui-icon'));
+    if (event.target.closest('a')) setExpanded(false);
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || button?.getAttribute('aria-expanded') !== 'true') return;
+    setExpanded(false);
+    button.focus();
+  });
+  document.addEventListener('pointerdown', event => {
+    if (button?.getAttribute('aria-expanded') === 'true' && !nav.contains(event.target) && !button.contains(event.target)) setExpanded(false);
   });
   document.querySelector('#toggle-fields')?.addEventListener('click', () => {
     showAllFields = !showAllFields;

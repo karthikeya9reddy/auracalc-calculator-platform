@@ -9,6 +9,7 @@ const urls = new Set([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => 
 const origin = new URL([...urls][0]).origin;
 const counts = {};
 const excluded = [];
+const localScripts = new Set();
 for (const family of ['calculators', 'converters', 'fields']) {
   const folders = (await readdir(join(root, family), { withFileTypes: true })).filter(entry => entry.isDirectory());
   counts[family] = folders.length;
@@ -17,6 +18,10 @@ for (const family of ['calculators', 'converters', 'fields']) {
       const route = '/' + family + '/' + entry.name + '/';
       const html = await readFile(join(root, family, entry.name, 'index.html'), 'utf8');
       assert.ok(html.includes('/aura-theme.css'), route);
+      assert.equal((html.match(/<h1\b/g) || []).length, 1, route + ' needs one page title');
+      const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map(match => match[1]);
+      assert.equal(new Set(ids).size, ids.length, route + ' has duplicate IDs');
+      for (const match of html.matchAll(/<script\b[^>]*\bsrc="(\/[^"]+)"/g)) localScripts.add(match[1]);
       if (html.includes('content="noindex,follow"')) {
         assert.equal(family, 'fields', route);
         assert.ok(!urls.has(origin + route), route);
@@ -35,11 +40,18 @@ for (const path of assets.filter(path => path !== 'sw.js')) {
   assert.deepEqual(await readFile(join(root, path)), await readFile(join('web', path)), path);
 }
 const deployedHome = await readFile(join(root, 'index.html'), 'utf8');
+for (const path of localScripts) await readFile(join(root, path));
+for (const name of ['operators-wide.webp', 'operators-mobile.webp']) {
+  const bytes = await readFile(join(root, 'eclipse', name));
+  assert.ok(bytes.length < 120 * 1024, name + ' exceeds the homepage artwork budget');
+  assert.equal(bytes.toString('ascii', 8, 12), 'WEBP');
+}
 assert.equal(deployedHome.replace(/^ *<link rel="canonical" href="[^"]+">\r?\n/m, '').replaceAll('\r\n', '\n'),
   (await readFile('web/index.html', 'utf8')).replaceAll('\r\n', '\n'));
 const worker = await readFile(join(root,'sw.js'),'utf8');
-assert.ok(worker.includes('/eclipse/winding-path.mjs') && worker.includes('const justStored'));
+assert.ok(worker.includes('/eclipse/opening.mjs') && worker.includes('/eclipse/operators-mobile.webp') && worker.includes('const justStored'));
 console.log(JSON.stringify({ generated: counts, verifiedSitemapEntries: urls.size,
   intentionallyExcludedEmptyFields: excluded.sort(), assetsVerified: assets.length,
+  sharedPageScripts: localScripts.size, titlesAndIdsVerified: true,
   verificationFilesMatch: true, indexedCanonicalsAndThemeVerified: true }, null, 2));
 
