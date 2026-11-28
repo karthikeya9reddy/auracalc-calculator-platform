@@ -13,6 +13,7 @@
     "preview": "node scripts/dev-server.mjs dist"
   },
   "dependencies": {
+    "gsap": "3.13.0",
     "lenis": "^1.3.27"
   }
 }

@@ -134,8 +134,8 @@ function relativeSketchLengths(values, maximum, minimum = 34) {
 }
 
 function renderGeometry(svg, id, definition, result, locale) {
-  const common = { fill: 'rgba(184,255,61,.12)', stroke: '#b8ff3d', 'stroke-width': 2.5 };
-  const detail = { stroke: '#70e8ff', 'stroke-width': 1.5, 'stroke-dasharray': '5 5', fill: 'none' };
+  const common = { fill: 'rgba(236,193,158,.12)', stroke: 'var(--copper, #ecc19e)', 'stroke-width': 2.5 };
+  const detail = { stroke: 'var(--glacier, #b2d9d8)', 'stroke-width': 1.5, 'stroke-dasharray': '5 5', fill: 'none' };
   if (id === 'circle-area-circumference' || id === 'sphere-volume') {
     const radius = scaledSketchExtent(inputMagnitude(result, 'radius'), 34, 68);
     svg.append(element('circle', { cx: 128, cy: 92, r: radius, ...common, class: id === 'sphere-volume' ? 'visual-3d-sphere' : 'visual-geometry-face' }));
@@ -317,7 +317,7 @@ function renderFlow(svg, definition, result, locale) {
 }
 
 function renderThermal(svg, definition, result, locale) {
-  const colors = ['#70e8ff', '#a583ff', '#ff9d5c', '#b8ff3d'];
+  const colors = ['var(--glacier, #b2d9d8)', 'var(--violet, #c8bfd4)', 'var(--orange, #ecc19e)', 'var(--copper, #ecc19e)'];
   for (let i = 0; i < 4; i += 1) svg.append(element('rect', { x: 72 + i * 70, y: 55, width: 70, height: 84, class: 'visual-layer', fill: colors[i] }));
   svg.append(element('path', { d: 'M40 97 H62 M360 97 H434', class: 'visual-arrow' }));
   label(svg, 62, 158, dimText(definition, result, definition.inputs[0]?.id, locale) || definition.inputs[0]?.label || 'material');

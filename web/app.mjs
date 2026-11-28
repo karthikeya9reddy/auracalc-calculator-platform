@@ -1,3 +1,5 @@
+import { createSensitivityControl } from './eclipse/sensitivity.mjs';
+import { installWorkspaceNavigation } from './eclipse/workspace-nav.mjs';
 import { listPublicCalculators, listPublicConverters } from '/catalog/public/index.mjs';
 import { FIELD_DIRECTORY } from '/catalog/field-directory.mjs';
 import {
@@ -454,7 +456,7 @@ function buildQuantityControl(field, initial = undefined, definition, form) {
     unitControl.setAttribute('aria-label', `${field.label} unit`);
     for (const unitId of field.acceptedUnits) {
       const unit = getUnit(unitId);
-      const option = node('option', '', `${unit.symbol} (${unit.id})`);
+      const option = node('option', '', unit.symbol === unit.id ? unit.symbol : `${unit.symbol} (${unit.id})`);
       option.value = unitId;
       option.selected = initial?.unit === unitId || (!initial?.unit && unitId === field.canonicalUnit);
       unitControl.append(option);
@@ -679,7 +681,7 @@ function takeSessionValue(key) {
 
 function renderEmptyResult(message = 'Your result and its method will appear here.') {
   const empty = node('div', 'result-empty');
-  empty.append(node('span', 'result-empty-icon', '∑'), node('strong', '', 'Ready when you are'), node('p', '', message));
+  empty.append(node('strong', '', 'Result'), node('p', '', message));
   return empty;
 }
 
@@ -757,6 +759,8 @@ function renderCalculationResult(definition, result, rawInputs, resultCard, hand
   const answerEnd = resultCard.lastElementChild;
   const visual = renderCalculationVisual(definition, result, locale);
   if (visual) resultCard.append(visual);
+  const sensitivity = createSensitivityControl(definition, result, rawInputs, executeCalculation, locale, id => getUnit(id).symbol);
+  if (sensitivity) resultCard.append(sensitivity);
   if (handoff) {
     const sourceTitle = toolById.get(handoff.source.calculatorId)?.title || handoff.source.calculatorId;
     resultCard.append(node('div', 'workflow-provenance', `This step used a value from ${sourceTitle} (${handoff.source.methodVersion}). The workflow record is saved with this result.`));
@@ -1169,13 +1173,16 @@ function initUnitConverter() {
     downloadText(`unit-conversion-${new Date().toISOString().slice(0, 10)}.txt`, `AuraCalc unit conversion\n\nInput: ${formatNumber(conversion.inputValue)} ${getUnit(fromSelect.value).symbol}\nResult: ${formatNumber(conversion.converted)} ${getUnit(toSelect.value).symbol}\n\nMethod: Convert between compatible units through the unit registry.\nRegistry: ${UNIT_REGISTRY_VERSION}\nReference: NIST Guide to the SI, SP 811 Appendix B.9\n`);
   });
   actions.append(convert, save, exportButton);
-  form.append(categoryControl, quickCategories, row, error, actions, result);
+  const source = node('section', 'conversion-source');
+  source.setAttribute('aria-label', 'Conversion inputs');
+  source.append(categoryControl, quickCategories, row, error);
+  form.append(source, result, actions);
   runtime.replaceChildren(form);
 
   function fillUnitSelect(select, group, selectedId = null) {
     select.replaceChildren();
     for (const unit of group.units) {
-      const option = node('option', '', `${unit.symbol} (${unit.id})`);
+      const option = node('option', '', unit.symbol === unit.id ? unit.symbol : `${unit.symbol} (${unit.id})`);
       option.value = unit.id;
       option.selected = unit.id === selectedId;
       select.append(option);
@@ -1578,5 +1585,6 @@ setupKeyboardShortcut();
 initHome();
 initCalculatorPage();
 initUnitConverter();
+installWorkspaceNavigation();
 registerServiceWorker();
 setupSponsoredPlacements();

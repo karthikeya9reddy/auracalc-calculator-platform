@@ -1,9 +1,10 @@
-const CACHE_NAME = 'auracalc-shell-v8';
-const RUNTIME_CACHE = 'auracalc-runtime-v8';
+const CACHE_NAME = 'auracalc-shell-v9';
+const RUNTIME_CACHE = 'auracalc-runtime-v9';
 const RUNTIME_LIMIT = 180;
 const APP_SHELL = [
-  '/', '/app.css', '/aura-theme.css', '/lenis.css', '/scroll.mjs', '/vendor/lenis.mjs', '/app.mjs', '/home-app.mjs', '/catalog-topics.mjs', '/unified-search.mjs', '/measurement-search.mjs', '/result-report.mjs', '/conversion-handoff.mjs', '/currency-core.mjs', '/currency/', '/currency/currency.mjs', '/builder-core.mjs', '/builder/', '/builder/builder.mjs', '/field-directory-page.mjs', '/storage.mjs', '/ads.mjs', '/manifest.webmanifest', '/icon.svg', '/unit-converter/', '/converters/', '/fields/', '/measure/', '/measure/photo/', '/measure/ar/', '/measure/speed/', '/measure/measure.css', '/measure/measure.mjs', '/measure/speed-core.mjs', '/measure/ar.mjs', '/measure/ar-core.mjs', '/measurement-core.mjs',
+  '/', '/app.css', '/aura-theme.css', '/lenis.css', '/scroll.mjs', '/eclipse/system.css', '/eclipse/harmonics.mjs', '/eclipse/workspace-nav.mjs', '/eclipse/winding-path.mjs', '/eclipse/sensitivity.mjs', '/eclipse/harmonic-2-3.webp', '/eclipse/dmsans-regular.woff2', '/eclipse/instrumentserif-italic.woff2', '/eclipse/instrumentserif-regular.woff2', '/app.mjs', '/home-app.mjs', '/catalog-topics.mjs', '/unified-search.mjs', '/measurement-search.mjs', '/result-report.mjs', '/conversion-handoff.mjs', '/currency-core.mjs', '/currency/', '/currency/currency.mjs', '/builder-core.mjs', '/builder/', '/builder/builder.mjs', '/field-directory-page.mjs', '/storage.mjs', '/ads.mjs', '/manifest.webmanifest', '/icon.svg', '/unit-converter/', '/converters/', '/fields/', '/measure/', '/measure/photo/', '/measure/ar/', '/measure/speed/', '/measure/measure.css', '/measure/measure.mjs', '/measure/speed-core.mjs', '/measure/ar.mjs', '/measure/ar-core.mjs', '/measurement-core.mjs',
   '/catalog/public/index.mjs', '/catalog/field-directory.mjs', '/catalog/field-tool-index.mjs', '/catalog/field-route.mjs',
+  '/catalog/public/science-helpers.mjs', '/catalog/public/everyday-helpers.mjs', '/catalog/public/equation-definition.mjs', '/catalog/public/educational-definition.mjs',
   '/catalog/public/percentage-change.mjs', '/catalog/public/rectangle-area.mjs',
   '/catalog/public/rectangular-prism-volume.mjs', '/catalog/public/average-speed.mjs',
   '/src/calculation-core/index.mjs', '/src/calculation-core/errors.mjs', '/src/calculation-core/dimensions.mjs',
@@ -3458,6 +3459,11 @@ self.addEventListener('fetch', event => {
     const cached = await caches.match(cacheKey, { cacheName: RUNTIME_CACHE })
       || await caches.match(cacheKey, { cacheName: CACHE_NAME });
     if (cached) return cached;
+    // A just-visited page can reload offline while its imports are still being
+    // written. Finish the pending writes before classifying a resource as absent.
+    await cacheWrite;
+    const justStored = await caches.match(cacheKey, { cacheName: RUNTIME_CACHE });
+    if (justStored) return justStored;
     if (event.request.mode === 'navigate') return (await caches.match('/offline.html')) || new Response('Offline. Reconnect to open this tool.', { status: 503 });
     return new Response('Offline and this resource has not been cached.', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
   });

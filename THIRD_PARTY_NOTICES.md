@@ -34,3 +34,16 @@ SOFTWARE.
 Calculator source citations link to their publishers; AuraCalc does not claim
 ownership of those referenced works. Keep each source's own copyright and
 license terms in mind when quoting or reproducing its material.
+
+## Eclipse typefaces
+
+DM Sans and Instrument Serif are served locally under the SIL Open Font License 1.1.
+Their original license and copyright notices are in `web/eclipse/dmsans-LICENSE.txt`
+and `web/eclipse/instrumentserif-LICENSE.txt`.
+
+## GSAP
+
+The homepage winding study uses GSAP 3.13.0, copyright GreenSock. The unmodified
+browser distribution is pinned in the package lock and copied to
+`web/vendor/gsap.min.js`. Its license notice is preserved in the distribution.
+The standard license covers use on this site. [GSAP license](https://gsap.com/standard-license/)

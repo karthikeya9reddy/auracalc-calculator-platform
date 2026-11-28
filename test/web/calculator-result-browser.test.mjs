@@ -73,7 +73,7 @@ test('browser calculator exposes actions only for the current valid inputs', { s
     cwd, stdio: 'ignore', windowsHide: true,
     env: { ...process.env, AURACALC_PORT: String(port), AURACALC_HOST: '127.0.0.1', OPENAI_API_KEY: '' },
   });
-  const chrome = spawn(chromePath, ['--headless=new', '--disable-background-networking', '--no-first-run',
+  const chrome = spawn(chromePath, ['--headless=new', '--disable-breakpad', '--disable-crashpad-for-testing', '--disable-background-networking', '--no-first-run',
     '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank'], { stdio: 'ignore', windowsHide: true });
   let browser;
   try {
@@ -140,7 +140,8 @@ test('browser calculator exposes actions only for the current valid inputs', { s
         searchOutline: getComputedStyle(document.activeElement).outlineStyle,
         overflow: document.documentElement.scrollWidth - innerWidth,
         hasPlaceholder: selector.validity.valueMissing,
-        namedGroups: document.querySelectorAll('[role=group][aria-label]').length,
+        windingOptions: document.querySelectorAll('[role=group][aria-label="Winding ratio"] button').length,
+        flowGroup: !!document.querySelector('#workflow [role=group][aria-label]'),
       };
     })()`);
     assert.ok(accessibility.contrast >= 4.5, JSON.stringify(accessibility));
@@ -149,7 +150,19 @@ test('browser calculator exposes actions only for the current valid inputs', { s
     assert.notEqual(accessibility.searchOutline, 'none');
     assert.ok(accessibility.overflow <= 0, JSON.stringify(accessibility));
     assert.equal(accessibility.hasPlaceholder, true);
-    assert.equal(accessibility.namedGroups, 3);
+    assert.equal(accessibility.windingOptions, 3);
+    assert.equal(accessibility.flowGroup, true);
+    await evaluate("document.querySelector('[data-winding=\"3-4\"]').click()");
+    await waitFor(() => evaluate("document.querySelector('#harmonic-image').src.endsWith('harmonic-3-4.webp')"), 'new winding study');
+    assert.equal(await evaluate("document.querySelector('[data-winding=\"3-4\"]').getAttribute('aria-pressed')"), 'true');
+    await evaluate("document.querySelector('.trace-switch').click()");
+    await waitFor(() => evaluate("document.querySelector('#winding-readout').value.includes('3 axial turns')"), 'reduced motion trace');
+    assert.equal(await evaluate('Boolean(window.gsap)'), false);
+    await evaluate("document.querySelector('.trace-switch').click()");
+    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
+    await evaluate("document.querySelector('.trace-switch').click()");
+    await waitFor(() => evaluate("window.gsap?.version === '3.13.0'"), 'optional GSAP timeline');
+    await evaluate("document.querySelector('.trace-switch').click()");
     await send('Emulation.clearDeviceMetricsOverride');
 
     await visit('/calculators/percentage-change/');
@@ -295,6 +308,12 @@ test('browser calculator exposes actions only for the current valid inputs', { s
     })()`);
     assert.match((await state()).output, /^6\.21.* mi$/);
   } finally {
+    if (browser && chrome.exitCode === null) {
+      const exited = once(chrome, 'exit');
+      // Graceful shutdown also releases the crash reporter's profile handles on Windows.
+      await Promise.race([browser.send('Browser.close').catch(() => {}), delay(1500)]);
+      if (chrome.exitCode === null) await Promise.race([exited, delay(2500)]);
+    }
     browser?.close();
     server.kill();
     if (chrome.exitCode === null) {

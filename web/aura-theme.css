@@ -1,4 +1,6 @@
 @import url('/experience.css');
+@import url('/eclipse/system.css');
+@layer foundation {
 :root { --ink:#f5f7f4; --muted:#92979b; --line:rgba(255,255,255,.12); --lime:#b8ff3d; --cyan:#70e8ff; --violet:#a583ff; --orange:#ff9d5c; --pink:#ff73be; }
 body { background:#050508; color:var(--ink); font-family:Inter, 'Space Grotesk', 'Segoe UI', sans-serif; }
 button, input { font:inherit; }
@@ -37,7 +39,7 @@ h1,h2 { font-weight:500; letter-spacing:-.075em; margin:0; }.hero h1 { font-size
 .heart-button,.liked { border:0; background:transparent; color:inherit; padding:0; }
 
 /* AuraCalc's design uses the supplied Emergent visual system with local, accessible interactions. */
-.sr-only { position:absolute!important; width:1px!important; height:1px!important; padding:0!important; margin:-1px!important; overflow:hidden!important; clip:rect(0,0,0,0)!important; white-space:nowrap!important; border:0!important; }
+.sr-only { position:absolute!important; width:1px!important; height:1px!important; padding:0; margin:-1px!important; overflow:hidden!important; clip:rect(0,0,0,0)!important; white-space:nowrap!important; border:0; }
 .skip-link { position:fixed; z-index:100; top:8px; left:8px; padding:10px 14px; color:#050508; background:var(--lime); transform:translateY(-150%); }
 .skip-link:focus { transform:translateY(0); }
 :focus-visible { outline:2px solid var(--cyan); outline-offset:3px; }
@@ -489,7 +491,7 @@ body[data-theme="dark"] .button-primary:hover { color:#050508; background:#caff6
 @media (max-width:520px) { .calculation-visual { margin-inline:-3px; padding:11px 9px 7px; }.calculation-visual svg { min-height:98px; }.visual-label { font-size:8px; }.visual-small-label { font-size:7px; }.smart-next-steps { padding:11px; } }
 
 /* Readable calculator surfaces and guided, recursive input help. */
-.field-help,.tool-dialog .field-help,.calculator-form-card .field-help { color:#b1bbbd!important; font-size:12px!important; line-height:1.6; }
+.field-help,.tool-dialog .field-help,.calculator-form-card .field-help { color:#b1bbbd; font-size:12px; line-height:1.6; }
 .tool-input-field { display:grid; gap:9px; min-width:0; }
 .input-help-button { justify-self:start; min-height:40px; padding:9px 13px; border:1px solid rgba(112,232,255,.32); border-radius:8px; color:#9cecff; background:rgba(112,232,255,.07); font:600 13px 'Space Grotesk',sans-serif; cursor:pointer; transition:transform .2s ease,border-color .2s ease,background-color .2s ease,box-shadow .2s ease; }
 .input-help-button:hover { transform:translateY(-1px); border-color:rgba(112,232,255,.7); background:rgba(112,232,255,.13); box-shadow:0 7px 20px rgba(0,0,0,.2); }
@@ -705,7 +707,7 @@ body[data-theme="dark"] .button-primary:hover { color:#050508; background:#caff6
 .unit-row label { color:#d7e0de; font-size:13px; }
 .unit-group { align-content:start; gap:9px; }
 .unit-row input,.unit-row select { width:100%; }
-.unit-row .field-help { color:#aab7b8!important; font:12px/1.55 'Space Grotesk',sans-serif!important; }
+.unit-row .field-help { color:#aab7b8; font:12px/1.55 'Space Grotesk',sans-serif; }
 .unit-row .unit-value-group { min-width:0; }
 .swap-units { width:44px; height:44px; margin:0; border-color:#384648; border-radius:50%; color:#091417; background:var(--cyan); font-size:22px; box-shadow:0 8px 20px rgba(112,232,255,.12); transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .2s ease; }
 .swap-units:hover { transform:rotate(180deg) scale(1.06); box-shadow:0 10px 24px rgba(112,232,255,.22); }
@@ -761,7 +763,7 @@ body[data-theme="dark"] .button-primary:hover { color:#050508; background:#caff6
 .visual-gear-label { fill:#e1e9e6; font:600 10px 'DM Mono',monospace; }
 @keyframes gear-turn { to { rotate:360deg; } }
 @media (max-width:760px) { .converter-directory-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }.unit-category-control { grid-template-columns:1fr; }.converter-directory-heading { align-items:flex-start; flex-direction:column; }.converter-directory-count { text-align:left; } }
-@media (max-width:560px) { .converter-directory-grid { grid-template-columns:1fr; }.unit-row { grid-template-columns:1fr; gap:13px; padding:13px; }.unit-row input,.unit-row select { padding:9px 10px; font-size:14px; }.unit-row .field-help { font-size:11px!important; }.swap-units { justify-self:center; width:38px; height:38px; transform:rotate(90deg); }.swap-units:hover { transform:rotate(270deg) scale(1.06); }.unit-result { grid-template-columns:1fr; }.unit-copy-result { grid-column:1; grid-row:auto; justify-self:start; }.input-assistant-tabs { display:grid; grid-template-columns:1fr 1fr; }.input-assistant-tab { padding-inline:8px; font-size:12px; } }
+@media (max-width:560px) { .converter-directory-grid { grid-template-columns:1fr; }.unit-row { grid-template-columns:1fr; gap:13px; padding:13px; }.unit-row input,.unit-row select { padding:9px 10px; font-size:14px; }.unit-row .field-help { font-size:11px; }.swap-units { justify-self:center; width:38px; height:38px; transform:rotate(90deg); }.swap-units:hover { transform:rotate(270deg) scale(1.06); }.unit-result { grid-template-columns:1fr; }.unit-copy-result { grid-column:1; grid-row:auto; justify-self:start; }.input-assistant-tabs { display:grid; grid-template-columns:1fr 1fr; }.input-assistant-tab { padding-inline:8px; font-size:12px; } }
 @media (prefers-reduced-motion:reduce) { .input-help-link,.input-assistant-tab,.input-assistant-tool,.converter-quick-category,.swap-units,.converter-directory-card,.converter-directory-more,.handoff-button,.visual-gear-motion { animation:none!important; transition:none!important; transform:none!important; } }
 .currency-context-control { display:grid; grid-template-columns:minmax(0,1fr) minmax(190px,.55fr); align-items:center; gap:7px 16px; margin:0 0 4px; padding:15px 16px; border:1px solid rgba(112,232,255,.22); border-radius:6px; background:linear-gradient(110deg,rgba(112,232,255,.045),rgba(184,255,61,.025)); }
 .currency-context-copy { display:grid; gap:4px; }
@@ -955,3 +957,4 @@ body[data-theme="dark"] .button-primary:hover { color:#050508; background:#caff6
 .button:focus-visible { outline:2px solid #70e8ff; outline-offset:4px; }
 .button:disabled { opacity:.5; cursor:not-allowed; transform:none; }
 @media(max-width:680px) { .calculator-runtime { gap:16px; }.quantity-control { grid-template-columns:minmax(0,1fr) minmax(96px,32%); }.result-actions .button { flex:1 1 auto; }.smart-next-steps { padding:16px; } }
+}
