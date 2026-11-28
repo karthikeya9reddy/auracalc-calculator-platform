@@ -60,6 +60,52 @@ motion.addEventListener('change', () => {
 pointer.addEventListener('change', resetArtwork);
 window.addEventListener('pagehide', resetArtwork);
 
+// Let the heading lead and the explanation follow as each chapter arrives.
+// Observe stable sections only; search results can rerender independently.
+if ('IntersectionObserver' in window && typeof Element.prototype.animate === 'function') {
+  const chapters = new Map([
+    ['#explore', ['#catalog-title', '.section-note']],
+    ['#fields', ['#fields-title', '.section-note']],
+    ['#workflow', ['#workflow-title', '.workflow-caption']],
+    ['#feedback', ['#feedback-title', '#feedback-privacy']],
+  ]);
+  const seen = new Set();
+  const running = new Set();
+  const observer = new IntersectionObserver(records => {
+    for (const { target, isIntersecting } of records) {
+      if (!isIntersecting || !motion.matches) continue;
+      observer.unobserve(target);
+      seen.add(target);
+      chapters.get('#' + target.id).forEach((selector, index) => {
+        const element = target.querySelector(selector);
+        const animation = element.animate([
+          { transform: index ? 'translateY(16px)' : 'translateX(-.45em)', opacity: index ? .55 : .72 },
+          { transform: 'none', opacity: 1 },
+        ], { duration: index ? 520 : 680, delay: index * 90, easing: 'cubic-bezier(.18,.82,.22,1)', fill: 'backwards' });
+        running.add(animation);
+        animation.onfinish = animation.oncancel = () => running.delete(animation);
+      });
+    }
+  }, { rootMargin: '0px 0px -7% 0px' });
+  function stopChapters() {
+    observer.disconnect();
+    for (const animation of running) animation.cancel();
+    running.clear();
+  }
+  function watchChapters() {
+    stopChapters();
+    if (!motion.matches) return;
+    for (const selector of chapters.keys()) {
+      const section = document.querySelector(selector);
+      if (section && !seen.has(section)) observer.observe(section);
+    }
+  }
+  watchChapters();
+  motion.addEventListener('change', watchChapters);
+  window.addEventListener('pagehide', stopChapters);
+  window.addEventListener('pageshow', event => { if (event.persisted) watchChapters(); });
+}
+
 // Browsers without view timelines get one entrance per section. Observing
 // only three elements keeps this independent of catalog size and scroll rate.
 if (!CSS.supports('animation-timeline: view()') && 'IntersectionObserver' in window) {

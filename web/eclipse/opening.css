@@ -79,12 +79,35 @@
   @media(prefers-reduced-motion:no-preference) {
     .opening-frame { view-timeline-name: --artwork; }
     .opening-frame img { animation: artwork-recede linear both; animation-timeline: --artwork; animation-range: exit 0% exit 90%; }
-    @keyframes artwork-recede { to { transform: translateY(4%) scale(1.09); } }
+    @keyframes artwork-recede { to { transform: translateY(7%) scale(1.18); } }
+    .opening-frame {
+      animation: opening-aperture linear both;
+      animation-timeline: --artwork; animation-range: exit 0% exit 75%;
+    }
+    @keyframes opening-aperture { from {clip-path:inset(0 round 16px)} to {clip-path:inset(0 7% round 38px)} }
   }
 }
 
 .opening-header.site-header .brand>span:last-child:not(:first-child) { position:static; clip-path:none; width:auto; height:auto; overflow:visible; }
 .opening-frame picture { pointer-events:none; }
+
+@media (prefers-reduced-motion:no-preference) {
+  /* Two plates slide away from artwork that is already visible between them. */
+  .opening-frame::before,.opening-frame::after {
+    content:""; position:absolute; inset:0 auto 0 0; width:26%; z-index:1;
+    pointer-events:none; background:var(--opening-paper);
+    animation:open-plate .88s cubic-bezier(.22,.78,.18,1) both;
+  }
+  .opening-frame::after { inset:0 0 0 auto; --plate-travel:102%; }
+  @keyframes open-plate { to { transform:translateX(var(--plate-travel,-102%)); visibility:hidden } }
+  .opening h1 { animation:opening-title .72s cubic-bezier(.16,.8,.2,1) both; }
+  @keyframes opening-title { from {transform:translateY(20px);opacity:.55} }
+  .opening-foot a span, .opening-header button svg {transition:transform .32s var(--ease)}
+  .opening-foot a:is(:hover,:focus-visible) span {transform:translate(3px,-3px)}
+  .opening-foot .browse-instruments:is(:hover,:focus-visible) span {transform:translateY(5px)}
+  .opening-header .search-mini:is(:hover,:focus-visible) svg {transform:rotate(-15deg) scale(1.14)}
+  .opening-header .mobile-menu[aria-expanded=true] svg {transform:rotate(90deg)}
+}
 
 /* The search rule, field indices and feedback margin follow their own
    section into view. Inputs and link hit areas stay stationary. */
@@ -120,6 +143,19 @@
     }
     .feedback-section h2 { animation-name: section-settle; }
     .catalog-section .section-intro::after { animation-range: entry 0% cover 55%; }
+    /* Pair the catalog columns as they enter. Keep the anchors stationary
+       so a moving title never changes the pointer or keyboard target. */
+    .catalog-grid .card-shell { view-timeline-name: --catalog-row; }
+    .catalog-grid .card-name {
+      animation: catalog-title-in linear both;
+      animation-timeline: --catalog-row;
+      animation-range: entry 0% entry 95%;
+    }
+    .card-shell:nth-child(even) { --catalog-travel: 12px; }
+    @keyframes catalog-title-in {
+      from {transform:translate(var(--catalog-travel,-12px),14px)}
+      to {transform:none}
+    }
   }
   @supports not (animation-timeline: view()) {
     .catalog-section .entered.section-intro::after, .entered.field-grid .field-index,

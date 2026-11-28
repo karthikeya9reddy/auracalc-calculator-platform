@@ -206,12 +206,39 @@ input::placeholder,textarea::placeholder{color:#516970}
 .sensitivity input{width:100%;min-height:36px;accent-color:var(--copper)}
 .sensitivity output{display:block;font:15px/1.55 var(--numbers);color:var(--pearl)}
 
+@view-transition{navigation:auto}
+@media(prefers-reduced-motion:reduce){
+ ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none}
+}
 @media(prefers-reduced-motion:no-preference){
- @view-transition{navigation:auto}
- ::view-transition-old(root){animation:page-leave 100ms ease-out both}
- ::view-transition-new(root){animation:page-enter 210ms var(--ease) both}
- @keyframes page-leave{to{opacity:.35}}
- @keyframes page-enter{from{opacity:.4;transform:translateY(3px)}to{opacity:1;transform:none}}
+ ::view-transition-old(root){animation:page-leave .38s ease-out both}
+ ::view-transition-new(root){animation:page-enter .42s cubic-bezier(.27,.77,.22,1) both;mix-blend-mode:normal}
+ @keyframes page-leave{to{transform:translateY(-22px);opacity:.7}}
+ @keyframes page-enter{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0)}}
+ .tool-page-heading h1,.studio-hero h1,.measure-intro h1,.field-directory-hero h1,.field-page-hero h1 {
+   animation:workspace-heading .48s var(--ease) both;
+ }
+ @keyframes workspace-heading{from{translate:0 18px;opacity:.65}}
+ body:not(.home-page) main {
+   animation:workspace-open .48s cubic-bezier(.19,.8,.24,1);
+ }
+ @keyframes workspace-open{
+   from{clip-path:inset(0 36% 0 0);opacity:.78}
+   to{clip-path:inset(0);opacity:1}
+ }
+ :is(.button,.search-mini,.mobile-menu,.history-action,.run-button,.measure-button-primary):not(:disabled) {
+   transition:scale .25s var(--ease),box-shadow .25s var(--ease),background-color .25s,color .25s;
+ }
+ @media(hover:hover){
+   :is(.button,.search-mini,.mobile-menu,.history-action,.run-button,.measure-button-primary):not(:disabled):hover{
+     scale:1.045;box-shadow:0 4px 0 var(--glacier);
+   }
+ }
+ :is(.button,.search-mini,.mobile-menu,.history-action,.run-button,.measure-button-primary):not(:disabled):active{
+   scale:.93;box-shadow:inset 0 2px 5px #14294440;transition-duration:70ms;
+ }
+ .calc-card .card-name,.field-card .field-copy {transition:translate .3s var(--ease)}
+ .calc-card:is(:hover,:focus-visible) .card-name,.field-card:is(:hover,:focus-visible) .field-copy {translate:6px 0}
  .workspace-sections~:target{animation:locate-section 1.1s ease-out}
  @keyframes locate-section{from{outline:2px solid var(--copper);outline-offset:3px}to{outline:2px solid transparent;outline-offset:3px}}
 }
