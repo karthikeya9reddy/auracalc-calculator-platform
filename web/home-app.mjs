@@ -2,44 +2,25 @@ import { listPublicCalculators, listPublicConverters } from '/catalog/public/ind
 import { FIELD_DIRECTORY } from '/catalog/field-directory.mjs';
 import { createFieldToolIndex } from '/catalog/field-tool-index.mjs';
 import { fieldRoute } from '/catalog/field-route.mjs';
-import {
-  CalculationError,
-  convertValue,
-  executeCalculation,
-  getUnit,
-} from '/src/calculation-core/index.mjs';
-import { saveHistoryRecord } from './storage.mjs';
-import { configureNumericInput } from './numeric-input.mjs';
-import { numberToEnglishWords } from './number-words.mjs';
-import { renderCalculationVisual } from './visual-system.mjs';
-import { compatibleNextSteps, recommendNextSteps } from './next-step-engine.mjs';
-import { InputAssistant } from './input-assistant.mjs';
 import { catalogTopics } from './catalog-topics.mjs';
 import { makeSearchIndex, searchIndex, searchTokens, matchesSearchText } from './unified-search.mjs';
 import { MEASUREMENT_TOOLS } from './measurement-search.mjs';
 import { formatResultNumber } from './result-number.mjs';
 import { attachConversionQuery } from './conversion-query.mjs';
+import { makeToolSpecimen } from './eclipse/tool-specimen.mjs';
 
 const calculators = listPublicCalculators();
 const converters = listPublicConverters();
 const converterSearchIndex = makeSearchIndex(converters);
 const calculatorSearchIndex = makeSearchIndex(calculators);
 const measurementSearchIndex = makeSearchIndex(MEASUREMENT_TOOLS);
-const inputAssistant = new InputAssistant({
-  calculators,
-  converters,
-  getLocale: () => locale,
-  getCurrencyCode: () => {
-    try { return localStorage.getItem('auracalc.currency.v1') || ({ 'en-IN': 'INR', 'en-GB': 'GBP', 'de-DE': 'EUR', 'fr-FR': 'EUR' })[navigator.language] || 'USD'; }
-    catch { return 'USD'; }
-  },
-});
 const calculatorById = new Map(calculators.map(definition => [definition.id, definition]));
 const fieldToolMap = createFieldToolIndex(calculators);
 const localeSelect = document.querySelector('#localeSelect');
 const localeSupported = new Set(['en-US', 'en-GB', 'de-DE', 'fr-FR', 'hi-IN']);
 const favoriteKey = 'auracalc.favorites.v1';
 const CATALOG_PAGE_SIZE = 10;
+let catalogSpecimen;
 const fieldHighlights = [
   'Everyday conversions, cooking, and household projects',
   'Mathematics and arithmetic',
@@ -48,14 +29,6 @@ const fieldHighlights = [
   'Civil engineering',
   'Physics, astronomy, astrophysics, and cosmology',
 ];
-const accentById = {
-  'percentage-change': 'pink',
-  'rectangle-area': 'lime',
-  'rectangular-prism-volume': 'violet',
-  'average-speed': 'cyan',
-  'compound-interest': 'lime',
-  'age-in-days': 'orange',
-};
 const iconMarkupByName = {
   percent: '<circle cx="9" cy="9" r="3.5"/><circle cx="39" cy="39" r="3.5"/><path d="M39 9 9 39"/>',
   rectangle: '<rect x="7" y="10" width="34" height="28" rx="1"/><path d="M15 17h18M15 24h18M15 31h10"/>',
@@ -71,26 +44,12 @@ const iconMarkupByName = {
   menu: '<path d="M7 12h34M7 24h34M7 36h34"/>',
   close: '<path d="m12 12 24 24M36 12 12 36"/>',
 };
-const iconById = {
-  'percentage-change': 'percent',
-  'rectangle-area': 'rectangle',
-  'rectangular-prism-volume': 'cube',
-  'average-speed': 'speed',
-  'compound-interest': 'growth',
-  'age-in-days': 'calendar',
-};
-
 let locale = getInitialLocale();
 let activeCategory = 'All tools';
 let activeQuery = '';
 let favoritesOnly = false;
 let catalogVisibleLimit = CATALOG_PAGE_SIZE;
 let showAllFields = false;
-let currentDefinition = null;
-let currentInputs = null;
-let currentResult = null;
-let revealObserver = null;
-
 function getInitialLocale() {
   try {
     const stored = localStorage.getItem('nexora.locale.v1');
@@ -121,10 +80,6 @@ function makeIcon(name, className = 'ui-icon') {
   return icon;
 }
 
-function calculatorIcon(definition, className = 'calc-icon') {
-  return makeIcon(iconById[definition.id] || 'calculator', className);
-}
-
 function normalize(value) {
   return String(value ?? '').toLocaleLowerCase(locale).normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
 }
@@ -150,30 +105,20 @@ function calculatorPath(id) {
   return `/calculators/${encodeURIComponent(id)}/`;
 }
 
-function matchesQuery(definition, query) {
-  if (!query) return true;
-  if (!searchTokens(query).length) return !/convert|conversion/i.test(query);
-  const text = normalize([
-    definition.title, definition.id, definition.discipline, definition.category,
-    definition.description, definition.purpose, definition.method.description,
-    ...(definition.fields || []),
-    ...(definition.keywords || []),
-  ].join(' '));
-  return matchesSearchText(text, query);
-}
-
 function matchingCalculators() {
-  const candidates = searchTokens(activeQuery).length ? searchIndex(calculatorSearchIndex, activeQuery, Infinity) : calculators;
+  const hasTokens = searchTokens(activeQuery).length > 0;
+  const candidates = hasTokens ? searchIndex(calculatorSearchIndex, activeQuery, Infinity) : calculators;
   return candidates.filter(definition => {
     if (activeCategory !== 'All tools' && definition.category !== activeCategory) return false;
     if (favoritesOnly && !favorites.includes(definition.id)) return false;
-    return searchTokens(activeQuery).length > 0 || !/convert|conversion/i.test(activeQuery);
+    return hasTokens || !/convert|conversion/i.test(activeQuery);
   });
 }
 
 function renderCategories() {
   const container = document.querySelector('#categoryFilters');
-  if (!container) return;
+  if (!container || container.dataset.activeTopic === activeCategory) return;
+  container.dataset.activeTopic = activeCategory;
   const { all, featured, counts } = catalogTopics(calculators, activeCategory);
   container.replaceChildren();
   const label = node('span', 'catalog-category-label', 'Browse by topic');
@@ -211,7 +156,18 @@ function renderCategories() {
   panel.append(searchLabel, search, result, list, fields); details.append(summary, panel); container.append(details);
 }
 
+// Keep the pictured subject stable when results are filtered or reordered.
+const topicMarks = new Map([
+  ['Percentages', ['%', 'copper']], ['Geometry', ['△', 'sea']],
+  ['Motion', ['→', 'indigo']], ['Everyday money', ['±', 'ochre']],
+  ['Mechanics', ['τ', 'sea']], ['Energy', ['Δ', 'copper']],
+  ['Electrical basics', ['Ω', 'indigo']]
+]);
+let readingObserver;
+let printObserver;
 function renderCatalog() {
+  readingObserver?.disconnect();
+  printObserver?.disconnect();
   const grid = document.querySelector('#auraCalculatorGrid');
   if (!grid) return;
   renderCategories();
@@ -248,30 +204,31 @@ function renderCatalog() {
     }
   }
   const visibleItems = items.slice(0, catalogVisibleLimit);
-  if (revealObserver) grid.querySelectorAll('[data-scroll-reveal]').forEach(item => revealObserver.unobserve(item));
   grid.replaceChildren();
-  visibleItems.forEach((definition, index) => {
-    const wrapper = node('div', 'card-shell reveal-card');
-    wrapper.dataset.scrollReveal = '';
-    wrapper.style.setProperty('--reveal-delay', `${Math.min(index, 8) * 55}ms`);
-    const card = node('a', `calc-card accent-${accentById[definition.id] || 'lime'}`);
+  const panel = document.querySelector('#focused-tool');
+  catalogSpecimen ??= makeToolSpecimen();
+  panel.replaceChildren(...(visibleItems.length ? [catalogSpecimen.stage] : []));
+  let selectedRow;
+  const previews = new Map();
+  visibleItems.forEach(definition => {
+    const wrapper = node('div', 'card-shell');
+    const card = node('a', 'calc-card');
     card.href = calculatorPath(definition.id);
     card.setAttribute('aria-label', `Open ${definition.title} calculator`);
-    card.style.setProperty('--card-hover-rotation', definition.id === 'compound-interest' ? '-1deg' : '1deg');
     card.setAttribute('data-testid', `calculator-card-${definition.id}`);
 
     const top = node('span', 'card-top');
     top.append(node('span', 'card-tag', `${definition.riskClass} · ${definition.category}`));
-    const arrow = node('span', 'card-arrow');
-    arrow.append(makeIcon('arrow', 'ui-icon'));
-    top.append(arrow);
-    const symbol = node('span', 'card-symbol');
-    symbol.append(calculatorIcon(definition));
     const name = node('span', 'card-name', definition.title);
     const description = node('span', 'card-description', definition.description);
     const footer = node('span', 'card-footer');
     footer.append(node('span', '', `${definition.inputs.length} inputs · source linked`), node('span', '', 'Open calculator →'));
-    card.append(top, symbol, name, description, footer);
+    const [symbol, ink] = topicMarks.get(definition.category) || ['ƒ', 'sea'];
+    wrapper.dataset.ink = ink;
+    const print = node('span', 'catalog-print');
+    print.setAttribute('aria-hidden', 'true');
+    print.append(node('i', '', symbol));
+    card.append(print, top, name, description, footer);
     const isFavorite = favorites.includes(definition.id);
     const favorite = node('button', `card-favorite${isFavorite ? ' liked' : ''}`);
     favorite.type = 'button';
@@ -281,10 +238,55 @@ function renderCatalog() {
     favorite.setAttribute('data-testid', `favorite-${definition.id}`);
     favorite.addEventListener('click', () => toggleFavorite(definition.id));
 
-    wrapper.append(card, favorite);
+    const preview = node('details', 'tool-preview');
+    const toggle = node('summary', '', 'Preview');
+    const show = () => {
+      if (selectedRow === wrapper) return;
+      selectedRow?.classList.remove('is-previewed');
+      selectedRow = wrapper;
+      wrapper.classList.add('is-previewed');
+      catalogSpecimen.select(definition, card.href);
+    };
+    if (!selectedRow) show();
+    card.addEventListener('focus', show);
+    previews.set(wrapper, show);
+    wrapper.addEventListener('pointerenter', event => { if (event.pointerType !== 'touch') show(); });
+    const inspect = node('button', 'inspect-tool', 'Inspect');
+    inspect.type = 'button';
+    inspect.setAttribute('aria-label', 'Inspect ' + definition.title);
+    inspect.setAttribute('aria-controls', 'focused-tool');
+    inspect.addEventListener('click', () => {
+      show();
+      catalogSpecimen.stage.querySelector('[aria-pressed=true]').focus();
+    });
+    preview.append(toggle);
+    preview.addEventListener('toggle', () => {
+      if (!preview.open || preview.childElementCount > 1) return;
+      const inline = makeToolSpecimen();
+      inline.select(definition, card.href);
+      preview.append(inline.stage);
+    });
+    wrapper.append(card, favorite, inspect, preview);
     grid.append(wrapper);
-    revealObserver?.observe(wrapper);
   });
+  if ('IntersectionObserver' in window && matchMedia('(min-width:900px) and (prefers-reduced-motion:no-preference)').matches) {
+    readingObserver = new IntersectionObserver(entries => {
+      if (grid.contains(document.activeElement) || panel.contains(document.activeElement) || grid.matches(':hover')) return;
+      const first = entries.find(entry => entry.isIntersecting);
+      if (first) previews.get(first.target)?.();
+    }, {rootMargin:'-40% 0px -55% 0px'});
+    for (const row of previews.keys()) readingObserver.observe(row);
+  }
+  if (!CSS.supports('animation-timeline:view()') && 'IntersectionObserver' in window) {
+    printObserver = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        entry.target.classList.add('print-arrived');
+        printObserver.unobserve(entry.target);
+      }
+    });
+    for (const row of previews.keys()) printObserver.observe(row);
+  }
   const pagination = document.querySelector('#catalog-pagination');
   const pageStatus = document.querySelector('#catalog-page-status');
   const loadMore = document.querySelector('#catalog-load-more');
@@ -299,7 +301,7 @@ function renderCatalog() {
   const count = document.querySelector('#search-count');
   if (count) count.textContent = activeQuery || favoritesOnly || activeCategory !== 'All tools'
     ? `${items.length} ${items.length === 1 ? 'calculator' : 'calculators'}${extraMatches ? ` · ${extraMatches} more suggestions` : ''}`
-    : `${calculators.length} live formula ${calculators.length === 1 ? 'calculator' : 'calculators'}`;
+    : '';
   const empty = document.querySelector('#empty-state');
   if (empty) {
     empty.hidden = items.length > 0 || extraMatches > 0;
@@ -321,71 +323,6 @@ function renderCatalog() {
   if (liveStatus) liveStatus.textContent = `${calculators.length} live formula calculators · ${FIELD_DIRECTORY.length} research fields mapped`;
   const catalogLabel = document.querySelector('#catalog-live-label');
   if (catalogLabel) catalogLabel.textContent = `${calculators.length} LIVE FORMULA CALCULATORS`;
-  const truth = document.querySelector('#catalog-truth-text');
-  if (truth) truth.textContent = `${calculators.length} formula-based calculators are currently in the live catalog. Unit converters are listed separately and are not included in this count.`;
-}
-
-function setupScrollReveals() {
-  if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  revealObserver = new IntersectionObserver((entries, observer) => {
-    for (const entry of entries) {
-      if (!entry.isIntersecting) continue;
-      entry.target.classList.add('is-visible');
-      observer.unobserve(entry.target);
-    }
-  }, { threshold: 0.08, rootMargin: '0px 0px -3% 0px' });
-  document.documentElement.classList.add('scroll-reveal-ready');
-  document.querySelectorAll('[data-scroll-reveal]').forEach(item => revealObserver.observe(item));
-}
-
-function setupCardHighlight() {
-  const grid = document.querySelector('#auraCalculatorGrid');
-  if (!grid || matchMedia('(prefers-reduced-motion: reduce)').matches || !matchMedia('(hover: hover) and (pointer: fine)').matches) return;
-  let activeCard = null;
-  let point = null;
-  let frame = 0;
-
-  const reset = card => {
-    if (!card) return;
-    card.style.removeProperty('--pointer-x');
-    card.style.removeProperty('--pointer-y');
-    card.classList.remove('is-pointer-active');
-  };
-
-  grid.addEventListener('pointermove', event => {
-    if (event.pointerType !== 'mouse' || !event.isPrimary) return;
-    const target = event.target instanceof Element ? event.target.closest('.calc-card') : null;
-    if (!target || !grid.contains(target)) {
-      reset(activeCard);
-      activeCard = null;
-      point = null;
-      return;
-    }
-    if (activeCard && activeCard !== target) reset(activeCard);
-    activeCard = target;
-    point = [event.clientX, event.clientY];
-    activeCard.classList.add('is-pointer-active');
-    if (frame) return;
-    frame = requestAnimationFrame(() => {
-      frame = 0;
-      if (!activeCard || !point) return;
-      const rect = activeCard.getBoundingClientRect();
-      const x = Math.max(0, Math.min(1, (point[0] - rect.left) / rect.width));
-      const y = Math.max(0, Math.min(1, (point[1] - rect.top) / rect.height));
-      activeCard.style.setProperty('--pointer-x', `${x * 100}%`);
-      activeCard.style.setProperty('--pointer-y', `${y * 100}%`);
-    });
-  }, { passive: true });
-
-  grid.addEventListener('pointerout', event => {
-    const leaving = event.target instanceof Element ? event.target.closest('.calc-card') : null;
-    if (!leaving || leaving.contains(event.relatedTarget)) return;
-    reset(leaving);
-    if (activeCard === leaving) {
-      activeCard = null;
-      point = null;
-    }
-  }, { passive: true });
 }
 
 function toggleFavorite(id) {
@@ -400,14 +337,15 @@ function renderFields() {
   const toggle = document.querySelector('#toggle-fields');
   if (!grid) return;
   const query = normalize(activeQuery);
-  const visibleFields = FIELD_DIRECTORY.filter(name => {
+  const visibleFields = !query ? FIELD_DIRECTORY : FIELD_DIRECTORY.filter(name => {
     const linkedTools = fieldToolMap.get(name) || [];
     const toolWords = linkedTools.map(definition => `${definition.title} ${definition.description} ${(definition.keywords || []).join(' ')}`).join(' ');
     const text = normalize(`${name} ${toolWords}`);
-    return !query || matchesSearchText(text, query);
+    return matchesSearchText(text, query);
   });
   const shown = activeQuery || showAllFields ? visibleFields : visibleFields.filter(name => fieldHighlights.includes(name));
   grid.replaceChildren();
+  const mostTools = Math.max(1, ...Array.from(fieldToolMap.values(), tools => tools.length));
   for (const [index, name] of FIELD_DIRECTORY.entries()) {
     if (!shown.includes(name)) continue;
     const linked = fieldToolMap.get(name) || [];
@@ -418,7 +356,10 @@ function renderFields() {
     const copy = node('span', 'field-copy');
     copy.append(node('strong', '', name));
     copy.append(node('small', '', linked.length ? `${linked.length} related general-purpose ${linked.length === 1 ? 'tool' : 'tools'}` : 'Research map · no live tool yet'));
-    card.append(copy);
+    const scale = node('span', 'field-scale');
+    scale.setAttribute('aria-hidden', 'true');
+    scale.style.setProperty('--coverage', String(linked.length / mostTools));
+    card.append(copy, scale);
     grid.append(card);
   }
   if (status) status.textContent = activeQuery
@@ -431,367 +372,6 @@ function renderFields() {
   }
 }
 
-function openCalculator(definition) {
-  currentDefinition = definition;
-  currentInputs = null;
-  currentResult = null;
-  const toolSymbol = document.querySelector('#tool-symbol');
-  toolSymbol.className = `modal-symbol accent-${accentById[definition.id] || 'lime'}`;
-  toolSymbol.replaceChildren(calculatorIcon(definition, 'calc-icon'));
-  document.querySelector('#tool-eyebrow').textContent = `${definition.discipline} / ${definition.riskClass} · RELEASED`;
-  document.querySelector('#tool-title').textContent = definition.title;
-  document.querySelector('#tool-description').textContent = definition.description;
-  document.querySelector('#tool-error').hidden = true;
-  const result = document.querySelector('#tool-result');
-  result.hidden = true;
-  result.replaceChildren();
-  const sources = document.querySelector('#tool-sources');
-  sources.hidden = true;
-  sources.replaceChildren();
-  const form = document.querySelector('#tool-form');
-  const fields = document.querySelector('#tool-inputs');
-  fields.replaceChildren();
-  for (const field of definition.inputs) {
-    const fieldLabel = field.required === false ? `${field.label} (optional)` : field.label;
-    const wrap = node('div', 'tool-input-field');
-    const label = node('label', '', fieldLabel);
-    const controls = node('span', 'field-unit');
-    const input = configureNumericInput(node('input'), { allowMagnitudeWords: field.allowMagnitudeWords === true });
-    input.id = `tool-input-${definition.id}-${field.id}`;
-    input.name = field.id;
-    input.required = field.required !== false;
-    input.setAttribute('aria-label', fieldLabel);
-    label.htmlFor = input.id;
-    input.setAttribute('data-testid', `input-${field.id}`);
-    input.placeholder = `Enter ${field.label.toLocaleLowerCase(locale)}`;
-    let unit;
-    if (field.unitLabel) {
-      unit = node('span', 'quantity-unit-label', field.unitLabel);
-      unit.setAttribute('aria-label', `${field.label}: ${field.unitLabel}`);
-    } else {
-      unit = node('select');
-      unit.name = `${field.id}-unit`;
-      unit.setAttribute('aria-label', `${field.label} unit`);
-      for (const unitId of field.acceptedUnits) {
-        const option = node('option', '', `${getUnit(unitId).symbol} (${unitId})`);
-        option.value = unitId;
-        option.selected = unitId === field.canonicalUnit;
-        unit.append(option);
-      }
-    }
-    controls.append(input);
-    if (field.unitLabel || field.acceptedUnits.length > 1) controls.append(unit);
-    else unit.hidden = true;
-    wrap.append(label, controls);
-    const rangeUnit = field.unitLabel || getUnit(field.range?.unit || field.canonicalUnit).symbol;
-    const hints = [];
-    if (field.required === false) hints.push('Optional — leave blank if this is the value you want to solve for');
-    if (field.range?.min !== undefined) hints.push(`Minimum ${formatNumber(field.range.min)} ${rangeUnit}`);
-    if (field.range?.max !== undefined) hints.push(`Maximum ${formatNumber(field.range.max)} ${rangeUnit}`);
-    if (field.integer) hints.push('Whole number');
-    if (field.allowMagnitudeWords) hints.push('Scale words: thousand, million, billion, trillion, lakh, crore (or 5k)');
-    const hint = hints.join(' · ') || `Canonical unit: ${getUnit(field.canonicalUnit).symbol}`;
-    wrap.append(node('small', 'field-help', hint));
-    wrap.append(inputAssistant.createHelpButton(form, definition, field, { path: [definition.id] }));
-    fields.append(wrap);
-  }
-  form.reset();
-  form.onsubmit = event => runCalculation(event, definition);
-  form.oninput = () => {
-    currentResult = null;
-    result.hidden = true;
-    document.querySelector('#tool-error').hidden = true;
-  };
-  const dialog = document.querySelector('#tool-dialog');
-  if (!dialog.open) dialog.showModal();
-  requestAnimationFrame(() => form.querySelector('input')?.focus());
-}
-
-function runCalculation(event, definition) {
-  event.preventDefault();
-  const form = event.currentTarget;
-  const error = document.querySelector('#tool-error');
-  const resultSection = document.querySelector('#tool-result');
-  error.hidden = true;
-  if (!form.reportValidity()) return;
-  const rawInputs = {};
-  for (const field of definition.inputs) {
-    const input = form.elements.namedItem(field.id);
-    const unit = form.elements.namedItem(`${field.id}-unit`);
-    rawInputs[field.id] = { value: input.value.trim(), unit: unit?.value || field.canonicalUnit };
-  }
-  try {
-    const result = executeCalculation(definition, rawInputs, { locale });
-    currentInputs = rawInputs;
-    currentResult = result;
-    renderResult(definition, rawInputs, result, resultSection);
-  } catch (calculationError) {
-    error.textContent = calculationError instanceof CalculationError
-      ? calculationError.message
-      : 'The calculation could not be completed. No result was produced.';
-    error.hidden = false;
-    resultSection.hidden = true;
-    resultSection.replaceChildren();
-  }
-}
-
-function displayOutput(definition, field, record, unitId = record.unit) {
-  if (field.display?.format === 'percent') return `${formatNumber(record.value * 100)}%`;
-  if (field.display?.format === 'scalar') return formatNumber(record.value);
-  const value = unitId === record.unit ? record.value : convertValue(record.value, record.unit, unitId);
-  return `${formatNumber(value)} ${getUnit(unitId).symbol}`;
-}
-
-function numericOutput(definition, field, record, unitId = record.unit) {
-  if (field.display?.format === 'percent') return record.value * 100;
-  if (field.display?.format === 'scalar') return record.value;
-  return unitId === record.unit ? record.value : convertValue(record.value, record.unit, unitId);
-}
-
-function renderResult(definition, rawInputs, result, container) {
-  container.replaceChildren();
-  container.hidden = false;
-  container.append(node('p', 'tool-result-heading', '✓ RESULT · METHOD VERSION ' + definition.version));
-  const selectedUnits = {};
-  for (const field of definition.outputs) {
-    const record = result.outputs[field.id];
-    const row = node('div', 'tool-output');
-    row.append(node('span', 'tool-output-label', field.label));
-    const output = node('div', 'tool-output-value');
-    const value = node('strong', '', displayOutput(definition, field, record));
-    const words = node('small', 'result-in-words');
-    const updateWords = unitId => {
-      const spelling = numberToEnglishWords(numericOutput(definition, field, record, unitId));
-      words.textContent = spelling ? `In English words: ${spelling}` : '';
-      words.hidden = !spelling;
-    };
-    updateWords(record.unit);
-    output.append(value, words);
-    if (field.acceptedUnits.length > 1 && !field.display?.format) {
-      const select = node('select');
-      select.setAttribute('aria-label', `${field.label} display unit`);
-      for (const unitId of field.acceptedUnits) {
-        const option = node('option', '', getUnit(unitId).symbol);
-        option.value = unitId;
-        option.selected = unitId === field.canonicalUnit;
-        select.append(option);
-      }
-      select.addEventListener('change', () => {
-        selectedUnits[field.id] = select.value;
-        value.textContent = displayOutput(definition, field, record, select.value);
-        updateWords(select.value);
-      });
-      output.append(select);
-    }
-    row.append(output);
-    container.append(row);
-  }
-  const visual = renderCalculationVisual(definition, result, locale);
-  if (visual) container.append(visual);
-  const allOptions = compatibleNextSteps(definition, result, calculators);
-  const recommendations = recommendNextSteps(definition, result, calculators, allOptions);
-  if (recommendations.length) {
-    const nextSteps = node('section', 'smart-next-steps');
-    nextSteps.setAttribute('aria-label', 'Suggested next calculations');
-    nextSteps.append(node('span', 'eyebrow', 'SMART NEXT STEP'), node('h3', '', 'Continue with this result'));
-    for (const suggestion of recommendations) nextSteps.append(makeSuggestedStep(definition, rawInputs, result, suggestion));
-    const visibleCompatibleCount = recommendations.filter(option => option.handoff).length;
-    if (allOptions.length > visibleCompatibleCount) nextSteps.append(makeHandoffChooser(definition, rawInputs, result, allOptions));
-    container.append(nextSteps);
-  }
-  const details = node('div', 'tool-result-details');
-  const methodDetails = methodWorkingBlock(definition, result);
-  methodDetails.id = 'tool-method-details';
-  details.append(methodDetails);
-  details.append(detailListBlock('Assumptions and limitations', [...definition.assumptions, ...definition.exclusions, ...definition.limitations]));
-  details.append(detailReferences(definition));
-  if (result.warnings.length) details.append(detailListBlock('Warnings', result.warnings));
-
-  const actions = node('div', 'tool-result-actions');
-  const save = node('button', 'button button-secondary', 'Save result to history');
-  save.type = 'button';
-  save.addEventListener('click', () => saveResult(definition, rawInputs, result));
-  const methodButton = node('button', 'button button-quiet', 'Show method details ↓');
-  methodButton.type = 'button';
-  methodButton.setAttribute('aria-controls', methodDetails.id);
-  methodButton.setAttribute('aria-expanded', 'false');
-  methodDetails.addEventListener('toggle', () => {
-    methodButton.textContent = methodDetails.open ? 'Hide method details ↑' : 'Show method details ↓';
-    methodButton.setAttribute('aria-expanded', String(methodDetails.open));
-  });
-  methodButton.addEventListener('click', () => {
-    if (methodDetails.open) {
-      methodDetails.open = false;
-      return;
-    }
-    methodDetails.open = true;
-    methodDetails.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    methodDetails.querySelector('summary')?.focus({ preventScroll: true });
-  });
-  actions.append(save, methodButton);
-  container.append(actions);
-  container.append(details);
-}
-
-function makeSuggestedStep(definition, rawInputs, result, suggestion) {
-  const button = node('button', 'smart-next-step-button');
-  button.type = 'button';
-  button.append(node('strong', '', suggestion.handoff ? suggestion.targetDefinition.title : `Explore ${suggestion.targetDefinition.title}`), node('span', '', suggestion.handoff ? `${suggestion.reason} “${suggestion.inputField.label}” will be prefilled and remain editable.` : `${suggestion.reason} This is an optional related tool, with no automatic value transfer.`));
-  button.addEventListener('click', () => {
-    if (suggestion.handoff) continueRecommendedWorkflow(definition, rawInputs, result, suggestion);
-    else location.href = calculatorPath(suggestion.targetDefinition.id);
-  });
-  return button;
-}
-
-function makeHandoffChooser(definition, rawInputs, result, options) {
-  const details = node('details', 'handoff-chooser');
-  details.append(node('summary', '', `Choose from ${options.length} compatible next steps`));
-  const content = node('div', 'handoff-chooser-content');
-  content.append(node('p', '', 'Choose a calculator and input that fit your next question. The selected result will be carried into that input, where you can review or change it.'));
-  const search = node('input', 'handoff-search');
-  search.type = 'search';
-  search.placeholder = 'Filter compatible calculators';
-  search.setAttribute('aria-label', 'Filter compatible calculators');
-  const select = node('select', 'handoff-select');
-  select.setAttribute('aria-label', 'Choose a calculator and input for this result');
-  select.append(new Option('Choose a compatible next step…', ''));
-  const groups = new Map();
-  options.forEach((option, index) => {
-    const category = option.targetDefinition.category || option.targetDefinition.discipline;
-    if (!groups.has(category)) {
-      const group = document.createElement('optgroup');
-      group.label = category;
-      groups.set(category, group);
-      select.append(group);
-    }
-    const element = new Option(`${option.targetDefinition.title} · ${option.inputField.label} ← ${option.outputField.label}`, String(index));
-    element.dataset.search = `${option.targetDefinition.title} ${option.targetDefinition.discipline} ${option.targetDefinition.fields.join(' ')} ${option.inputField.label} ${option.outputField.label}`.toLowerCase();
-    groups.get(category).append(element);
-  });
-  const reason = node('p', 'handoff-selected-reason', 'Choose a step to see why it may help.');
-  const carry = node('button', 'button button-primary handoff-carry', 'Use this value →');
-  carry.type = 'button';
-  carry.disabled = true;
-  search.addEventListener('input', () => {
-    const query = search.value.toLowerCase().trim();
-    for (const option of select.querySelectorAll('option[data-search]')) option.hidden = Boolean(query) && !matchesSearchText(option.dataset.search, query);
-    for (const group of select.querySelectorAll('optgroup')) group.hidden = !group.querySelector('option:not([hidden])');
-  });
-  select.addEventListener('change', () => {
-    const option = options[Number(select.value)];
-    carry.disabled = !option;
-    reason.textContent = option ? `${option.reason} The value will fill “${option.inputField.label}” and stay editable.` : 'Choose a step to see why it may help.';
-  });
-  carry.addEventListener('click', () => {
-    const option = options[Number(select.value)];
-    if (option) continueRecommendedWorkflow(definition, rawInputs, result, option);
-  });
-  content.append(search, select, reason, carry);
-  details.append(content);
-  return details;
-}
-
-function detailBlock(title, copy) {
-  const details = node('details');
-  details.append(node('summary', '', title));
-  details.append(node('p', '', copy));
-  return details;
-}
-
-function methodWorkingBlock(definition, result) {
-  const details = node('details');
-  details.append(node('summary', '', 'Method and working'));
-  const content = node('div', 'details-copy');
-  content.append(node('p', '', definition.method.description));
-  content.append(node('p', '', `Method version ${definition.version}; unit registry ${result.unitRegistryVersion}; numeric model ${definition.precision.numericModel}.`));
-  const known = node('ul', 'intermediate-list');
-  for (const field of definition.inputs) {
-    const input = result.inputs[field.id];
-    if (!input) continue;
-    const entered = input.enteredText ?? formatNumber(input.enteredValue);
-    const enteredUnit = field.unitLabel || getUnit(input.enteredUnit).symbol;
-    let description = `${field.label}: ${entered} ${enteredUnit}`;
-    if (input.enteredText && input.enteredText.trim() !== String(input.enteredValue)) description += ` (parsed as ${formatNumber(input.enteredValue)})`;
-    if (input.enteredUnit !== input.canonicalUnit || input.enteredValue !== input.canonicalValue) {
-      description += ` → ${formatNumber(input.canonicalValue)} ${getUnit(input.canonicalUnit).symbol} after unit normalization`;
-    }
-    known.append(node('li', '', description));
-  }
-  if (known.childElementCount) {
-    content.append(node('strong', '', 'Given values'));
-    content.append(known);
-  }
-  if (Array.isArray(result.intermediates?.steps) && result.intermediates.steps.length) {
-    content.append(node('strong', '', 'Working steps'));
-    const ordered = node('ol', 'intermediate-list');
-    for (const step of result.intermediates.steps) ordered.append(node('li', '', step));
-    content.append(ordered);
-  }
-  details.append(content);
-  return details;
-}
-
-function detailListBlock(title, items) {
-  const details = node('details');
-  details.append(node('summary', '', title));
-  const list = node('ul');
-  for (const item of items) list.append(node('li', '', item));
-  details.append(list);
-  return details;
-}
-
-function detailReferences(definition) {
-  const details = node('details');
-  details.append(node('summary', '', 'Sources and review record'));
-  const list = node('ul');
-  for (const reference of definition.references) {
-    const item = node('li');
-    if (reference.url) {
-      const link = node('a', '', reference.citation);
-      link.href = reference.url;
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
-      item.append(link);
-    } else item.textContent = reference.citation;
-    list.append(item);
-  }
-  details.append(list);
-  const release = definition.release;
-  details.append(node('p', '', `Release record: ${release.status}; risk class ${definition.riskClass}. ${release.reviewers?.map(item => item.qualification).join('; ') || 'Review record unavailable.'}`));
-  return details;
-}
-
-function resultSummary(definition, result) {
-  return definition.outputs.map(field => `${field.label}: ${displayOutput(definition, field, result.outputs[field.id])}`).join(' · ');
-}
-
-function saveResult(definition, rawInputs, result) {
-  const outcome = saveHistoryRecord({
-    id: globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`,
-    kind: 'calculator', calculatorId: definition.id, calculatorTitle: definition.title,
-    methodVersion: definition.version, calculatedAt: result.calculatedAt, locale,
-    rawInputs, result, workflow: null, route: calculatorPath(definition.id),
-    summary: resultSummary(definition, result),
-  });
-  if (outcome.saved) showToast('Saved to this device’s calculation history.');
-  else if (outcome.reason === 'limit') showToast('History has reached its 100-entry limit. Delete an entry before saving another.');
-  else if (outcome.reason === 'paused') showToast('History saving is paused in your settings.');
-  else if (outcome.reason === 'storage-full') showToast('This browser’s local storage is full. Delete saved entries and try again.');
-  else showToast('This browser could not save local history.');
-}
-
-function continueRecommendedWorkflow(sourceDefinition, rawInputs, sourceResult, suggestion) {
-  const { targetDefinition, handoff } = suggestion;
-  const context = { steps: [{ calculatorId: sourceDefinition.id, methodVersion: sourceDefinition.version, inputs: rawInputs, result: sourceResult }] };
-  try {
-    sessionStorage.setItem('nexora.pending-workflow.v1', JSON.stringify({ handoff, context }));
-    location.href = calculatorPath(targetDefinition.id);
-  } catch {
-    showToast('This browser could not open the next workflow step. You can still use the volume calculator directly.');
-  }
-}
-
 function showToast(message) {
   const toast = document.querySelector('#toast');
   if (!toast) return;
@@ -801,9 +381,45 @@ function showToast(message) {
   showToast.timer = setTimeout(() => toast.classList.remove('show'), 2800);
 }
 
+function scrollToContent(target, block = 'start') {
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  target?.scrollIntoView({ behavior: reducedMotion ? 'instant' : 'smooth', block });
+}
+
 function setupSearch() {
+  const layout = document.querySelector('.index-layout');
+  const view = layout.querySelector('.catalog-view');
+  view.hidden = false;
+  view.addEventListener('click', event => {
+    const button = event.target.closest('button[data-layout]');
+    if (!button || layout.dataset.layout === button.dataset.layout) return;
+    const rows = [...layout.querySelectorAll('.card-shell')];
+    const animate = !matchMedia('(prefers-reduced-motion: reduce)').matches && typeof Element.prototype.animate === 'function';
+    const origins = animate ? rows.map(row => row.getBoundingClientRect()) : [];
+    layout.dataset.layout = button.dataset.layout;
+    for (const choice of view.children) choice.setAttribute('aria-pressed', String(choice === button));
+    if (animate) {
+      const destinations = rows.map(row => row.getBoundingClientRect());
+      rows.forEach((row, i) => {
+        const label = row.querySelector('.card-name');
+        label.getAnimations().filter(animation => animation.id === 'index-reflow').forEach(animation => animation.cancel());
+        const target = destinations[i];
+        if (target.bottom < 0 || target.top > innerHeight) return;
+        const dx = origins[i].left - target.left;
+        const dy = origins[i].top - target.top;
+        // Move the lettering, leaving final link and favorite targets in place.
+        label.animate([{ transform:'translate('+dx+'px,'+dy+'px)' },{ transform:'none' }],
+          { id:'index-reflow',duration:390,easing:'cubic-bezier(.2,.82,.21,1)' });
+      });
+    }
+  });
   const input = document.querySelector('#catalog-search');
   const form = document.querySelector('#calculatorSearchForm');
+  document.querySelector('.browse-instruments')?.addEventListener('click', event => {
+    event.preventDefault();
+    input.focus({ preventScroll: true });
+    scrollToContent(document.querySelector('#explore'));
+  });
   input?.addEventListener('input', () => {
     activeQuery = input.value.trim();
     activeCategory = 'All tools';
@@ -814,7 +430,7 @@ function setupSearch() {
   });
   form?.addEventListener('submit', event => {
     event.preventDefault();
-    document.querySelector('#explore')?.scrollIntoView({ behavior: 'smooth' });
+    scrollToContent(document.querySelector('#explore'));
   });
   input?.addEventListener('keydown', event => {
     if (event.key === 'ArrowDown') {
@@ -826,8 +442,8 @@ function setupSearch() {
   document.querySelector('#clear-search')?.addEventListener('click', clearSearch);
   document.querySelector('#reset-search')?.addEventListener('click', clearSearch);
   document.querySelector('#focus-search')?.addEventListener('click', () => {
-    document.querySelector('#catalog-search')?.focus();
-    document.querySelector('#explore')?.scrollIntoView({ behavior: 'smooth' });
+    document.querySelector('#catalog-search')?.focus({ preventScroll: true });
+    scrollToContent(document.querySelector('#explore'));
   });
   document.querySelector('#favorites-filter')?.addEventListener('click', () => {
     favoritesOnly = !favoritesOnly;
@@ -862,23 +478,24 @@ function clearSearch() {
 function setupNavigation() {
   const button = document.querySelector('#mobile-menu-button');
   const nav = document.querySelector('#main-navigation');
-  button?.addEventListener('click', () => {
-    const expanded = button.getAttribute('aria-expanded') === 'true';
-    button.setAttribute('aria-expanded', String(!expanded));
-    button.setAttribute('aria-label', expanded ? 'Open navigation menu' : 'Close navigation menu');
-    button.replaceChildren(makeIcon(expanded ? 'menu' : 'close', 'ui-icon'));
-    nav?.classList.toggle('open', !expanded);
-  });
+  const setExpanded = expanded => {
+    button?.setAttribute('aria-expanded', String(expanded));
+    button?.setAttribute('aria-label', expanded ? 'Close navigation menu' : 'Open navigation menu');
+    nav?.classList.toggle('open', expanded);
+    document.querySelector('main').inert = expanded;
+    if (expanded) nav?.querySelector('a')?.focus({ preventScroll: true });
+  };
+  button?.addEventListener('click', () => setExpanded(button.getAttribute('aria-expanded') !== 'true'));
   nav?.addEventListener('click', event => {
-    if (!event.target.closest('a')) return;
-    nav.classList.remove('open');
-    button?.setAttribute('aria-expanded', 'false');
-    button?.setAttribute('aria-label', 'Open navigation menu');
-    if (button) button.replaceChildren(makeIcon('menu', 'ui-icon'));
+    if (event.target.closest('a')) setExpanded(false);
   });
-  document.querySelector('#close-tool-dialog')?.addEventListener('click', () => document.querySelector('#tool-dialog')?.close());
-  document.querySelector('#tool-dialog')?.addEventListener('click', event => {
-    if (event.target === event.currentTarget) event.currentTarget.close();
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || button?.getAttribute('aria-expanded') !== 'true') return;
+    setExpanded(false);
+    button.focus();
+  });
+  document.addEventListener('pointerdown', event => {
+    if (button?.getAttribute('aria-expanded') === 'true' && !nav.contains(event.target) && !button.contains(event.target)) setExpanded(false);
   });
   document.querySelector('#toggle-fields')?.addEventListener('click', () => {
     showAllFields = !showAllFields;
@@ -888,11 +505,6 @@ function setupNavigation() {
 
 function setupLocale() {
   if (localeSelect && localeSupported.has(locale)) localeSelect.value = locale;
-  localeSelect?.addEventListener('change', () => {
-    if (localeSupported.has(localeSelect.value)) locale = localeSelect.value;
-    renderCatalog();
-    renderFields();
-  });
   document.addEventListener('nexora:locale-change', () => {
     const value = localeSelect?.value;
     if (localeSupported.has(value)) locale = value;
@@ -912,7 +524,7 @@ function setupFeedbackPrefill() {
     if (message && calculatorId && calculatorById.has(calculatorId)) message.value = `Possible issue with ${calculatorById.get(calculatorId).title}: `;
     const field = params.get('field');
     if (message && field && FIELD_DIRECTORY.includes(field)) message.value = `Calculator suggestion for ${field}: `;
-    setTimeout(() => document.querySelector('#feedback')?.scrollIntoView({ behavior: 'smooth' }), 150);
+    setTimeout(() => scrollToContent(document.querySelector('#feedback')), 150);
   }
 }
 
@@ -920,7 +532,5 @@ setupSearch();
 setupNavigation();
 setupLocale();
 setupFeedbackPrefill();
-setupScrollReveals();
-setupCardHighlight();
 renderCatalog();
 renderFields();

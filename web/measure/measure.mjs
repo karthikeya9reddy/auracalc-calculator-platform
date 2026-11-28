@@ -148,7 +148,17 @@ function renderMeasurements() {
   } else if ((mode === 'area' || mode === 'angle') && points.length) {
     overlay.append(make(mode==='angle'?'polyline':'polygon', { points: points.map(point => `${point.x},${point.y}`).join(' '), class: 'measure-polygon measure-polygon-active' }));
   }
-  points.forEach((point, index) => overlay.append(make('circle', { cx: point.x, cy: point.y, r: Math.max(5, imageWidth * 0.006), class: 'measure-point' }), make('text', { x: point.x + 9, y: point.y - 9, class: 'marker-label' }, String(index + 1))));
+  points.forEach((point, index) => {
+    const radius = Math.max(5, imageWidth * .006);
+    const nextEndpoint = mode === 'scale' && points.length === 1;
+    const alignLeft = point.x > imageWidth / 2;
+    if (nextEndpoint) overlay.append(make('circle', {cx:point.x,cy:point.y,r:radius*2.2,class:'endpoint-ring'}));
+    overlay.append(make('circle', {cx:point.x,cy:point.y,r:radius,class:'measure-point'}),
+      make('text', {x:point.x+(alignLeft ? -1 : 1)*radius*1.6,
+        y:point.y < imageHeight*.12 ? point.y+radius*3 : point.y-radius*1.6,
+        'text-anchor':alignLeft ? 'end' : 'start',class:'marker-label'},
+      nextEndpoint ? '1 · Mark the other endpoint' : String(index+1)));
+  });
   updateControls();
   renderNotebook();
 }
@@ -291,9 +301,9 @@ $('#camera-start').addEventListener('click', async () => {
     setStatus('Camera access is unavailable here. Open the site on HTTPS or localhost, or choose a photo instead.', 'error');
     return;
   }
+  stopCamera();
+  const generation = cameraGeneration;
   try {
-    stopCamera();
-    const generation = cameraGeneration;
     const acquired = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
     if (generation !== cameraGeneration) { acquired.getTracks().forEach(track => track.stop()); return; }
     stream = acquired;
@@ -310,6 +320,7 @@ $('#camera-start').addEventListener('click', async () => {
     if (video.videoWidth && video.videoHeight) layer.style.aspectRatio = `${video.videoWidth} / ${video.videoHeight}`;
     setStatus('Camera ready. Capture one clear frame, then mark a known length and your measurement points.');
   } catch (error) {
+    if (generation !== cameraGeneration) return;
     stopCamera();
     setStatus(error.name === 'NotAllowedError' ? 'Camera permission was denied. Choose a photo instead or allow camera access in your browser.' : 'The camera could not start on this device. Choose a photo instead.', 'error');
   }
@@ -530,7 +541,7 @@ $('#speed-start').addEventListener('click', () => {
       speedStatus.textContent = 'Your device has not supplied a speed reading. Try outdoors with location enabled.';
       return;
     }
-    lastSpeedAt=Date.now();latestSpeed = speed; showSpeed();
+    lastSpeedAt=Math.min(position.timestamp, Date.now());latestSpeed = speed; showSpeed();
     const accuracy = position.coords.accuracy;
     speedStatus.textContent = `Updated ${new Date(position.timestamp).toLocaleTimeString(locale)} · location accuracy approximately ${format(accuracy, 0)} m. Speed accuracy is not provided.`;
     if (!speedItem) { speedItem = { kind: 'speed', canonicalValue: speed, canonicalUnit: 'm/s' }; renderHandoffs(speedItem, speedHandoffs); }

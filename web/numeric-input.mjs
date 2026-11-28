@@ -26,3 +26,16 @@ export function configureNumericInput(input, { allowMagnitudeWords = false } = {
   validateCharacters();
   return input;
 }
+
+// Formatting controls can share the form without changing its calculation.
+export function watchCalculationInputs(form, fields, onEdit, onInvalid = onEdit) {
+  const names = new Set(fields.flatMap(field => [field.id, `${field.id}-unit`]));
+  const watch = callback => event => {
+    if (names.has(event.target.name)) callback();
+  };
+  const edit = watch(onEdit);
+  form.addEventListener('input', edit);
+  form.addEventListener('change', edit);
+  // Native validation can prevent submit, and invalid doesn't bubble.
+  form.addEventListener('invalid', watch(onInvalid), { capture: true });
+}

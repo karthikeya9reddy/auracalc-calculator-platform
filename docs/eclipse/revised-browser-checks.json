@@ -1,0 +1,37 @@
+{
+  "chrome": {
+    "count": 52,
+    "widths": [
+      320,
+      390,
+      768,
+      1440
+    ],
+    "issues": [],
+    "errors": [],
+    "menuClosed": true,
+    "search": "Rectangle area and perimeter"
+  },
+  "firefox": {
+    "count": 26,
+    "widths": [
+      390,
+      1440
+    ],
+    "issues": [],
+    "errors": [],
+    "menuClosed": true,
+    "search": "Rectangle area and perimeter"
+  },
+  "webkit": {
+    "count": 26,
+    "widths": [
+      390,
+      1440
+    ],
+    "issues": [],
+    "errors": [],
+    "menuClosed": true,
+    "search": "Rectangle area and perimeter"
+  }
+}

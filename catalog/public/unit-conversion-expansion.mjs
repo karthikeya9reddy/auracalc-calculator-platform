@@ -49,14 +49,19 @@ function slugPart(value) {
   return value.toLowerCase().replaceAll('µ', 'u').replaceAll('²', '2').replaceAll('³', '3').replaceAll(/[^a-z0-9]+/g, '-').replaceAll(/^-|-$/g, '');
 }
 
-function createConversion(group, fromId, toId) {
-  const from = getUnit(fromId);
-  const to = getUnit(toId);
+function describeUnit(entry) {
+  const id = entry.split('|')[0];
+  const unit = getUnit(id);
+  const name = UNIT_NAMES.get(id) || unit.symbol;
+  return { id, unit, name, slug: slugPart(name) };
+}
+
+function createConversion(group, source, target) {
+  const { id: fromId, unit: from, name: fromName, slug: fromSlug } = source;
+  const { id: toId, unit: to, name: toName, slug: toSlug } = target;
   if (!dimensionsEqual(from.dimension, to.dimension) || from.temperatureKind !== to.temperatureKind) return null;
-  const fromName = UNIT_NAMES.get(fromId) || from.symbol;
-  const toName = UNIT_NAMES.get(toId) || to.symbol;
   const title = `${fromName[0].toUpperCase()}${fromName.slice(1)} to ${toName} converter`;
-  const id = `convert-${slugPart(fromName)}-to-${slugPart(toName)}`;
+  const id = `convert-${fromSlug}-to-${toSlug}`;
   const absoluteTemperature = from.temperatureKind === 'absolute';
   const equation = absoluteTemperature
     ? `T(${to.symbol}) = convertValue(T(${from.symbol}), ${from.symbol}, ${to.symbol}); absolute-zero checks apply.`
@@ -90,7 +95,7 @@ function createConversion(group, fromId, toId) {
           `Start with ${sourceValue} ${from.symbol}.`,
           absoluteTemperature
             ? `Convert the absolute temperature using the NIST temperature relation, including its scale offset.`
-            : `Normalize through the SI base unit: ${sourceValue} ${from.symbol} × ${from.scale} = ${sourceValue * from.scale} SI units.`,
+            : `Apply the ratio of the SI scale factors: ${from.scale} ÷ ${to.scale}.`,
           `Express the same quantity in ${to.symbol}: ${converted} ${to.symbol}.`,
         ],
       );
@@ -100,8 +105,8 @@ function createConversion(group, fromId, toId) {
 }
 
 export const unitConversionCalculators = Object.freeze(groups.flatMap(group => {
-  const ids = group.units.map(entry => entry.split('|')[0]);
-  return ids.flatMap(fromId => ids.map(toId => fromId === toId ? null : createConversion(group, fromId, toId)).filter(Boolean));
+  const units = group.units.map(describeUnit);
+  return units.flatMap(from => units.map(to => from.id === to.id ? null : createConversion(group, from, to)).filter(Boolean));
 }));
 
 export const unitConversionGroups = Object.freeze(groups.map(group => Object.freeze({ category: group.category, units: group.units.length })));

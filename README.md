@@ -1,6 +1,6 @@
 # AuraCalc Calculator Platform
 
-AuraCalc is a responsive, statically deployable calculator website backed by a shared, dependency-free calculation engine. The Emergent-inspired homepage now uses the provided visual direction; the current live catalog is a small, source-backed set. Its 48-field directory is a research map, not a claim that every field has a finished calculator.
+AuraCalc is a responsive, statically deployable calculator website backed by a shared, dependency-free calculation engine. The Eclipse homepage opens onto a searchable catalog of formula calculators and unit converters. See the [development record](DEVELOPMENT_PROGRESS.md) for the approved design and verification history. Its 48-field directory is a research map, not a claim that every field has a finished calculator.
 
 ## Run the website locally
 
@@ -44,17 +44,17 @@ The build creates `dist/`. The build script replaces that folder only when it re
 npm test
 ```
 
-The checks use Node’s built-in test runner. Lenis is bundled locally for smooth wheel scrolling; the deployed site does not fetch it from a third-party CDN.
+The checks use Node’s built-in test runner. Scrolling is native. The homepage loads its local GSAP animation bundle on demand.
 
 ## What works in this stage
 
-- AuraCalc's Emergent-inspired dark visual system with eased Lenis wheel scrolling, reduced-motion-aware reveals, pointer-responsive card tilt, animated hero, search-first catalog, favorites, and responsive navigation
+- The approved Eclipse opening, responsive directory, keyboard search, saved tools and reduced-motion support
 - A catalog of 303 published formula calculators, 3,038 separately counted unit-conversion pages, and a currency converter
 - Unit conversion across the current curated physical-unit registry, with dimensional and temperature-role checks
 - A currency converter using dated Frankfurter reference rates, with refresh and device-local history. Repeated requests share a bounded in-memory quote cache; outages explicitly mark a recent fallback as stale. It requires an internet connection; the rate date can precede today and the result excludes transaction fees.
 - Formula Studio with scientific functions, named inputs, worked steps, saved definitions, four-scenario comparison, sampled plots and readable exports. Personal formulas are not part of the public catalog and do not check physical units.
 - Typed, dimension-checked area-to-volume handoff with formula-version provenance
-- Localized numeric input/display options, responsive layout, dark theme, keyboard search shortcut, and reduced-motion styling
+- Localized numeric input/display options, responsive layout, shared light theme, keyboard search shortcut, and reduced-motion styling
 - Device-local result history with view, restore, delete, pause, and clear controls
 - Readable print/Save as PDF reports and text downloads containing inputs, recorded method steps, results, precision notes and sources; local feedback capture/export, generated calculator information pages, and a static build
 - Shared search with bounded typo tolerance, selected natural-language intents, and exact conversion-quantity prefill such as `500 N to lbf`. Prefilled values remain editable and require Calculate.
@@ -68,14 +68,14 @@ The checks use Node’s built-in test runner. Lenis is bundled locally for smoot
 - Starter release records show developer self-review and executable reference cases; no independent domain review is recorded. “Published” here means included in this local product catalog, not deployed publicly.
 - The unit registry and locale support are curated subsets, not exhaustive global coverage. Precision and rounding metadata do not yet select decimal or arbitrary-precision backends.
 - Search uses local metadata and synonyms. Photo AI requires the optional local server configuration. The AR tool requires compatible hardware and is an estimate; automatic object dimensions, depth reconstruction, and camera-based object-speed tracking are not implemented.
-- History and feedback are stored in the current browser profile. Feedback is not transmitted to the project owner. Sensitive values should not be stored on a shared device.
+- History and feedback are stored in the current browser profile. Visitors can open an addressed email draft and send it to the project owner through their mail app. Sensitive values should not be stored on a shared device.
 - The service worker installs a small shell and bounds its visited-resource cache to 180 entries. It does not download the whole catalog on install. Offline behavior is covered by simulated tests; physical-device offline behavior still needs checking.
-- Browser checks cover selected calculator, Studio, photo measurement, navigation, export and responsive flows. Public deployment, real-device AR, load testing, screen-reader testing and production-host verification remain outstanding. No million-user capacity claim has been established.
+- Browser checks cover selected calculator, Studio, photo measurement, navigation, export and responsive flows. Public deployment, real-device AR, load testing and production-host verification remain outstanding. No million-user capacity claim has been established.
 
 ## Project map
 
-- `web/` — AuraCalc website, responsive theme, catalog search, calculator modal, history, converter, service worker, and consent-gated ad adapter
-- `catalog/public/` — published starter definitions and registry
+- `web/` — AuraCalc website, responsive theme, catalog search, calculator workspaces, history, converter, service worker, and consent-gated ad adapter
+- `catalog/public/` — published calculator definitions and registry
 - `catalog/field-directory.mjs` — the 48-group research map
 - `src/calculation-core/` — shared units, dimensions, parsing, arithmetic, release gates, execution, and workflow handoff
 - `test/` — core and calculator reference tests

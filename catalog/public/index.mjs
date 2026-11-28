@@ -102,7 +102,7 @@ export const publicRegistry = new CalculatorRegistry();
 for (const definition of publicDefinitions) publicRegistry.register(definition);
 
 export const converterRegistry = new CalculatorRegistry();
-for (const definition of publicConverterDefinitions) converterRegistry.register(definition);
+for (const definition of publicConverterDefinitions) converterRegistry.register(definition, { reuseFrozenDefinition: true });
 
 export function listPublicCalculators() {
   return publicRegistry.listPublished();

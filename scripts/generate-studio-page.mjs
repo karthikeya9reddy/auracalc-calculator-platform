@@ -1,7 +1,7 @@
 import {readFile,writeFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
-export async function generateStudioPage(root) {
-  const file=resolve(root,'web/builder/index.html');
+export async function generateStudioPage(root, webRoot = resolve(root, 'web')) {
+  const file=resolve(webRoot,'builder/index.html');
   let html=await readFile(file,'utf8');
   const main=await readFile(resolve(root,'scripts/templates/studio-main.html'),'utf8');
   html=html.replace(/<main[\s\S]*?<\/main>/,main).replace('/builder/builder.mjs','/builder/studio.mjs');

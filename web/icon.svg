@@ -1,6 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="21" fill="#b8ff3d"/>
-  <path d="M15 47L31 14h3l16 33h-8l-9.5-22L22 47Z" fill="#10201a"/>
-  <path d="M11 39c8 9 32 7 43-10" fill="none" stroke="#10201a" stroke-width="4" stroke-linecap="round"/>
-  <circle cx="53" cy="21" r="4" fill="#10201a"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><title>AuraCalc</title><rect width="64" height="64" rx="15" fill="#123444"/><path d="M7 49 29 10h8L22 39Z" fill="#ade0d8"/><path d="m29 10 14 36 14 4-20-40Z" fill="#fff1cb"/><path d="m7 49 15-10 18-7 4 10Z" fill="#efac70"/></svg>

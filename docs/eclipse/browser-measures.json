@@ -1,0 +1,219 @@
+{
+  "method": "8 alternating fresh Chrome contexts per version, local source servers, service workers blocked, 1280 × 850. Paint metrics before first input, search handler and double-rAF after rectangle area. Array is median and nearest-rank p95 (max at n=8).",
+  "stats": {
+    "aegis": {
+      "lcp": [
+        1178.0,
+        2524
+      ],
+      "fcp": [
+        1178.0,
+        2524
+      ],
+      "cls": [
+        1.3e-05,
+        2.6e-05
+      ],
+      "handler": [
+        57.0,
+        76.4
+      ],
+      "nextPaint": [
+        73.0,
+        100.3
+      ],
+      "bytes": [
+        931350.0,
+        931350
+      ]
+    },
+    "eclipse": {
+      "lcp": [
+        926.0,
+        1380
+      ],
+      "fcp": [
+        926.0,
+        1380
+      ],
+      "cls": [
+        0.0248,
+        0.0248
+      ],
+      "handler": [
+        49.95,
+        74
+      ],
+      "nextPaint": [
+        63.1,
+        96.3
+      ],
+      "bytes": [
+        1099834.0,
+        1099834
+      ]
+    }
+  },
+  "rows": [
+    {
+      "label": "aegis",
+      "lcp": 2524,
+      "cls": 2.3129014407887177e-05,
+      "fcp": 2524,
+      "handler": 33.200000000186265,
+      "nextPaint": 44,
+      "first": "Rectangle area and perimeter",
+      "bytes": 931350
+    },
+    {
+      "label": "eclipse",
+      "lcp": 740,
+      "cls": 0.0005222763061523437,
+      "fcp": 740,
+      "handler": 52.700000000186265,
+      "nextPaint": 65.29999999981374,
+      "first": "Rectangle area and perimeter",
+      "bytes": 1099834
+    },
+    {
+      "label": "eclipse",
+      "lcp": 904,
+      "cls": 0.02479978758868049,
+      "fcp": 904,
+      "handler": 49.299999999813735,
+      "nextPaint": 60.299999999813735,
+      "first": "Rectangle area and perimeter",
+      "bytes": 1099834
+    },
+    {
+      "label": "aegis",
+      "lcp": 1132,
+      "cls": 1.2098828484030332e-05,
+      "fcp": 1132,
+      "handler": 29.299999999813735,
+      "nextPaint": 39.1999999997206,
+      "first": "Rectangle area and perimeter",
+      "bytes": 931350
+    },
+    {
+      "label": "aegis",
+      "lcp": 1092,
+      "cls": 1.1997806324678308e-05,
+      "fcp": 1092,
+      "handler": 62.60000000009313,
+      "nextPaint": 79.60000000009313,
+      "first": "Rectangle area and perimeter",
+      "bytes": 931350
+    },
+    {
+      "label": "eclipse",
+      "lcp": 1028,
+      "cls": 0.02479978758868049,
+      "fcp": 1028,
+      "handler": 69,
+      "nextPaint": 93.8000000002794,
+      "first": "Rectangle area and perimeter",
+      "bytes": 1099834
+    },
+    {
+      "label": "eclipse",
+      "lcp": 1380,
+      "cls": 0.0005222763061523437,
+      "fcp": 1380,
+      "handler": 45.40000000037253,
+      "nextPaint": 56.40000000037253,
+      "first": "Rectangle area and perimeter",
+      "bytes": 1099834
+    },
+    {
+      "label": "aegis",
+      "lcp": 1396,
+      "cls": 2.61263791252585e-05,
+      "fcp": 1396,
+      "handler": 51.10000000009313,
+      "nextPaint": 65.10000000009313,
+      "first": "Rectangle area and perimeter",
+      "bytes": 931350
+    },
+    {
+      "label": "aegis",
+      "lcp": 1244,
+      "cls": 1.2148958093979778e-05,
+      "fcp": 1244,
+      "handler": 70.90000000037253,
+      "nextPaint": 91.8000000002794,
+      "first": "Rectangle area and perimeter",
+      "bytes": 931350
+    },
+    {
+      "label": "eclipse",
+      "lcp": 880,
+      "cls": 0.0005222763061523437,
+      "fcp": 880,
+      "handler": 74,
+      "nextPaint": 96.3000000002794,
+      "first": "Rectangle area and perimeter",
+      "bytes": 1099834
+    },
+    {
+      "label": "eclipse",
+      "lcp": 936,
+      "cls": 0.02479978758868049,
+      "fcp": 936,
+      "handler": 42.5,
+      "nextPaint": 50.5,
+      "first": "Rectangle area and perimeter",
+      "bytes": 1099834
+    },
+    {
+      "label": "aegis",
+      "lcp": 1148,
+      "cls": 1.2139297934139475e-05,
+      "fcp": 1148,
+      "handler": 69.59999999962747,
+      "nextPaint": 91.89999999990687,
+      "first": "Rectangle area and perimeter",
+      "bytes": 931350
+    },
+    {
+      "label": "aegis",
+      "lcp": 1208,
+      "cls": 1.309060489430147e-05,
+      "fcp": 1208,
+      "handler": 76.39999999990687,
+      "nextPaint": 100.3000000002794,
+      "first": "Rectangle area and perimeter",
+      "bytes": 931350
+    },
+    {
+      "label": "eclipse",
+      "lcp": 916,
+      "cls": 0.02479978758868049,
+      "fcp": 916,
+      "handler": 50.60000000009313,
+      "nextPaint": 62,
+      "first": "Rectangle area and perimeter",
+      "bytes": 1099834
+    },
+    {
+      "label": "eclipse",
+      "lcp": 948,
+      "cls": 0.02479978758868049,
+      "fcp": 948,
+      "handler": 49,
+      "nextPaint": 64.20000000018626,
+      "first": "Rectangle area and perimeter",
+      "bytes": 1099834
+    },
+    {
+      "label": "aegis",
+      "lcp": 1068,
+      "cls": 1.3090963924632354e-05,
+      "fcp": 1068,
+      "handler": 51.39999999990687,
+      "nextPaint": 66.39999999990687,
+      "first": "Rectangle area and perimeter",
+      "bytes": 931350
+    }
+  ]
+}

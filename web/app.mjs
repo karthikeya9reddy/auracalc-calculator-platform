@@ -1,3 +1,5 @@
+import { createSensitivityControl } from './eclipse/sensitivity.mjs';
+import { installWorkspaceNavigation } from './eclipse/workspace-nav.mjs';
 import { listPublicCalculators, listPublicConverters } from '/catalog/public/index.mjs';
 import { FIELD_DIRECTORY } from '/catalog/field-directory.mjs';
 import {
@@ -25,7 +27,7 @@ import {
   setHistoryEnabled,
 } from './storage.mjs';
 import { mountSponsoredPlacements } from './ads.mjs';
-import { configureNumericInput } from './numeric-input.mjs';
+import { configureNumericInput, watchCalculationInputs } from './numeric-input.mjs';
 import { numberToEnglishWords } from './number-words.mjs';
 import { renderCalculationVisual } from './visual-system.mjs';
 import { compatibleNextSteps, recommendNextSteps } from './next-step-engine.mjs';
@@ -454,7 +456,7 @@ function buildQuantityControl(field, initial = undefined, definition, form) {
     unitControl.setAttribute('aria-label', `${field.label} unit`);
     for (const unitId of field.acceptedUnits) {
       const unit = getUnit(unitId);
-      const option = node('option', '', `${unit.symbol} (${unit.id})`);
+      const option = node('option', '', unit.symbol === unit.id ? unit.symbol : `${unit.symbol} (${unit.id})`);
       option.value = unitId;
       option.selected = initial?.unit === unitId || (!initial?.unit && unitId === field.canonicalUnit);
       unitControl.append(option);
@@ -509,6 +511,7 @@ function readRawInputs(form, definition) {
 }
 
 function renderCalculatorPage(definition, runtime) {
+  currentCalculation = null;
   const restoration = takeSessionValue('nexora.restore.v1');
   const workflowPayload = takeSessionValue('nexora.pending-workflow.v1');
   const measurementPayload = takeSessionValue('auracalc.visual-measurement.v1');
@@ -569,7 +572,14 @@ function renderCalculatorPage(definition, runtime) {
   form.noValidate = true;
   const currencyControl = buildCurrencyControl(definition);
   if (currencyControl) form.append(currencyControl);
-  for (const field of definition.inputs) form.append(buildQuantityControl(field, restoredInputs?.[field.id], definition, form));
+  for (const field of definition.inputs) {
+    const control = buildQuantityControl(field, restoredInputs?.[field.id], definition, form);
+    if (pendingHandoff?.targetInputId === field.id) {
+      control.classList.add('received-quantity');
+      control.append(node('small', 'received-label', field.label + ' carried from the previous calculation'));
+    }
+    form.append(control);
+  }
   const updateCurrencyLabels = () => {
     const currencyCode = currencyControl?.querySelector('select')?.value || activeCurrencyCode;
     form.querySelectorAll('[data-money-unit-field]').forEach(unit => {
@@ -608,11 +618,19 @@ function renderCalculatorPage(definition, runtime) {
   resultCard.append(renderEmptyResult());
   runtime.append(formCard, resultCard);
 
+  watchCalculationInputs(form, definition.inputs, () => {
+    if (currentCalculation || !error.hidden) {
+      error.hidden = true;
+      clearCalculationResult(resultCard, 'Inputs changed. Calculate again to see an updated result.');
+    }
+  }, () => {
+    error.hidden = true;
+    clearCalculationResult(resultCard, 'No result was produced. Check the highlighted inputs and calculate again.');
+  });
   form.addEventListener('reset', () => {
     error.hidden = true;
-    currentCalculation = null;
     pendingHandoff = null;
-    resultCard.replaceChildren(renderEmptyResult());
+    clearCalculationResult(resultCard);
   });
   form.addEventListener('submit', event => {
     event.preventDefault();
@@ -631,7 +649,6 @@ function renderCalculatorPage(definition, runtime) {
       currentCalculation.workflowContext = workflowContext;
       renderCalculationResult(definition, result, rawInputs, resultCard, pendingHandoff, workflowContext);
     } catch (calculationError) {
-      currentCalculation = null;
       const message = calculationError instanceof CalculationError
         ? calculationError.message
         : 'This input could not be processed. Check the values and try again.';
@@ -640,7 +657,7 @@ function renderCalculatorPage(definition, runtime) {
       error.tabIndex = -1;
       error.focus({ preventScroll: true });
       error.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
-      resultCard.replaceChildren(renderEmptyResult('No result was produced. Fix the issue above and calculate again.'));
+      clearCalculationResult(resultCard, 'No result was produced. Fix the issue above and calculate again.');
     }
   });
   if (currencyControl) {
@@ -671,8 +688,14 @@ function takeSessionValue(key) {
 
 function renderEmptyResult(message = 'Your result and its method will appear here.') {
   const empty = node('div', 'result-empty');
-  empty.append(node('span', 'result-empty-icon', '∑'), node('strong', '', 'Ready when you are'), node('p', '', message));
+  empty.append(node('strong', '', 'Result'), node('p', '', message));
   return empty;
+}
+
+function clearCalculationResult(resultCard, message) {
+  currentCalculation = null;
+  if (message && resultCard.querySelector('.result-empty p')?.textContent === message) return;
+  resultCard.replaceChildren(renderEmptyResult(message));
 }
 
 function formatOutput(definition, outputField, outputRecord, unitId = outputRecord.unit, currencyCode = activeCurrencyCode) {
@@ -743,6 +766,13 @@ function renderCalculationResult(definition, result, rawInputs, resultCard, hand
   const answerEnd = resultCard.lastElementChild;
   const visual = renderCalculationVisual(definition, result, locale);
   if (visual) resultCard.append(visual);
+  if (definition.id === 'annular-cross-section-area') {
+    const slot = node('div','section-inspector');
+    resultCard.append(slot);
+    import('./eclipse/annular-section.mjs').then(({annularSection}) => slot.append(annularSection(result,locale)));
+  }
+  const sensitivity = createSensitivityControl(definition, result, rawInputs, executeCalculation, locale, id => getUnit(id).symbol);
+  if (sensitivity) resultCard.append(sensitivity);
   if (handoff) {
     const sourceTitle = toolById.get(handoff.source.calculatorId)?.title || handoff.source.calculatorId;
     resultCard.append(node('div', 'workflow-provenance', `This step used a value from ${sourceTitle} (${handoff.source.methodVersion}). The workflow record is saved with this result.`));
@@ -819,7 +849,14 @@ function renderCalculationResult(definition, result, rawInputs, resultCard, hand
   details.append(makeDetails('Method and working', detailMethod(definition, result)));
   details.append(makeDetails('Assumptions and limits', detailLimitations(definition)));
   details.append(makeDetails('Sources and review', detailSources(definition, result)));
-  resultCard.append(details);
+  const primary = resultCard.querySelector('.result-main');
+  if (primary) {
+    const reading = node('div','result-reading');
+    primary.before(reading);
+    reading.append(primary,details);
+  } else {
+    resultCard.append(details);
+  }
 }
 
 function makeDetails(title, content) {
@@ -856,7 +893,18 @@ function detailMethod(definition, result) {
   if (Array.isArray(steps) && steps.length) {
     wrapper.append(node('strong', '', 'Working steps'));
     const ordered = node('ol', 'intermediate-list');
-    for (const step of steps) ordered.append(node('li', '', step));
+    for (const [index,step] of steps.entries()) {
+      const item = node('li');
+      const select = node('button','working-step',step);
+      select.type = 'button';
+      select.setAttribute('aria-label', 'Step ' + (index + 1) + '. ' + step);
+      select.setAttribute('aria-pressed','false');
+      select.addEventListener('click', () => {
+        for (const button of ordered.querySelectorAll('button')) button.setAttribute('aria-pressed', String(button === select));
+      });
+      item.append(select);
+      ordered.append(item);
+    }
     wrapper.append(ordered);
   }
   const list = node('ul', 'intermediate-list');
@@ -1038,7 +1086,7 @@ function initCalculatorPage() {
     if (localeHint) localeHint.textContent = `Enter values and choose a unit for each quantity. Number format: ${locale}.`;
     if (currentCalculation?.definition.id === definition.id) {
       const resultCard = runtime.querySelector('.result-card');
-      if (resultCard) renderCalculationResult(definition, currentCalculation.result, currentCalculation.rawInputs, resultCard, currentCalculation.handoff, workflowContext);
+      if (resultCard) clearCalculationResult(resultCard, 'Number format changed. Check your inputs and calculate again.');
     }
   });
 }
@@ -1098,7 +1146,7 @@ function initUnitConverter() {
     const quick = node('button', 'converter-quick-category', name);
     quick.type = 'button';
     quick.setAttribute('aria-pressed', 'false');
-    quick.addEventListener('click', () => selectGroup(group.key));
+    quick.addEventListener('click', () => changeCategory(group.key));
     quickCategories.append(quick);
   }
 
@@ -1155,13 +1203,16 @@ function initUnitConverter() {
     downloadText(`unit-conversion-${new Date().toISOString().slice(0, 10)}.txt`, `AuraCalc unit conversion\n\nInput: ${formatNumber(conversion.inputValue)} ${getUnit(fromSelect.value).symbol}\nResult: ${formatNumber(conversion.converted)} ${getUnit(toSelect.value).symbol}\n\nMethod: Convert between compatible units through the unit registry.\nRegistry: ${UNIT_REGISTRY_VERSION}\nReference: NIST Guide to the SI, SP 811 Appendix B.9\n`);
   });
   actions.append(convert, save, exportButton);
-  form.append(categoryControl, quickCategories, row, error, actions, result);
+  const source = node('section', 'conversion-source');
+  source.setAttribute('aria-label', 'Conversion inputs');
+  source.append(categoryControl, quickCategories, row, error);
+  form.append(source, result, actions);
   runtime.replaceChildren(form);
 
   function fillUnitSelect(select, group, selectedId = null) {
     select.replaceChildren();
     for (const unit of group.units) {
-      const option = node('option', '', `${unit.symbol} (${unit.id})`);
+      const option = node('option', '', unit.symbol === unit.id ? unit.symbol : `${unit.symbol} (${unit.id})`);
       option.value = unit.id;
       option.selected = unit.id === selectedId;
       select.append(option);
@@ -1184,7 +1235,19 @@ function initUnitConverter() {
     fillUnitSelect(toSelect, group, preferredTo || suggestedTo);
   }
 
-  function runConversion({ save = false } = {}) {
+  function changeCategory(key) {
+    selectGroup(key);
+    runConversion();
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      for (const group of [fromGroup, toGroup]) {
+        group.getAnimations().filter(animation => animation.id === 'unit-category').forEach(animation => animation.cancel());
+        group.animate([{ transform:'translateY(4px)' }, { transform:'none' }],
+          { id:'unit-category', duration:220, easing:'ease-out' });
+      }
+    }
+  }
+
+  function runConversion({ save: shouldSave = false } = {}) {
     error.textContent = '';
     try {
       const inputValue = parseLocalizedNumber(valueInput.value, locale);
@@ -1194,7 +1257,8 @@ function initUnitConverter() {
       result.querySelector('strong').textContent = outputText;
       resultSummary.textContent = `${formatNumber(inputValue)} ${getUnit(fromSelect.value).symbol} is the same quantity as ${outputText}.`;
       copyResult.disabled = false;
-      if (save) {
+      save.disabled = exportButton.disabled = false;
+      if (shouldSave) {
         try {
           const record = {
             id: crypto.randomUUID(), kind: 'unit-conversion', calculatorId: 'unit-converter', calculatorTitle: 'Unit converter',
@@ -1213,6 +1277,7 @@ function initUnitConverter() {
       result.querySelector('strong').textContent = '—';
       resultSummary.textContent = 'Check the number and selected units.';
       copyResult.disabled = true;
+      save.disabled = exportButton.disabled = true;
       error.textContent = conversionError instanceof CalculationError ? conversionError.message : 'This conversion could not be completed.';
       return null;
     }
@@ -1241,7 +1306,7 @@ function initUnitConverter() {
       form.prepend(provenance);
     } else { runConversion(); showToast('The previous result uses a unit this converter cannot accept.'); }
   } else if (restoration?.kind === 'unit-conversion') {
-    valueInput.value = String(restoration.rawInputs.value);
+    valueInput.value = new Intl.NumberFormat(locale, { useGrouping:false, maximumSignificantDigits:17 }).format(restoration.rawInputs.value);
     const targetGroup = groupList.find(group => group.units.some(unit => unit.id === restoration.rawInputs.from));
     if (targetGroup) selectGroup(targetGroup.key, restoration.rawInputs.from, restoration.rawInputs.to);
     runConversion();
@@ -1249,7 +1314,7 @@ function initUnitConverter() {
       ? `Inputs restored from ${restoration.methodVersion}; conversion will use current registry ${UNIT_REGISTRY_VERSION}.`
       : 'Saved conversion restored.');
   } else runConversion();
-  category.addEventListener('change', () => selectGroup(category.value));
+  category.addEventListener('change', () => changeCategory(category.value));
   fromSelect.addEventListener('change', () => runConversion());
   toSelect.addEventListener('change', () => runConversion());
   valueInput.addEventListener('input', () => runConversion());
@@ -1258,6 +1323,13 @@ function initUnitConverter() {
     const to = toSelect.value;
     selectGroup(category.value, to, from);
     runConversion();
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches && swap.animate) {
+      for (const [control, displacement] of [[fromSelect, 9], [toSelect, -9]]) {
+        control.getAnimations().filter(animation => animation.id === 'swap-unit').forEach(animation => animation.cancel());
+        control.animate([{transform:'translateX('+displacement+'px)'},{transform:'none'}],
+          {id:'swap-unit',duration:280,easing:'cubic-bezier(.2,.85,.2,1)'});
+      }
+    }
   });
   form.addEventListener('submit', event => {
     event.preventDefault();
@@ -1411,7 +1483,14 @@ function showHistoryRecord(record) {
     for (const [key, output] of Object.entries(record.result.outputs)) outputList.append(savedResultRow(key, `${formatNumber(output.value)} ${getUnit(output.unit).symbol}`));
   }
   content.append(outputList);
-  if (record.kind === 'personal-formula' && record.formula) content.append(node('p', 'details-copy', `User-created formula: ${record.formula}`));
+  if (record.kind === 'personal-formula' && record.formula) {
+    const caption = node('p','details-copy','Saved formula: ' + record.formula);
+    content.append(caption);
+    import('./eclipse/formula-thumb.mjs').then(({ formulaThumbnail }) => {
+      const preview = formulaThumbnail(record);
+      if (preview && caption.isConnected) caption.after(preview);
+    }).catch(() => {});
+  }
   const inputs = node('div', 'details-copy');
   inputs.append(node('strong', '', 'Original inputs'));
   const inputList = node('ul', 'intermediate-list');
@@ -1492,6 +1571,29 @@ function setupFeedback() {
   const form = document.querySelector('#feedbackForm');
   if (!form) return;
   const status = document.querySelector('#feedbackStatus');
+  const email = form.querySelector('#emailFeedback');
+  if (email) {
+    const recipient = email.href;
+    function prepareEmail() {
+      const type = form.elements.feedbackType.selectedOptions[0];
+      const subject = type?.value ? 'AuraCalc feedback — ' + type.textContent : 'AuraCalc feedback';
+      const body = form.elements.feedbackMessage.value.trim();
+      email.href = recipient + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+    }
+    form.addEventListener('input', prepareEmail);
+    email.addEventListener('click', event => {
+      if (!form.reportValidity() || !form.elements.feedbackMessage.value.trim()) {
+        event.preventDefault();
+        if (form.elements.feedbackType.value && !form.elements.feedbackMessage.value.trim()) {
+          form.elements.feedbackMessage.focus();
+          status.textContent = 'Write a message before opening your mail app.';
+        }
+        return;
+      }
+      prepareEmail();
+      status.textContent = 'Review and send the draft in your mail app. You can also copy the email address from About & privacy.';
+    });
+  }
   form.addEventListener('submit', event => {
     event.preventDefault();
     if (!form.reportValidity()) return;
@@ -1511,7 +1613,10 @@ function setupFeedback() {
         else if (result.reason === 'storage-full') status.textContent = 'This browser’s local storage is full. Export feedback and free local storage before trying again.';
         else status.textContent = 'This browser could not save feedback locally. You can continue using the site.';
       }
-      if (result.saved) form.elements.feedbackMessage.value = '';
+      if (result.saved) {
+        form.elements.feedbackMessage.value = '';
+        form.elements.feedbackMessage.dispatchEvent(new Event('input', { bubbles: true }));
+      }
     } catch {
       if (status) status.textContent = 'This browser could not save feedback locally.';
     }
@@ -1559,5 +1664,6 @@ setupKeyboardShortcut();
 initHome();
 initCalculatorPage();
 initUnitConverter();
+installWorkspaceNavigation();
 registerServiceWorker();
 setupSponsoredPlacements();

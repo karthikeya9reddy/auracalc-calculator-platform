@@ -1,0 +1,86 @@
+// Run after building with AURACALC_PUBLIC_URL. Writes the audit to stdout.
+import assert from 'node:assert/strict';
+import { readdir, readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+
+const root = process.argv[2] || 'dist';
+const publishedFiles = await readdir(root, { recursive: true, withFileTypes: true });
+for (const entry of publishedFiles) {
+  assert.ok(!['prototype', 'docs', 'sources'].includes(entry.name), 'Local review material in public build: ' + entry.name);
+  assert.ok(!/\.(mp4|webm|mov)$/i.test(entry.name), 'Recording in public build: ' + entry.name);
+}
+for (const notice of ['LICENSE', 'THIRD_PARTY_NOTICES.md']) {
+  assert.deepEqual(await readFile(join(root, notice)), await readFile(notice));
+}
+const sitemap = await readFile(join(root, 'sitemap.xml'), 'utf8');
+const listedUrls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
+const urls = new Set(listedUrls);
+assert.equal(urls.size, listedUrls.length, 'Duplicate sitemap URL');
+const origin = new URL([...urls][0]).origin;
+const verifiedUrls = new Set();
+const robots = await readFile(join(root, 'robots.txt'), 'utf8');
+assert.ok(robots.includes('Sitemap: ' + origin + '/sitemap.xml'));
+for (const url of urls) {
+  const { origin: routeOrigin, pathname } = new URL(url);
+  assert.equal(routeOrigin, origin);
+  if (/^\/(calculators|converters|fields)\/.+\/$/.test(pathname)) continue;
+  const html = await readFile(join(root, pathname.slice(1), 'index.html'), 'utf8');
+  assert.ok(html.includes('<link rel="canonical" href="' + url + '">'), url);
+  verifiedUrls.add(url);
+}
+const aboutRoute = origin + '/about/';
+assert.ok(urls.has(aboutRoute), 'The public information page belongs in the sitemap');
+const about = await readFile(join(root, 'about/index.html'), 'utf8');
+assert.ok(about.includes('<link rel="canonical" href="' + aboutRoute + '">'));
+assert.equal(about.replace(/^ *<link rel="canonical" href="[^"]+">\r?\n/m, '').replaceAll('\r\n', '\n'),
+  (await readFile('web/about/index.html', 'utf8')).replaceAll('\r\n', '\n'));
+const counts = {};
+const excluded = [];
+const localScripts = new Set();
+for (const family of ['calculators', 'converters', 'fields']) {
+  const folders = (await readdir(join(root, family), { withFileTypes: true })).filter(entry => entry.isDirectory());
+  counts[family] = folders.length;
+  for (let i = 0; i < folders.length; i += 48) {
+    await Promise.all(folders.slice(i, i + 48).map(async entry => {
+      const route = '/' + family + '/' + entry.name + '/';
+      const html = await readFile(join(root, family, entry.name, 'index.html'), 'utf8');
+      assert.ok(html.includes('/aura-theme.css'), route);
+      assert.equal((html.match(/<h1\b/g) || []).length, 1, route + ' needs one page title');
+      const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map(match => match[1]);
+      assert.equal(new Set(ids).size, ids.length, route + ' has duplicate IDs');
+      for (const match of html.matchAll(/<script\b[^>]*\bsrc="(\/[^"]+)"/g)) localScripts.add(match[1]);
+      if (html.includes('content="noindex,follow"')) {
+        assert.equal(family, 'fields', route);
+        assert.ok(!urls.has(origin + route), route);
+        excluded.push(route);
+      } else {
+        assert.ok(html.includes('<link rel="canonical" href="' + origin + route + '">'), route);
+        assert.ok(urls.has(origin + route), route);
+        verifiedUrls.add(origin + route);
+      }
+    }));
+  }
+}
+assert.deepEqual(verifiedUrls, urls, 'Each sitemap entry must have a corresponding page');
+const assets = (await readdir('web/eclipse')).map(name => 'eclipse/' + name);
+assets.push('vendor/gsap.min.js', 'app.mjs', 'home-app.mjs', 'sw.js', 'aura-theme.css', 'report.css',
+  'google107c576fa62d0500.html', 'BingSiteAuth.xml', 'vendor/LENIS-LICENSE.txt', 'icon.svg', '404.html', '_headers');
+for (const path of assets.filter(path => path !== 'sw.js')) {
+  assert.deepEqual(await readFile(join(root, path)), await readFile(join('web', path)), path);
+}
+const deployedHome = await readFile(join(root, 'index.html'), 'utf8');
+for (const path of localScripts) await readFile(join(root, path));
+for (const name of ['operators-wide.webp', 'operators-mobile.webp']) {
+  const bytes = await readFile(join(root, 'eclipse', name));
+  assert.ok(bytes.length < 120 * 1024, name + ' exceeds the homepage artwork budget');
+  assert.equal(bytes.toString('ascii', 8, 12), 'WEBP');
+}
+assert.equal(deployedHome.replace(/^ *<link rel="canonical" href="[^"]+">\r?\n/m, '').replaceAll('\r\n', '\n'),
+  (await readFile('web/index.html', 'utf8')).replaceAll('\r\n', '\n'));
+const worker = await readFile(join(root,'sw.js'),'utf8');
+assert.ok(worker.includes('/eclipse/opening.mjs') && worker.includes('/eclipse/operators-mobile.webp') && worker.includes('const justStored'));
+console.log(JSON.stringify({ generated: counts, verifiedSitemapEntries: urls.size,
+  intentionallyExcludedEmptyFields: excluded.sort(), assetsVerified: assets.length,
+  sharedPageScripts: localScripts.size, titlesAndIdsVerified: true,
+  verificationFilesMatch: true, indexedCanonicalsAndThemeVerified: true }, null, 2));
+

@@ -1,0 +1,45 @@
+{
+  "method": "Five fresh desktop Chrome contexts, 1280 x 850, local source preview, service workers blocked. Input is rectangle area. Times reflect this machine during local verification.",
+  "runs": [
+    {
+      "lcpMs": 1572,
+      "cls": 0.0002,
+      "inputHandlerMs": 60,
+      "inputThroughTwoFramesMs": 82,
+      "initialResourceBytes": 1027883,
+      "match": "Rectangle area and perimeter"
+    },
+    {
+      "lcpMs": 1232,
+      "cls": 0.0002,
+      "inputHandlerMs": 88,
+      "inputThroughTwoFramesMs": 129,
+      "initialResourceBytes": 1027883,
+      "match": "Rectangle area and perimeter"
+    },
+    {
+      "lcpMs": 912,
+      "cls": 0.0002,
+      "inputHandlerMs": 111,
+      "inputThroughTwoFramesMs": 149,
+      "initialResourceBytes": 1027883,
+      "match": "Rectangle area and perimeter"
+    },
+    {
+      "lcpMs": 1260,
+      "cls": 0.0002,
+      "inputHandlerMs": 87,
+      "inputThroughTwoFramesMs": 110,
+      "initialResourceBytes": 1027883,
+      "match": "Rectangle area and perimeter"
+    },
+    {
+      "lcpMs": 672,
+      "cls": 0.0002,
+      "inputHandlerMs": 68,
+      "inputThroughTwoFramesMs": 87,
+      "initialResourceBytes": 1027883,
+      "match": "Rectangle area and perimeter"
+    }
+  ]
+}

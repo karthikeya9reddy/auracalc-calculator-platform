@@ -57,7 +57,36 @@ function renderSaved() {
 function renderScenarios(){
   const target=$('builder-scenarios');target.replaceChildren();
   if(!scenarios.length){target.append(node('p','Calculate, then pin up to four variations to compare their inputs and answers.','studio-empty'));return;}
-  scenarios.forEach((s,index)=>{const article=node('article',undefined,'scenario-tile');article.append(node('span',`SCENARIO ${index+1}`),node('strong',fmt(s.value)),node('code',s.expression));const dl=node('dl');for(const [k,v]of Object.entries(s.values))dl.append(node('dt',k),node('dd',fmt(v)));const restore=node('button','Use these inputs','studio-text-button');restore.type='button';restore.addEventListener('click',()=>{formula.value=s.expression;prepare(s.values);run();});article.append(dl,restore);target.append(article);});
+  const table = node('table',undefined,'scenario-comparison');
+  const head = table.createTHead().insertRow();
+  head.append(node('th','Case'));
+  for (const [i,scenario] of scenarios.entries()) {
+    const th = node('th',i === 0 ? 'Baseline' : 'Scenario '+(i+1)); th.scope='col'; head.append(th);
+  }
+  const body=table.createTBody();
+  const addRow=(title,cellFor)=>{
+    const row=body.insertRow(), heading=node('th',title);heading.scope='row';row.append(heading);
+    scenarios.forEach((scenario,i)=>cellFor(row.insertCell(),scenario,i));
+  };
+  addRow('Formula',(cell,s)=>cell.textContent=s.expression);
+  const keys=new Set(scenarios.flatMap(s=>Object.keys(s.values)));
+  for (const key of keys) addRow(key,(cell,s,i)=>{
+    const value=s.values[key];
+    cell.textContent=value === undefined ? '—' : fmt(value);
+    if(i && value !== undefined && value !== scenarios[0].values[key]) cell.append(node('small','Changed'));
+  });
+  addRow('Result',(cell,s)=>cell.append(node('strong',fmt(s.value))));
+  const caption=node('p','Select a case to restore its inputs.');caption.setAttribute('role','status');
+  addRow('Restore',(cell,s,i)=>{
+    const restore=node('button','Use these inputs','studio-text-button');restore.type='button';
+    restore.addEventListener('click',()=>{
+      formula.value=s.expression; prepare(s.values); run();
+      for(const row of table.rows)for(const item of row.cells)item.classList.toggle('case-selected',item.cellIndex===i+1);
+      caption.textContent=(i===0?'Baseline':'Scenario '+(i+1))+' selected · '+s.expression+' = '+fmt(s.value);
+    });cell.append(restore);
+  });
+  const scroll=node('div',undefined,'case-scroll');scroll.tabIndex=0;scroll.setAttribute('role','region');scroll.setAttribute('aria-label','Pinned formula scenarios');scroll.append(table);
+  target.append(scroll,caption);
 }
 function download(text,filename){const url=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));const a=node('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 $('builder-prepare').addEventListener('click',()=>prepare());
@@ -65,7 +94,30 @@ $('builder-run').addEventListener('click',run);
 form.addEventListener('submit',e=>{e.preventDefault();run();});
 formula.addEventListener('input',()=>{invalidate();$('builder-sweep-result').replaceChildren();status.textContent='Formula edited. Set up inputs or calculate; matching input values are retained.';});
 formula.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();run();}});
-$('builder-template').addEventListener('change',e=>{const [title,expression,preset]=templates[Number(e.target.value)];name.value=title==='Blank canvas'?'':title;formula.value=expression;scenarios=[];renderScenarios();prepare(preset);$('builder-sweep-result').replaceChildren();});
+$('builder-template').addEventListener('change', event => {
+  const [title, expression, preset] = templates[Number(event.target.value)];
+  name.value = expression ? title : '';
+  formula.value = expression;
+  scenarios = [];
+  renderScenarios();
+  if (!expression) {
+    invalidate();
+    compiled = null;
+    activeExpression = '';
+    form.replaceChildren();
+    $('builder-input-count').textContent = '0 inputs';
+    $('builder-sweep-variable').replaceChildren();
+    $('builder-sweep').disabled = true;
+    status.textContent = 'Enter a formula to set up its inputs.';
+    return;
+  }
+  if (prepare(preset) && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    for (const [index, label] of [...form.children].entries()) {
+      label.animate([{ transform:'translateY(5px)', opacity:.65 }, { transform:'none', opacity:1 }],
+        { duration:200, delay:index * 25, easing:'ease-out' });
+    }
+  }
+});
 $('builder-pin').addEventListener('click',()=>{if(!lastResult)return;if(scenarios.length===4){status.textContent='Four scenarios are pinned. Clear the comparison to start another.';return;}scenarios.push(structuredClone(lastResult));renderScenarios();status.textContent=`Scenario ${scenarios.length} pinned. Change inputs and calculate another.`;});
 $('builder-clear-scenarios').addEventListener('click',()=>{scenarios=[];renderScenarios();});
 $('builder-save').addEventListener('click',()=>{
@@ -80,7 +132,35 @@ $('builder-sweep').addEventListener('click',()=>{
     const target=$('builder-sweep-result');target.replaceChildren();const valid=data.filter(p=>p.y!==null);if(valid.length<2)throw new Error('Fewer than two valid results in this range. Choose a different range.');
     const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 620 220');svg.setAttribute('role','img');svg.setAttribute('aria-label',`Sampled result against ${variable}; exact samples listed below.`);
     const ys=valid.map(p=>p.y),low=Math.min(...ys),high=Math.max(...ys);const scale=Math.max(Math.abs(low),Math.abs(high),1);const span=high/scale-low/scale;
-    let d='';data.forEach((p,i)=>{if(p.y===null)return;const x=35+i/(data.length-1)*550,y=span===0?100:180-(p.y/scale-low/scale)/span*150;d+=`${i===0||data[i-1].y===null?'M':'L'}${x},${y} `;});const path=document.createElementNS(ns,'path');path.setAttribute('d',d);path.setAttribute('fill','none');path.setAttribute('stroke','#b8ff3d');path.setAttribute('stroke-width','3');svg.append(path);target.append(svg,node('p',`${variable}: ${fmt(data[0].x)} → ${fmt(data.at(-1).x)} · Result: ${fmt(low)} → ${fmt(high)}. 21 sampled points; not a continuous solution.`));
+    let d='';data.forEach((p,i)=>{if(p.y===null)return;const x=35+i/(data.length-1)*550,y=span===0?100:180-(p.y/scale-low/scale)/span*150;d+=`${i===0||data[i-1].y===null?'M':'L'}${x},${y} `;});const path=document.createElementNS(ns,'path');path.setAttribute('d',d);path.setAttribute('fill','none');path.setAttribute('stroke','var(--copper)');path.setAttribute('stroke-width','3');svg.append(path);const dots=document.createElementNS(ns,'g');
+    for(const [i,p] of data.entries()){
+      if(p.y===null)continue;
+      const dot=document.createElementNS(ns,'circle');
+      dot.setAttribute('cx',35+i/(data.length-1)*550);
+      dot.setAttribute('cy',span===0?100:180-(p.y/scale-low/scale)/span*150);
+      dot.setAttribute('r','3');dot.setAttribute('fill','currentColor');dots.append(dot);
+    }
+    svg.append(dots);
+    const toggle=node('button','Connect samples');toggle.type='button';
+    path.setAttribute('visibility','hidden');toggle.setAttribute('aria-pressed','false');
+    toggle.addEventListener('click',()=>{const on=toggle.getAttribute('aria-pressed')!=='true';toggle.setAttribute('aria-pressed',String(on));path.setAttribute('visibility',on?'visible':'hidden');});
+    target.append(toggle);
+    const coefficient = compiled.variables.find(v => v !== variable);
+    if (coefficient) {
+      const label = node('label', coefficient + ' (fixed input)', 'studio-curve-control');
+      const edit = node('input'); edit.type = 'text'; edit.inputMode = 'decimal';
+      const source = document.getElementById('variable-'+coefficient);
+      edit.value = source.value;
+      edit.addEventListener('change', () => {
+        source.value = edit.value;
+        source.dispatchEvent(new Event('input',{bubbles:true}));
+        $('builder-sweep').click();
+        const next = target.querySelector('.studio-curve-control input');
+        (next || source).focus();
+      });
+      label.append(edit);target.append(label);
+    }
+    target.append(svg,node('p',`${variable}: ${fmt(data[0].x)} → ${fmt(data.at(-1).x)} · Result: ${fmt(low)} → ${fmt(high)}. 21 sampled points; not a continuous solution.`));
     const details=node('details');details.append(node('summary','Inspect all samples'));const table=node('table');const head=node('tr');head.append(node('th',variable),node('th','Result'));table.append(head);for(const p of data){const row=node('tr');row.append(node('td',fmt(p.x)),node('td',p.y===null?`Undefined: ${p.error}`:fmt(p.y)));table.append(row);}details.append(table);target.append(details);
   }catch(error){$('builder-sweep-result').replaceChildren(node('p',error.message));}
 });

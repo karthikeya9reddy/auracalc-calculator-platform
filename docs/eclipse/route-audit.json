@@ -1,0 +1,18 @@
+{
+  "generated": {
+    "calculators": 303,
+    "converters": 3038,
+    "fields": 48
+  },
+  "verifiedSitemapEntries": 3393,
+  "intentionallyExcludedEmptyFields": [
+    "/fields/clinical-medicine/",
+    "/fields/dentistry-and-oral-health/",
+    "/fields/pharmacy-and-medication-sciences/",
+    "/fields/public-health-and-epidemiology/",
+    "/fields/veterinary-medicine-and-animal-care/"
+  ],
+  "assetsVerified": 21,
+  "verificationFilesMatch": true,
+  "indexedCanonicalsAndThemeVerified": true
+}

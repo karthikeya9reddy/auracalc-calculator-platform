@@ -1,5 +1,5 @@
 import { createWorkflowHandoff, dimensionsEqual, executeCalculation, getUnit } from '../src/calculation-core/index.mjs';
-import { configureNumericInput } from './numeric-input.mjs';
+import { configureNumericInput, watchCalculationInputs } from './numeric-input.mjs';
 import { matchesSearchText } from './unified-search.mjs';
 
 const number = (value, locale) => new Intl.NumberFormat(locale || 'en-US', { maximumFractionDigits: 6 }).format(value);
@@ -307,8 +307,9 @@ export class InputAssistant {
     reset.type = 'reset';
     actions.append(calculate, reset);
     form.append(actions);
-    form.addEventListener('input', () => { resultArea.hidden = true; resultArea.replaceChildren(); });
-    form.addEventListener('reset', () => { resultArea.hidden = true; resultArea.replaceChildren(); });
+    const clearResult = () => { resultArea.hidden = true; resultArea.replaceChildren(); };
+    watchCalculationInputs(form, definition.inputs, clearResult);
+    form.addEventListener('reset', clearResult);
     form.addEventListener('submit', event => {
       event.preventDefault();
       if (!form.reportValidity()) return;

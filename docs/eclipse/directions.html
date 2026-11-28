@@ -1,0 +1,30 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Eclipse · Four directions</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#e4dfd5;color:#171f23;font:16px/1.5 system-ui}main{max-width:1120px;margin:auto;padding:4vw}h1{font:normal clamp(48px,8vw,96px)/1 Georgia;margin:24px 0}section{padding:clamp(24px,5vw,64px);margin:26px 0;min-height:310px}h2{font-weight:450;font-size:40px;line-height:1.05;margin:12px 0}p{max-width:70ch}strong{font-size:clamp(30px,6vw,72px);font-variant-numeric:tabular-nums}small{letter-spacing:.12em;text-transform:uppercase}.sound{background:#12181d;color:#f3e7d5;border-bottom:12px solid #d0ab83}.sound h2{font:italic 64px Georgia;color:#ddb99b}.sound img{width:38%;float:right}.snow{background:#f6f4ed;border-left:18px solid #64798c}.snow strong{display:block;border-block:1px solid;padding:.15em 0}.forest{background:#172b25;color:#edd6ae;display:grid;grid-template-columns:1fr 2fr;gap:5vw}.forest strong{border-left:1px solid;padding-left:.4em}.tide{background:linear-gradient(105deg,#e4efee 53%,#263e4a 53%);display:grid;grid-template-columns:1fr 1fr;gap:9%}.tide strong{color:#fff;align-self:center}.tide p{max-width:33ch}@media(max-width:520px){.forest,.tide{display:block}.tide{background:#e4efee}.tide strong{color:#263e4a}.sound img{float:none;width:65%}}
+
+form{clear:both;display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin-top:22px}label{display:grid;gap:3px;font:600 12px system-ui}input{font:16px system-ui;color:inherit;background:transparent;border:1px solid currentColor;border-radius:2px;padding:7px;min-width:0;width:90px}select{padding:7px;font:14px system-ui;width:min(100%,230px)}a{color:inherit}nav{margin:16px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.forest form,.forest nav,.tide form,.tide nav{grid-column:1/-1}.tide form,.tide nav{width:fit-content;background:#e4efee;padding:8px}.forest nav{border-top:1px solid currentColor;padding-top:12px}.sound nav{clear:both}
+</style><main><h1>Direction studies</h1><p>One computational task in four compositions. The calculator in each study takes two lengths and returns an area.</p>
+<section class="snow"><small>Ice shelf · light</small><h2>Measure across</h2><strong>3 × 4 = 12 m²</strong><p>Snow, slate tracks and reflected sky. A linear ruler organizes the inputs along one axis. Excellent for scanning, with little room for a memorable instrument at small widths.</p></section>
+<section class="forest"><div><small>Understory · dark</small><h2>Area</h2><p>Forest shadow, bark and autumn light. A persistent side index groups quantities by dimension.</p></div><div>Length 3 m<br>Width 4 m<hr><strong>12 m²</strong><p>Good for many-input technical work. The side index competes with the result on phones.</p></div></section>
+<section class="tide"><div><small>Tidal cut · dual surface</small><h2>Plane area</h2><p>Glacial water on the input side, coastal rock on the result side. The split makes a chain of calculations easy to follow. Long scientific labels complicate a fixed split.</p></div><strong>12 m²</strong></section>
+<section class="sound"><img src="views/historical-harmonic.webp" alt="Original rendered torus knot"><small>Harmonics · early study</small><h2>In proportion.</h2><strong>12 m²</strong><p>Cool reflected light and a narrow band of copper, drawn from ice and low coastal sun. Sculpture leads discovery. A stable numerical readout leads computation. On mobile the sculpture follows the tool link and the readout follows the inputs.</p></section></main><script>
+const tools = [['Percent change','calculators/percentage-change/'],['Length conversion','converters/convert-kilometers-to-miles/'],['Pendulum period','calculators/simple-pendulum-period/'],['Compound growth','calculators/compound-growth-estimate/']];
+for(const study of document.querySelectorAll('section')){
+  const form=document.createElement('form');
+  form.innerHTML='<label>Length (m)<input type="number" min="0" step="any" value="3" required></label><label>Width (m)<input type="number" min="0" step="any" value="4" required></label>';
+  const output=study.querySelector('strong');
+  output.setAttribute('aria-live','polite');
+  form.addEventListener('submit',event=>event.preventDefault());
+  form.addEventListener('input',()=>{
+    const [a,b]=[...form.querySelectorAll('input')].map(input=>input.valueAsNumber);
+    output.textContent=form.checkValidity() && Number.isFinite(a*b) ? (study.className==='snow'?a+' × '+b+' = ':'')+(a*b).toLocaleString()+' m²' : 'Enter two valid lengths';
+  });
+  const choices=document.createElement('select');choices.setAttribute('aria-label','Choose a real instrument');
+  for(const [name,path] of tools) choices.add(new Option(name,path));
+  const link=document.createElement('a');link.textContent='Open instrument ↗';
+  function update(){link.href='http://127.0.0.1:4288/'+choices.value}
+  choices.addEventListener('change',update);update();
+  const nav=document.createElement('nav');nav.setAttribute('aria-label',study.className+' instrument discovery');nav.append(choices,link);
+  study.append(form,nav);
+}
+</script>

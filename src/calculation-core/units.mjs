@@ -409,10 +409,21 @@ export function convertValue(value, fromUnitId, toUnitId) {
   if (from.temperatureKind !== to.temperatureKind) {
     throw new CalculationError('TEMPERATURE_KIND_MISMATCH', 'Absolute temperatures and temperature differences cannot be converted into each other.', { fromUnitId, toUnitId });
   }
+  if (from === to) return value;
+  const linear = from.offset === 0 && to.offset === 0;
   const baseValue = value * from.scale + from.offset;
-  const converted = (baseValue - to.offset) / to.scale;
+  const throughBase = (baseValue - to.offset) / to.scale;
+  // Keep the established rounding at ordinary magnitudes. A direct ratio
+  // rescues linear conversions whose base intermediate is outside normal range.
+  const baseLosesRange = !Number.isFinite(baseValue) || Math.abs(baseValue) < 2 ** -1022;
+  const converted = linear && value !== 0 && (baseLosesRange || !Number.isFinite(throughBase) || throughBase === 0)
+    ? value * (from.scale / to.scale)
+    : throughBase;
   if (!Number.isFinite(converted)) {
     throw new CalculationError('NON_FINITE_RESULT', 'Unit conversion produced a non-finite result.', { fromUnitId, toUnitId });
+  }
+  if (linear && value !== 0 && converted === 0) {
+    throw new CalculationError('RESULT_UNDERFLOW', 'The converted value is too small to represent in the selected unit.', { fromUnitId, toUnitId });
   }
   return converted;
 }
