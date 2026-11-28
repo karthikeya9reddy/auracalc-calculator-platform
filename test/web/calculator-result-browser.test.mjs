@@ -321,6 +321,19 @@ test('browser calculator exposes actions only for the current valid inputs', { s
     assert.equal(await evaluate("document.querySelector('.input-assistant-result').hidden"), true);
     assert.equal(await evaluate("!!document.querySelector('.input-assistant-transfer')"), false);
 
+    await visit('/builder/', '#builder-template option[value="1"]');
+    const blankWorkspace = await evaluate(`(() => {
+      const template = document.querySelector('#builder-template');
+      for (const value of ['1', '0']) {
+        template.value = value;
+        template.dispatchEvent(new Event('change'));
+      }
+      return [document.querySelectorAll('#builder-inputs input').length,
+        document.querySelector('#builder-input-count').textContent,
+        document.querySelector('#builder-sweep').disabled];
+    })()`);
+    assert.deepEqual(blankWorkspace, [0, '0 inputs', true]);
+
     await visit('/converters/', '#unitValue');
     const outputs = await evaluate(`(() => {
       const output = () => document.querySelector('.unit-result strong').textContent;

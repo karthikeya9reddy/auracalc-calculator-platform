@@ -94,7 +94,30 @@ $('builder-run').addEventListener('click',run);
 form.addEventListener('submit',e=>{e.preventDefault();run();});
 formula.addEventListener('input',()=>{invalidate();$('builder-sweep-result').replaceChildren();status.textContent='Formula edited. Set up inputs or calculate; matching input values are retained.';});
 formula.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();run();}});
-$('builder-template').addEventListener('change',e=>{const [title,expression,preset]=templates[Number(e.target.value)];name.value=title==='Blank canvas'?'':title;formula.value=expression;scenarios=[];renderScenarios();prepare(preset);$('builder-sweep-result').replaceChildren();});
+$('builder-template').addEventListener('change', event => {
+  const [title, expression, preset] = templates[Number(event.target.value)];
+  name.value = expression ? title : '';
+  formula.value = expression;
+  scenarios = [];
+  renderScenarios();
+  if (!expression) {
+    invalidate();
+    compiled = null;
+    activeExpression = '';
+    form.replaceChildren();
+    $('builder-input-count').textContent = '0 inputs';
+    $('builder-sweep-variable').replaceChildren();
+    $('builder-sweep').disabled = true;
+    status.textContent = 'Enter a formula to set up its inputs.';
+    return;
+  }
+  if (prepare(preset) && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    for (const [index, label] of [...form.children].entries()) {
+      label.animate([{ transform:'translateY(5px)', opacity:.65 }, { transform:'none', opacity:1 }],
+        { duration:200, delay:index * 25, easing:'ease-out' });
+    }
+  }
+});
 $('builder-pin').addEventListener('click',()=>{if(!lastResult)return;if(scenarios.length===4){status.textContent='Four scenarios are pinned. Clear the comparison to start another.';return;}scenarios.push(structuredClone(lastResult));renderScenarios();status.textContent=`Scenario ${scenarios.length} pinned. Change inputs and calculate another.`;});
 $('builder-clear-scenarios').addEventListener('click',()=>{scenarios=[];renderScenarios();});
 $('builder-save').addEventListener('click',()=>{

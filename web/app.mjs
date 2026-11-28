@@ -1238,6 +1238,13 @@ function initUnitConverter() {
   function changeCategory(key) {
     selectGroup(key);
     runConversion();
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      for (const group of [fromGroup, toGroup]) {
+        group.getAnimations().filter(animation => animation.id === 'unit-category').forEach(animation => animation.cancel());
+        group.animate([{ transform:'translateY(4px)' }, { transform:'none' }],
+          { id:'unit-category', duration:220, easing:'ease-out' });
+      }
+    }
   }
 
   function runConversion({ save: shouldSave = false } = {}) {

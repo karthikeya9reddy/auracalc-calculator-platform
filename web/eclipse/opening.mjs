@@ -10,6 +10,7 @@ function selectCover(index) {
   turn?.cancel();
   const previous = activeCover;
   activeCover = index;
+  scrollPositionDirty = true;
   updatePrism();
   const incoming = covers[index];
   covers.forEach((cover, i) => {
@@ -145,6 +146,7 @@ const prismButton = stage.querySelector('.turn-prism');
 let angle = -.8;
 let targetAngle = .95;
 let scrollTurn = 0;
+let scrollPositionDirty = true;
 let elevation = 0;
 let targetElevation = 0;
 let visible = true;
@@ -215,7 +217,7 @@ function updatePrism(){
   }
   if(!motion.matches){
     cancelAnimationFrame(prismFrame);prismFrame=previousTime=0;
-    angle=targetAngle;elevation=targetElevation;paintPrism();return;
+    angle=targetAngle;elevation=targetElevation;scrollTurn=0;paintPrism();return;
   }
   if(!prismFrame)prismFrame=requestAnimationFrame(tickPrism);
 }
@@ -225,6 +227,11 @@ function tickPrism(time){
   const fraction=1-Math.exp(-elapsed/230);
   angle+=(targetAngle-angle)*fraction;
   elevation+=(targetElevation-elevation)*fraction;
+  if (scrollPositionDirty) {
+    const bottom = stage.getBoundingClientRect().bottom + window.scrollY;
+    scrollTurn = Math.max(0, Math.min(1, window.scrollY / Math.max(1, bottom))) * 2.8;
+    scrollPositionDirty = false;
+  }
   paintPrism();
   prismFrame=(Math.abs(targetAngle-angle)+Math.abs(targetElevation-elevation)>.003)
     ? requestAnimationFrame(tickPrism) : 0;
@@ -235,12 +242,13 @@ if(pen){
   cover.classList.add('has-prism');
   new ResizeObserver(([entry])=>{
     width=entry.contentRect.width;height=entry.contentRect.height;
+    scrollPositionDirty = true;
     if(!width||!height)return;
     const density=Math.min(devicePixelRatio,1.5);
     surface.width=Math.round(width*density);surface.height=Math.round(height*density);
     pen.setTransform(density,0,0,density,0,0);updatePrism();
   }).observe(stage);
-  new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;updatePrism()}).observe(stage);
+  new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;scrollPositionDirty=true;updatePrism()}).observe(stage);
   function steer(event){
     if(!motion.matches || event.target.closest('button'))return;
     const rect=stage.getBoundingClientRect();
@@ -252,20 +260,11 @@ if(pen){
   cover.addEventListener('pointerdown',steer,{passive:true});
   prismButton.addEventListener('click',()=>{targetAngle+=Math.PI*.7;updatePrism()});
   // Fold the ribbon with the page as its stage leaves the viewport.
-  let scrollFrame = 0;
-  function readScrollTurn() {
-    scrollFrame = 0;
-    if (!visible || activeCover || document.hidden) return;
-    const box = stage.getBoundingClientRect();
-    scrollTurn = motion.matches ? Math.max(0, Math.min(1, window.scrollY/Math.max(1,window.scrollY+box.bottom)))*2.8 : 0;
-    updatePrism();
-  }
   function requestScrollTurn() {
-    if (motion.matches && !scrollFrame && visible && !activeCover && !document.hidden)
-      scrollFrame = requestAnimationFrame(readScrollTurn);
+    scrollPositionDirty = true;
+    if (motion.matches && visible && !activeCover && !document.hidden) updatePrism();
   }
   window.addEventListener('scroll',requestScrollTurn,{passive:true});
-  motion.addEventListener('change',readScrollTurn);
   document.addEventListener('visibilitychange',updatePrism);
 }
 
