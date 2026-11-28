@@ -156,7 +156,18 @@ function renderCategories() {
   panel.append(searchLabel, search, result, list, fields); details.append(summary, panel); container.append(details);
 }
 
+// Keep the pictured subject stable when results are filtered or reordered.
+const topicMarks = new Map([
+  ['Percentages', ['%', 'copper']], ['Geometry', ['△', 'sea']],
+  ['Motion', ['→', 'indigo']], ['Everyday money', ['±', 'ochre']],
+  ['Mechanics', ['τ', 'sea']], ['Energy', ['Δ', 'copper']],
+  ['Electrical basics', ['Ω', 'indigo']]
+]);
+let readingObserver;
+let printObserver;
 function renderCatalog() {
+  readingObserver?.disconnect();
+  printObserver?.disconnect();
   const grid = document.querySelector('#auraCalculatorGrid');
   if (!grid) return;
   renderCategories();
@@ -198,6 +209,7 @@ function renderCatalog() {
   catalogSpecimen ??= makeToolSpecimen();
   panel.replaceChildren(...(visibleItems.length ? [catalogSpecimen.stage] : []));
   let selectedRow;
+  const previews = new Map();
   visibleItems.forEach(definition => {
     const wrapper = node('div', 'card-shell');
     const card = node('a', 'calc-card');
@@ -211,7 +223,12 @@ function renderCatalog() {
     const description = node('span', 'card-description', definition.description);
     const footer = node('span', 'card-footer');
     footer.append(node('span', '', `${definition.inputs.length} inputs · source linked`), node('span', '', 'Open calculator →'));
-    card.append(top, name, description, footer);
+    const [symbol, ink] = topicMarks.get(definition.category) || ['ƒ', 'sea'];
+    wrapper.dataset.ink = ink;
+    const print = node('span', 'catalog-print');
+    print.setAttribute('aria-hidden', 'true');
+    print.append(node('i', '', symbol));
+    card.append(print, top, name, description, footer);
     const isFavorite = favorites.includes(definition.id);
     const favorite = node('button', `card-favorite${isFavorite ? ' liked' : ''}`);
     favorite.type = 'button';
@@ -232,7 +249,8 @@ function renderCatalog() {
     };
     if (!selectedRow) show();
     card.addEventListener('focus', show);
-    card.addEventListener('pointermove', event => { if (event.pointerType !== 'touch') show(); });
+    previews.set(wrapper, show);
+    wrapper.addEventListener('pointerenter', event => { if (event.pointerType !== 'touch') show(); });
     const inspect = node('button', 'inspect-tool', 'Inspect');
     inspect.type = 'button';
     inspect.setAttribute('aria-label', 'Inspect ' + definition.title);
@@ -251,6 +269,24 @@ function renderCatalog() {
     wrapper.append(card, favorite, inspect, preview);
     grid.append(wrapper);
   });
+  if ('IntersectionObserver' in window && matchMedia('(min-width:900px) and (prefers-reduced-motion:no-preference)').matches) {
+    readingObserver = new IntersectionObserver(entries => {
+      if (grid.contains(document.activeElement) || panel.contains(document.activeElement) || grid.matches(':hover')) return;
+      const first = entries.find(entry => entry.isIntersecting);
+      if (first) previews.get(first.target)?.();
+    }, {rootMargin:'-40% 0px -55% 0px'});
+    for (const row of previews.keys()) readingObserver.observe(row);
+  }
+  if (!CSS.supports('animation-timeline:view()') && 'IntersectionObserver' in window) {
+    printObserver = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        entry.target.classList.add('print-arrived');
+        printObserver.unobserve(entry.target);
+      }
+    });
+    for (const row of previews.keys()) printObserver.observe(row);
+  }
   const pagination = document.querySelector('#catalog-pagination');
   const pageStatus = document.querySelector('#catalog-page-status');
   const loadMore = document.querySelector('#catalog-load-more');
