@@ -65,7 +65,26 @@ export function createSensitivityControl(definition, result, rawInputs, evaluate
     curve.setAttribute('points', points.map(point => point.join(',')).join(' '));
     const marker = document.createElementNS(ns, 'circle');
     marker.setAttribute('r', '4.5');
-    plot.append(curve, marker);
+    const dots = document.createElementNS(ns, 'g');
+    dots.classList.add('sample-points');
+    for (const [x, y] of points) {
+      const dot = document.createElementNS(ns, 'circle');
+      dot.setAttribute('cx', x);
+      dot.setAttribute('cy', y);
+      dot.setAttribute('r', 2.8);
+      dots.append(dot);
+    }
+    plot.append(curve, dots, marker);
+    const pointsOnly = document.createElement('button');
+    pointsOnly.type = 'button';
+    pointsOnly.className = 'plot-mode';
+    pointsOnly.textContent = 'Points only';
+    pointsOnly.setAttribute('aria-pressed', 'false');
+    pointsOnly.addEventListener('click', () => {
+      const enabled = pointsOnly.getAttribute('aria-pressed') !== 'true';
+      pointsOnly.setAttribute('aria-pressed', String(enabled));
+      curve.classList.toggle('omit-line', enabled);
+    });
     caption.textContent = 'Sweep one input from 50% to 150% of its entered value. Other inputs stay fixed. Your saved calculation uses the original values.';
     const update = () => {
       const i = Number(range.value);
@@ -78,7 +97,7 @@ export function createSensitivityControl(definition, result, rawInputs, evaluate
       marker.setAttribute('cy', String(points[i][1]));
     };
     range.addEventListener('input', update);
-    control.append(plot, label, readout);
+    control.append(pointsOnly, plot, label, readout);
     update();
   });
   return control;

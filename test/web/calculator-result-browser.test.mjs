@@ -162,6 +162,13 @@ test('browser calculator exposes actions only for the current valid inputs', { s
     await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape' });
     assert.equal(await evaluate("document.querySelector('#mobile-menu-button').getAttribute('aria-expanded')"), 'false');
     assert.equal(await evaluate("document.querySelector('.drawing-study') === null"), true);
+    await evaluate("document.querySelector('.catalog-view [data-layout=cards]').click()");
+    assert.equal(await evaluate("document.querySelector('.index-layout').dataset.layout"), 'cards');
+    await evaluate("document.querySelectorAll('.tool-preview')[1].open = true");
+    await waitFor(() => evaluate("Boolean(document.querySelector('.tool-preview[open] .specimen-controls'))"), 'inline calculator specimen');
+    await evaluate("document.querySelectorAll('.tool-preview[open] .specimen-controls button')[2].click()");
+    assert.equal(await evaluate("document.querySelector('.tool-preview[open] .specimen-title').textContent"), 'Rectangle area and perimeter');
+    assert.match(await evaluate("document.querySelector('.tool-preview[open] .specimen-detail').textContent"), /6 m²/);
     const draft = await evaluate(`(() => {
       const form = document.querySelector('#feedbackForm');
       const email = form.querySelector('#emailFeedback');

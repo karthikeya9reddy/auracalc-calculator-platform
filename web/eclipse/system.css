@@ -388,4 +388,38 @@ button, .calc-card, .field-card, .workspace-sections a { touch-action:manipulati
 .case-scroll{overflow-x:auto}.scenario-comparison{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 .scenario-comparison :is(th,td){text-align:end;padding:10px;border-bottom:1px solid var(--rule)}
 .scenario-comparison th:first-child{text-align:start}.scenario-comparison small{display:block;color:var(--copper)}
+
+.sensitivity .plot-mode{min-height:36px;padding:6px 12px;border:1px solid var(--rule);border-radius:4px;color:var(--ink);background:var(--plate)}
+.sensitivity .plot-mode[aria-pressed=true]{background:var(--ink);color:var(--plate)}
+.sensitivity .sample-points circle{fill:var(--glacier);stroke:var(--plate);stroke-width:1}
+.sensitivity .omit-line{opacity:0}
+.section-inspector fieldset{display:flex;flex-wrap:wrap;gap:10px 20px;border:0;border-block-end:1px solid var(--rule);padding:10px 0}
+.section-inspector label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.section-inspector legend{font-weight:600;color:var(--ink)}
+.scenario-comparison .case-selected{box-shadow:inset 2px 0 var(--glacier),inset -2px 0 var(--glacier);background:var(--raised)}
+.endpoint-ring{fill:none;stroke:#ffce94;stroke-width:2;vector-effect:non-scaling-stroke;pointer-events:none}
+@media(prefers-reduced-motion:no-preference){
+  .endpoint-ring{transform-box:fill-box;transform-origin:center;animation:endpoint-lock .52s var(--ease)}
+  @keyframes endpoint-lock{from{transform:scale(1.8);opacity:.45}}
+  .received-quantity{animation:quantity-seat .65s var(--ease)}
+  @keyframes quantity-seat{from{box-shadow:inset 12px 0 #e5b87d;background:var(--raised)}}
+  .sensitivity polyline{transition:opacity .22s}
+  .section-inspector details[open] svg line{transform-box:fill-box;transform-origin:center;animation:dimension-seat .4s var(--ease)}
+  @keyframes dimension-seat{from{transform:scale(.72);opacity:.35}}
+  .working-step[aria-pressed=true],.scenario-comparison .case-selected{animation:step-emphasis .46s var(--ease)}
+  @keyframes step-emphasis{from{background:#e7caaa}to{background:var(--raised)}}
+  .field-card .field-index,.workspace-sections a{transition:color .24s,background-color .24s,letter-spacing .24s}
+  .field-card:is(:hover,:focus-visible) .field-index{color:var(--copper);letter-spacing:.14em}
+  :is(.button-primary,.run-button,.measure-button-primary):not(:disabled){
+    background-image:linear-gradient(105deg,#FFFFFF26,#FFFFFF26);
+    background-repeat:no-repeat;background-size:0% 100%;
+    transition:background-size .32s var(--ease),scale .22s,box-shadow .22s;
+  }
+  :is(.button-primary,.run-button,.measure-button-primary):not(:disabled):is(:hover,:focus-visible){background-size:100% 100%}
+  .workflow-step:nth-of-type(3) small,.workflow-step:nth-of-type(5) small{transform-origin:left}
+  @supports(animation-timeline:view()){
+    .workflow-step small{animation:quantity-arrive linear both;animation-timeline:view();animation-range:entry 0% cover 30%}
+    @keyframes quantity-arrive{from{transform:translateY(14px) scale(.94);opacity:.7}}
+  }
+}
 .case-selected{background:var(--raised);box-shadow:inset 2px 0 var(--glacier)}

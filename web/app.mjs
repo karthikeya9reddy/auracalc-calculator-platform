@@ -1314,6 +1314,13 @@ function initUnitConverter() {
     const to = toSelect.value;
     selectGroup(category.value, to, from);
     runConversion();
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches && swap.animate) {
+      for (const [control, displacement] of [[fromSelect, 9], [toSelect, -9]]) {
+        control.getAnimations().filter(animation => animation.id === 'swap-unit').forEach(animation => animation.cancel());
+        control.animate([{transform:'translateX('+displacement+'px)'},{transform:'none'}],
+          {id:'swap-unit',duration:280,easing:'cubic-bezier(.2,.85,.2,1)'});
+      }
+    }
   });
   form.addEventListener('submit', event => {
     event.preventDefault();

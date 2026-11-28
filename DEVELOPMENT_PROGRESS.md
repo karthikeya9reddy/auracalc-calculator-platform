@@ -1,5 +1,7 @@
 # Eclipse development record
 
+The [18-recording implementation map](docs/eclipse/reference-implementation.md) connects each clip to its working interaction, including the revised tool directory, sensitivity plots, dimension layers, Studio comparisons and calibration guidance.
+
 The owner approved the current arithmetic-art opening and workspace design. The home drawing exercise was retired at the owner's request. The regular rectangle calculator and its area-to-volume workflow remain part of the catalog.
 
 | Evidence | Where to find it |

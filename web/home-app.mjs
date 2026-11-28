@@ -7,6 +7,7 @@ import { makeSearchIndex, searchIndex, searchTokens, matchesSearchText } from '.
 import { MEASUREMENT_TOOLS } from './measurement-search.mjs';
 import { formatResultNumber } from './result-number.mjs';
 import { attachConversionQuery } from './conversion-query.mjs';
+import { makeToolSpecimen } from './eclipse/tool-specimen.mjs';
 
 const calculators = listPublicCalculators();
 const converters = listPublicConverters();
@@ -19,6 +20,7 @@ const localeSelect = document.querySelector('#localeSelect');
 const localeSupported = new Set(['en-US', 'en-GB', 'de-DE', 'fr-FR', 'hi-IN']);
 const favoriteKey = 'auracalc.favorites.v1';
 const CATALOG_PAGE_SIZE = 10;
+let catalogSpecimen;
 const fieldHighlights = [
   'Everyday conversions, cooking, and household projects',
   'Mathematics and arithmetic',
@@ -192,7 +194,10 @@ function renderCatalog() {
   }
   const visibleItems = items.slice(0, catalogVisibleLimit);
   grid.replaceChildren();
-  document.querySelector('#focused-tool').textContent = visibleItems.length ? 'Focus a calculator to see its example and input units.' : '';
+  const panel = document.querySelector('#focused-tool');
+  catalogSpecimen ??= makeToolSpecimen();
+  panel.replaceChildren(...(visibleItems.length ? [catalogSpecimen.stage] : []));
+  let selectedRow;
   visibleItems.forEach(definition => {
     const wrapper = node('div', 'card-shell');
     const card = node('a', 'calc-card');
@@ -218,16 +223,32 @@ function renderCatalog() {
 
     const preview = node('details', 'tool-preview');
     const toggle = node('summary', '', 'Preview');
-    const units = definition.inputs.map(field => field.label + (field.acceptedUnits?.length ? ' · ' + field.acceptedUnits.join(', ') : ''));
-    const example = definition.verificationCases?.[0] || definition.method.description;
     const show = () => {
-      const panel = document.querySelector('#focused-tool');
-      panel.replaceChildren(node('strong', '', definition.title), node('p', '', example), node('small', '', units.join(' / ')));
+      if (selectedRow === wrapper) return;
+      selectedRow?.classList.remove('is-previewed');
+      selectedRow = wrapper;
+      wrapper.classList.add('is-previewed');
+      catalogSpecimen.select(definition, card.href);
     };
+    if (!selectedRow) show();
     card.addEventListener('focus', show);
-    card.addEventListener('pointerenter', show);
-    preview.append(toggle, node('p', '', example), node('small', '', units.join(' / ')));
-    wrapper.append(card, favorite, preview);
+    card.addEventListener('pointermove', event => { if (event.pointerType !== 'touch') show(); });
+    const inspect = node('button', 'inspect-tool', 'Inspect');
+    inspect.type = 'button';
+    inspect.setAttribute('aria-label', 'Inspect ' + definition.title);
+    inspect.setAttribute('aria-controls', 'focused-tool');
+    inspect.addEventListener('click', () => {
+      show();
+      catalogSpecimen.stage.querySelector('[aria-pressed=true]').focus();
+    });
+    preview.append(toggle);
+    preview.addEventListener('toggle', () => {
+      if (!preview.open || preview.childElementCount > 1) return;
+      const inline = makeToolSpecimen();
+      inline.select(definition, card.href);
+      preview.append(inline.stage);
+    });
+    wrapper.append(card, favorite, inspect, preview);
     grid.append(wrapper);
   });
   const pagination = document.querySelector('#catalog-pagination');
@@ -326,6 +347,32 @@ function scrollToContent(target, block = 'start') {
 }
 
 function setupSearch() {
+  const layout = document.querySelector('.index-layout');
+  const view = layout.querySelector('.catalog-view');
+  view.hidden = false;
+  view.addEventListener('click', event => {
+    const button = event.target.closest('button[data-layout]');
+    if (!button || layout.dataset.layout === button.dataset.layout) return;
+    const rows = [...layout.querySelectorAll('.card-shell')];
+    const animate = !matchMedia('(prefers-reduced-motion: reduce)').matches && typeof Element.prototype.animate === 'function';
+    const origins = animate ? rows.map(row => row.getBoundingClientRect()) : [];
+    layout.dataset.layout = button.dataset.layout;
+    for (const choice of view.children) choice.setAttribute('aria-pressed', String(choice === button));
+    if (animate) {
+      const destinations = rows.map(row => row.getBoundingClientRect());
+      rows.forEach((row, i) => {
+        const label = row.querySelector('.card-name');
+        label.getAnimations().filter(animation => animation.id === 'index-reflow').forEach(animation => animation.cancel());
+        const target = destinations[i];
+        if (target.bottom < 0 || target.top > innerHeight) return;
+        const dx = origins[i].left - target.left;
+        const dy = origins[i].top - target.top;
+        // Move the lettering, leaving final link and favorite targets in place.
+        label.animate([{ transform:'translate('+dx+'px,'+dy+'px)' },{ transform:'none' }],
+          { id:'index-reflow',duration:390,easing:'cubic-bezier(.2,.82,.21,1)' });
+      });
+    }
+  });
   const input = document.querySelector('#catalog-search');
   const form = document.querySelector('#calculatorSearchForm');
   document.querySelector('.browse-instruments')?.addEventListener('click', event => {
