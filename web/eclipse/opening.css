@@ -86,6 +86,50 @@
 .opening-header.site-header .brand>span:last-child:not(:first-child) { position:static; clip-path:none; width:auto; height:auto; overflow:visible; }
 .opening-frame picture { pointer-events:none; }
 
+/* The search rule, field indices and feedback margin follow their own
+   section into view. Inputs and link hit areas stay stationary. */
+.catalog-section .section-intro,
+.feedback-section > div:first-child { position: relative; }
+.catalog-section .section-intro::after {
+  content: ""; position: absolute; inset: auto 0 -8px; height: 5px;
+  background: repeating-linear-gradient(90deg,var(--rule) 0 1px,transparent 1px 16px);
+  border-top: 1px solid var(--rule); transform-origin: left;
+}
+.feedback-section > div:first-child { padding-inline-start: 16px; }
+.feedback-section > div:first-child::before {
+  content: ""; position: absolute; inset: 0 auto auto 0; width: 2px; height: 3.8em;
+  background: var(--copper); transform-origin: top;
+}
+@keyframes index-rule { from { transform: scaleX(.08); } to { transform: scaleX(1); } }
+@keyframes field-register { from { translate: -9px 4px; opacity: .7; } to { translate: 0 0; opacity: 1; } }
+@keyframes feedback-margin { from { transform: scaleY(.1); } to { transform: scaleY(1); } }
+@keyframes section-settle { from { translate: 0 9px; } to { translate: 0 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  .catalog-section .section-intro { --scene: index-rule; }
+  .field-card { --scene: field-register; }
+  .feedback-section > div:first-child { --scene: feedback-margin; }
+  @supports (animation-timeline: view()) {
+    .catalog-section .section-intro, .field-card, .feedback-section > div:first-child {
+      view-timeline-name: --entry;
+    }
+    .catalog-section .section-intro::after, .field-card .field-index,
+    .feedback-section > div:first-child::before, .feedback-section h2 {
+      animation: var(--scene) linear both;
+      animation-timeline: --entry;
+      animation-range: entry 0% entry 100%;
+    }
+    .feedback-section h2 { animation-name: section-settle; }
+    .catalog-section .section-intro::after { animation-range: entry 0% cover 55%; }
+  }
+  @supports not (animation-timeline: view()) {
+    .catalog-section .entered.section-intro::after, .entered.field-grid .field-index,
+    .feedback-section > .entered::before, .feedback-section > .entered h2 {
+      animation: var(--scene) .48s var(--ease) both;
+    }
+    .feedback-section > .entered h2 { animation-name: section-settle; }
+  }
+}
+
 .opening-header .opening-locale {
  display:flex;align-items:center;justify-content:space-between;gap:10px;
  padding:12px 8px 0;margin-top:8px;border-top:1px solid #4a586f;

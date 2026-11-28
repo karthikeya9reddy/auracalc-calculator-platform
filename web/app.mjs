@@ -1555,6 +1555,29 @@ function setupFeedback() {
   const form = document.querySelector('#feedbackForm');
   if (!form) return;
   const status = document.querySelector('#feedbackStatus');
+  const email = form.querySelector('#emailFeedback');
+  if (email) {
+    const recipient = email.href;
+    function prepareEmail() {
+      const type = form.elements.feedbackType.selectedOptions[0];
+      const subject = type?.value ? 'AuraCalc feedback — ' + type.textContent : 'AuraCalc feedback';
+      const body = form.elements.feedbackMessage.value.trim();
+      email.href = recipient + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+    }
+    form.addEventListener('input', prepareEmail);
+    email.addEventListener('click', event => {
+      if (!form.reportValidity() || !form.elements.feedbackMessage.value.trim()) {
+        event.preventDefault();
+        if (form.elements.feedbackType.value && !form.elements.feedbackMessage.value.trim()) {
+          form.elements.feedbackMessage.focus();
+          status.textContent = 'Write a message before opening your mail app.';
+        }
+        return;
+      }
+      prepareEmail();
+      status.textContent = 'Review and send the draft in your mail app. You can also copy the email address from About & privacy.';
+    });
+  }
   form.addEventListener('submit', event => {
     event.preventDefault();
     if (!form.reportValidity()) return;
@@ -1574,7 +1597,10 @@ function setupFeedback() {
         else if (result.reason === 'storage-full') status.textContent = 'This browser’s local storage is full. Export feedback and free local storage before trying again.';
         else status.textContent = 'This browser could not save feedback locally. You can continue using the site.';
       }
-      if (result.saved) form.elements.feedbackMessage.value = '';
+      if (result.saved) {
+        form.elements.feedbackMessage.value = '';
+        form.elements.feedbackMessage.dispatchEvent(new Event('input', { bubbles: true }));
+      }
     } catch {
       if (status) status.textContent = 'This browser could not save feedback locally.';
     }

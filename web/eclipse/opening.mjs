@@ -59,3 +59,27 @@ motion.addEventListener('change', () => {
 });
 pointer.addEventListener('change', resetArtwork);
 window.addEventListener('pagehide', resetArtwork);
+
+// Browsers without view timelines get one entrance per section. Observing
+// only three elements keeps this independent of catalog size and scroll rate.
+if (!CSS.supports('animation-timeline: view()') && 'IntersectionObserver' in window) {
+  const entries = new IntersectionObserver(records => {
+    for (const record of records) {
+      if (record.isIntersecting) {
+        record.target.classList.add('entered');
+        entries.unobserve(record.target);
+      }
+    }
+  });
+  const scenes = document.querySelectorAll('.catalog-section .section-intro, .field-grid, .feedback-section > div:first-child');
+  function observeScenes() {
+    entries.disconnect();
+    if (motion.matches) {
+      for (const scene of scenes) if (!scene.classList.contains('entered')) entries.observe(scene);
+    }
+  }
+  observeScenes();
+  motion.addEventListener('change', observeScenes);
+  window.addEventListener('pagehide', () => entries.disconnect());
+  window.addEventListener('pageshow', observeScenes);
+}

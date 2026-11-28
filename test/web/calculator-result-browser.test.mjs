@@ -162,6 +162,28 @@ test('browser calculator exposes actions only for the current valid inputs', { s
     await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape' });
     assert.equal(await evaluate("document.querySelector('#mobile-menu-button').getAttribute('aria-expanded')"), 'false');
     assert.equal(await evaluate("document.querySelector('.drawing-study') === null"), true);
+    const draft = await evaluate(`(() => {
+      const form = document.querySelector('#feedbackForm');
+      const email = form.querySelector('#emailFeedback');
+      const click = () => {
+        let blocked;
+        email.addEventListener('click', event => {
+          blocked = event.defaultPrevented;
+          event.preventDefault(); // Inspect the draft without launching a mail client.
+        }, { once: true });
+        email.click();
+        return blocked;
+      };
+      const emptyBlocked = click();
+      form.elements.feedbackType.value = 'usability';
+      form.elements.feedbackMessage.value = 'Units: m² & ft²?';
+      const validBlocked = click();
+      const address = new URL(email.href);
+      return { emptyBlocked, validBlocked, recipient: address.pathname,
+        subject: address.searchParams.get('subject'), body: address.searchParams.get('body') };
+    })()`);
+    assert.deepEqual(draft, { emptyBlocked: true, validBlocked: false, recipient: 'ammulukarthik9@gmail.com',
+      subject: 'AuraCalc feedback — Something was confusing', body: 'Units: m² & ft²?' });
     await send('Emulation.clearDeviceMetricsOverride');
 
     await visit('/calculators/percentage-change/');
