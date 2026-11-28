@@ -1240,7 +1240,7 @@ function initUnitConverter() {
     runConversion();
   }
 
-  function runConversion({ save = false } = {}) {
+  function runConversion({ save: shouldSave = false } = {}) {
     error.textContent = '';
     try {
       const inputValue = parseLocalizedNumber(valueInput.value, locale);
@@ -1250,7 +1250,8 @@ function initUnitConverter() {
       result.querySelector('strong').textContent = outputText;
       resultSummary.textContent = `${formatNumber(inputValue)} ${getUnit(fromSelect.value).symbol} is the same quantity as ${outputText}.`;
       copyResult.disabled = false;
-      if (save) {
+      save.disabled = exportButton.disabled = false;
+      if (shouldSave) {
         try {
           const record = {
             id: crypto.randomUUID(), kind: 'unit-conversion', calculatorId: 'unit-converter', calculatorTitle: 'Unit converter',
@@ -1269,6 +1270,7 @@ function initUnitConverter() {
       result.querySelector('strong').textContent = '—';
       resultSummary.textContent = 'Check the number and selected units.';
       copyResult.disabled = true;
+      save.disabled = exportButton.disabled = true;
       error.textContent = conversionError instanceof CalculationError ? conversionError.message : 'This conversion could not be completed.';
       return null;
     }
@@ -1297,7 +1299,7 @@ function initUnitConverter() {
       form.prepend(provenance);
     } else { runConversion(); showToast('The previous result uses a unit this converter cannot accept.'); }
   } else if (restoration?.kind === 'unit-conversion') {
-    valueInput.value = String(restoration.rawInputs.value);
+    valueInput.value = new Intl.NumberFormat(locale, { useGrouping:false, maximumSignificantDigits:17 }).format(restoration.rawInputs.value);
     const targetGroup = groupList.find(group => group.units.some(unit => unit.id === restoration.rawInputs.from));
     if (targetGroup) selectGroup(targetGroup.key, restoration.rawInputs.from, restoration.rawInputs.to);
     runConversion();

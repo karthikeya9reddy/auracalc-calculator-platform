@@ -309,6 +309,7 @@ function renderFields() {
   });
   const shown = activeQuery || showAllFields ? visibleFields : visibleFields.filter(name => fieldHighlights.includes(name));
   grid.replaceChildren();
+  const mostTools = Math.max(1, ...Array.from(fieldToolMap.values(), tools => tools.length));
   for (const [index, name] of FIELD_DIRECTORY.entries()) {
     if (!shown.includes(name)) continue;
     const linked = fieldToolMap.get(name) || [];
@@ -319,7 +320,10 @@ function renderFields() {
     const copy = node('span', 'field-copy');
     copy.append(node('strong', '', name));
     copy.append(node('small', '', linked.length ? `${linked.length} related general-purpose ${linked.length === 1 ? 'tool' : 'tools'}` : 'Research map · no live tool yet'));
-    card.append(copy);
+    const scale = node('span', 'field-scale');
+    scale.setAttribute('aria-hidden', 'true');
+    scale.style.setProperty('--coverage', String(linked.length / mostTools));
+    card.append(copy, scale);
     grid.append(card);
   }
   if (status) status.textContent = activeQuery
@@ -441,8 +445,9 @@ function setupNavigation() {
   const setExpanded = expanded => {
     button?.setAttribute('aria-expanded', String(expanded));
     button?.setAttribute('aria-label', expanded ? 'Close navigation menu' : 'Open navigation menu');
-    button?.replaceChildren(makeIcon(expanded ? 'close' : 'menu', 'ui-icon'));
     nav?.classList.toggle('open', expanded);
+    document.querySelector('main').inert = expanded;
+    if (expanded) nav?.querySelector('a')?.focus({ preventScroll: true });
   };
   button?.addEventListener('click', () => setExpanded(button.getAttribute('aria-expanded') !== 'true'));
   nav?.addEventListener('click', event => {

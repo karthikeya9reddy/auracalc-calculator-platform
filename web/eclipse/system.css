@@ -4,7 +4,8 @@
 @font-face{font-family:'DM Sans';src:url('./dmsans-regular.woff2') format('woff2');font-weight:400 700;font-display:swap}
 :root{
   color-scheme:light;
-  --ground:#edf1f7;--plate:#f9fafc;--raised:#dfe8f3;--rule:#acbacc;
+  --ground:#edf2f3;--plate:#fafbf7;--raised:#dcebee;--rule:#a6b9c2;
+  --tide:#195165;--seafoam:#deece7;--sand:#f5e3c3;--ochre:#e6b961;--clay:#a1482f;
   --pearl:#16243a;--fog:#41526a;--glacier:#294aa8;--copper:#944321;--deep:#fff9ea;
   --ink:var(--pearl);--muted:var(--fog);--line:var(--rule);--paper:var(--ground);--surface:var(--plate);
   --lime:var(--copper);--cyan:var(--glacier);--violet:#554b78;--orange:var(--copper);--pink:#833347;
@@ -250,8 +251,11 @@ input::placeholder,textarea::placeholder{color:#516970}
 .index-layout .topic-chip{border:0;border-inline-start:2px solid transparent;border-radius:0;background:transparent;color:var(--fog);text-align:left;min-height:36px}
 .index-layout .topic-chip.active{color:var(--copper);border-inline-start-color:var(--copper);background:var(--plate)}
 .index-layout .topic-summary,.index-layout .favorite-filter{border:1px solid var(--rule);border-radius:4px;color:var(--glacier);background:var(--plate);margin-top:8px}
-.index-layout .topic-panel{position:static;box-shadow:none;background:var(--plate);max-height:300px;overflow:auto}
-.index-layout .topic-list{display:flex;flex-direction:column}
+.index-layout .topic-panel{position:static;box-shadow:none;background:var(--plate);max-height:none;overflow:visible;border:1px solid var(--rule);color:var(--ink)}
+.index-layout .topic-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));align-content:start;gap:3px 8px;max-height:230px;overflow:auto;scrollbar-color:#648192 #e2edf0}
+.index-layout .topic-panel .topic-chip{white-space:normal;overflow-wrap:anywhere;width:100%;text-align:start}
+.index-layout .topic-search{background:#edf4f4;color:var(--ink);border-color:#849da8}
+.index-layout .topic-result,.index-layout .topic-search-label{color:var(--fog)}
 .search-result-group{border:1px solid var(--rule);background:var(--plate);color:var(--ink);border-radius:5px;padding:16px}
 .search-result-links a{border:1px solid var(--rule);background:var(--ground);color:var(--glacier);border-radius:4px}
 .workflow-board{padding:clamp(22px,4vw,52px);display:grid;align-content:center}
@@ -423,3 +427,58 @@ button, .calc-card, .field-card, .workspace-sections a { touch-action:manipulati
   }
 }
 .case-selected{background:var(--raised);box-shadow:inset 2px 0 var(--glacier)}
+
+.tool-page-heading,.studio-hero,.field-directory-hero,.measure-intro{position:relative;border-top-color:var(--tide)}
+.tool-page-heading::before,.studio-hero::before,.field-directory-hero::before,.measure-intro::before{
+  content:"";position:absolute;inset:-2px auto auto 0;height:5px;width:clamp(80px,13vw,230px);
+  background:linear-gradient(90deg,var(--tide) 0 48%,var(--ochre) 48% 81%,var(--clay) 81%);
+  transform-origin:left;pointer-events:none
+}
+.calculator-form-card,.unit-converter-card,.studio-editor,.measure-panel{border-top:3px solid var(--tide)}
+.unit-converter-form .unit-row,.tool-page .quantity-control:focus-within,.studio-editor:focus-within{background-color:var(--seafoam)}
+.unit-converter-form .unit-result,.result-card .result-main,.studio-result,.currency-result{background:var(--sand);border-color:#c5a779}
+.unit-converter-form .unit-result strong,.result-card .result-main strong,.currency-result strong{color:#76391f}
+.unit-converter-form .swap-units{background:var(--tide);color:#fff4d8;border-color:var(--tide)}
+.unit-converter-form .swap-units:hover{box-shadow:none}
+.workspace-sections a{position:relative}
+.workspace-sections a::after{content:"";position:absolute;inset:auto 0 0;height:2px;background:var(--clay);transform:scaleX(0);transform-origin:left}
+.workspace-sections a:is(:hover,:focus-visible)::after{transform:scaleX(1)}
+@media(prefers-reduced-motion:no-preference){
+  .workspace-sections a::after{transition:transform .28s var(--ease)}
+  .tool-page-heading::before,.studio-hero::before,.measure-intro::before,.field-directory-hero::before{animation:ink-register .6s var(--ease)}
+  @keyframes ink-register{from{transform:scaleX(.08)}}
+  @supports(animation-timeline:view()){
+    .tool-method-info,.converter-directory,.studio-compare,.measure-how{view-timeline-name:--section-enter}
+    .tool-method-info h2,.converter-directory-heading h2,.studio-compare h2,.measure-how h2{
+      animation:section-typeset linear both;animation-timeline:--section-enter;animation-range:entry 0% entry 70%
+    }
+    @keyframes section-typeset{from{translate:-.4em 9px}to{translate:0 0}}
+  }
+}
+
+/* Give the whole reading surface a changing horizon. The fixed ink layer is
+   behind main content, so forms and links keep their native scrolling. */
+@media screen {
+  body:has(main){background:linear-gradient(164deg,#e8f0f2 0%,#dcebe9 28%,#e9e5d9 65%,#f4e4cb 100%)}
+  body:has(main) .site-shell{background:transparent}
+  body:has(main) main{isolation:isolate}
+  body:has(main) main::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+    background:linear-gradient(153deg,transparent 0 32%,#91bdc044 32% 44%,#b5d6cd40 44% 51%,transparent 51% 72%,#eab98145 72% 80%,transparent 80%)}
+  .workspace-sections a[aria-current=location]{color:var(--copper)}
+  .workspace-sections a[aria-current=location]::after{transform:scaleX(1)}
+}
+@media screen and (prefers-reduced-motion:no-preference){
+  @supports(animation-timeline:scroll()){
+    body:has(main) main::before{inset:-28% 0;animation:reading-horizon linear both;animation-timeline:scroll(root)}
+    @keyframes reading-horizon{0%{transform:translateY(14%)}55%{transform:translateY(-4%)}100%{transform:translateY(-16%)}}
+    body:has(main) :is(.site-header,.measure-header)::after{content:"";position:absolute;inset:auto 0 0;height:2px;
+      background:linear-gradient(90deg,#1a566e,#a7744e);pointer-events:none;transform-origin:left;
+      animation:reading-distance linear both;animation-timeline:scroll(root)}
+    @keyframes reading-distance{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+    :is(.studio-library,.studio-compare,.studio-sweep,.measure-how,.field-tool-card,.tool-field-links,.converter-directory-heading){
+      view-timeline-name:--reading-section}
+    :is(.studio-library,.studio-compare,.studio-sweep,.measure-how,.field-tool-card,.tool-field-links,.converter-directory-heading) :is(h2,h3){
+      animation:reading-type linear both;animation-timeline:--reading-section;animation-range:entry 0% entry 85%}
+    @keyframes reading-type{from{translate:0 .32em}to{translate:0 0}}
+  }
+}

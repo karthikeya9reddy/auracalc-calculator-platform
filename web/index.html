@@ -31,6 +31,7 @@
         <span>AuraCalc</span>
       </a>
       <nav class="nav-links" id="main-navigation" aria-label="Main navigation">
+
         <a href="#explore">Tools</a>
         <a href="#fields">Fields</a>
         <a href="/converters/">Converters</a>
@@ -47,22 +48,40 @@
         </select>
         </div>
       </nav>
+      <div class="menu-planes" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
       <div class="header-actions">
         <button class="search-mini" id="focus-search" type="button" aria-label="Focus calculator search"><svg class="ui-icon" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="21" cy="21" r="12"/><path d="m30 30 10 10"/></svg><span>Search</span><kbd>/</kbd></button>
         <button class="icon-action history-action" id="historyButton" type="button" aria-label="Open calculation history" title="History"><svg class="ui-icon" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 15a17 17 0 1 1-2 13M8 7v9h9M24 14v11l8 5"/></svg></button>
-        <button class="mobile-menu" id="mobile-menu-button" type="button" aria-expanded="false" aria-controls="main-navigation" aria-label="Open navigation menu"><svg class="ui-icon" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 12h34M7 24h34M7 36h34"/></svg></button>
+        <button class="mobile-menu" id="mobile-menu-button" type="button" aria-expanded="false" aria-controls="main-navigation" aria-label="Open navigation menu"><span class="menu-glyph" aria-hidden="true"><i></i><i></i><i></i></span></button>
       </div>
     </header>
 
     <main id="main" tabindex="-1">
       <section class="opening" id="top" aria-labelledby="hero-title">
         <h1 id="hero-title">Calculators for <span class="opening-phrase">everyday questions</span> and <span class="opening-phrase">technical work</span><span>.</span></h1>
-        <div class="opening-frame" aria-hidden="true">
+        <div class="opening-frame" id="opening-art">
+          <div class="art-cover art-operators" aria-label="Interactive prism artwork">
+          <canvas class="prism-surface" aria-hidden="true"></canvas>
+          <button type="button" class="turn-prism">Turn the prism <span aria-hidden="true">↻</span></button>
           <picture><source media="(max-width: 650px)" srcset="/eclipse/operators-mobile.webp">
           <img src="/eclipse/operators-wide.webp" alt="" width="1536" height="740" fetchpriority="high"></picture>
+          </div>
+          <div class="art-cover art-convert" hidden>
+            <div class="unit-bands" aria-hidden="true"><i>mm</i><i>cm</i><i>m</i></div>
+            <a href="/converters/">Unit converters <span aria-hidden="true">↗</span></a>
+          </div>
+          <div class="art-cover art-studio" hidden>
+            <div class="type-imprint" aria-hidden="true"><i>ƒ</i><i>ƒ</i><i>ƒ</i></div>
+            <a href="/builder/">Formula Studio <span aria-hidden="true">↗</span></a>
+          </div>
         </div>
         <div class="opening-foot">
           <span><strong id="hero-tool-count">Formula</strong> calculators</span>
+          <div class="cover-switch" role="group" aria-label="Explore homepage artwork" hidden>
+            <button type="button" aria-pressed="true" aria-controls="opening-art">Prism</button>
+            <button type="button" aria-pressed="false" aria-controls="opening-art">Units</button>
+            <button type="button" aria-pressed="false" aria-controls="opening-art">Studio</button>
+          </div>
           <a class="browse-instruments" href="#explore">Explore tools <span aria-hidden="true">↓</span></a>
           <a href="/converters/">Unit converters <span aria-hidden="true">↗</span></a>
         </div>

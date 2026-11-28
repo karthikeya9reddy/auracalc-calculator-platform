@@ -20,5 +20,21 @@ export function installWorkspaceNavigation() {
     nav.append(link);
   }
   heading.after(nav);
+  if (!('IntersectionObserver' in window)) return;
+  const links = [...nav.children];
+  const refresh = () => {
+    const readingLine = innerHeight * .38;
+    let current = 0;
+    for (let i = 1; i < sections.length; i++) {
+      if (sections[i][0].getBoundingClientRect().top <= readingLine) current = i;
+    }
+    links.forEach((link, i) => {
+      if (i === current) link.setAttribute('aria-current', 'location');
+      else link.removeAttribute('aria-current');
+    });
+  };
+  const observer = new IntersectionObserver(refresh, { rootMargin:'-37% 0px -62% 0px' });
+  for (const [section] of sections) observer.observe(section);
+  refresh();
 }
 

@@ -1,14 +1,46 @@
 const menu = document.querySelector('#main-navigation');
 const stage = document.querySelector('.opening-frame');
-const picture = stage.querySelector('picture');
 const motion = matchMedia('(prefers-reduced-motion: no-preference)');
-const pointer = matchMedia('(hover: hover) and (pointer: fine)');
+const switches = document.querySelector('.cover-switch');
+const covers = [...stage.querySelectorAll('.art-cover')];
+let activeCover = 0;
+let turn;
+function selectCover(index) {
+  if (index === activeCover) return;
+  turn?.cancel();
+  const previous = activeCover;
+  activeCover = index;
+  updatePrism();
+  const incoming = covers[index];
+  covers.forEach((cover, i) => {
+    cover.hidden = i !== index && i !== previous;
+    cover.inert = i !== index;
+    cover.classList.toggle('front-cover', i === index);
+    switches.children[i].setAttribute('aria-pressed', String(i === index));
+  });
+  if (!motion.matches || !incoming.animate) { covers[previous].hidden = true; return; }
+  const direction = index > previous ? 1 : -1;
+  turn = incoming.animate([
+    {clipPath:direction > 0 ? 'polygon(100% 0,100% 0,100% 100%,100% 100%)' : 'polygon(0 0,0 0,0 100%,0 100%)',transform:'scale(1.06)'},
+    {clipPath:'polygon(0 0,100% 0,100% 100%,0 100%)',transform:'scale(1)'}
+  ], {duration:540,easing:'cubic-bezier(.22,.78,.18,1)'});
+  turn.onfinish = () => { covers.forEach((cover,i) => { cover.hidden = i !== activeCover; }); };
+}
+switches.hidden = false;
+[...switches.children].forEach((button,i) => button.addEventListener('click', () => selectCover(i)));
+let touchStart;
+stage.addEventListener('touchstart', e => {
+  touchStart = e.touches.length === 1 ? [e.touches[0].clientX,e.touches[0].clientY] : null;
+}, {passive:true});
+stage.addEventListener('touchend', e => {
+  if (!touchStart) return;
+  const dx=e.changedTouches[0].clientX-touchStart[0],dy=e.changedTouches[0].clientY-touchStart[1];
+  if (Math.abs(dx)>60 && Math.abs(dx)>2*Math.abs(dy)) selectCover(Math.max(0,Math.min(covers.length-1,activeCover-Math.sign(dx))));
+  touchStart=null;
+}, {passive:true});
+stage.addEventListener('touchcancel', () => {touchStart=null;});
 let library;
 let menuAnimation;
-let horizontal;
-let vertical;
-let bounds;
-
 function loadMotion() {
   if (!library) library = new Promise(resolve => {
     const script = document.createElement('script');
@@ -20,46 +52,21 @@ function loadMotion() {
   return library;
 }
 
-function resetArtwork() {
-  horizontal?.tween.kill();
-  vertical?.tween.kill();
-  horizontal = vertical = null;
-  bounds = null;
-  if (window.gsap) window.gsap.set(picture, { clearProps: 'transform' });
-}
-
-stage.addEventListener('pointerenter', async () => {
-  if (!motion.matches || !pointer.matches) return;
-  const gsap = await loadMotion();
-  if (!gsap || !motion.matches || !pointer.matches || !stage.matches(':hover')) return;
-  bounds = stage.getBoundingClientRect();
-  gsap.set(picture, { scale: 1.025 });
-  horizontal = gsap.quickTo(picture, 'x', { duration: .42, ease: 'power2.out' });
-  vertical = gsap.quickTo(picture, 'y', { duration: .42, ease: 'power2.out' });
-});
-stage.addEventListener('pointermove', event => {
-  if (!bounds) return;
-  horizontal(6 * (2 * event.offsetX / bounds.width - 1));
-  vertical(3 * (2 * event.offsetY / bounds.height - 1));
-});
-stage.addEventListener('pointerleave', resetArtwork);
-
 const observer = new MutationObserver(async () => {
   menuAnimation?.kill();
   if (!menu.classList.contains('open') || !motion.matches) return;
   const gsap = await loadMotion();
   if (!gsap || !menu.classList.contains('open') || !motion.matches) return;
-  menuAnimation = gsap.fromTo(menu.children, { x: -5, opacity: .72 },
-    { x: 0, opacity: 1, duration: .2, stagger: .025, clearProps: 'transform,opacity' });
+  menuAnimation = gsap.fromTo(menu.querySelectorAll('a'), { rotation: -9, y: 21, transformOrigin:'0% 100%' },
+    { rotation:0, y:0, duration:.42, stagger:.045, ease:'power3.out', clearProps:'transform,transformOrigin' });
 });
 observer.observe(menu, { attributes: true, attributeFilter: ['class'] });
 motion.addEventListener('change', () => {
-  resetArtwork();
+  updatePrism();
+  turn?.cancel();
+  covers.forEach((cover,i) => { cover.hidden = i !== activeCover; });
   menuAnimation?.progress(1).kill();
 });
-pointer.addEventListener('change', resetArtwork);
-window.addEventListener('pagehide', resetArtwork);
-
 // Let the heading lead and the explanation follow as each chapter arrives.
 // Observe stable sections only; search results can rerender independently.
 if ('IntersectionObserver' in window && typeof Element.prototype.animate === 'function') {
@@ -128,4 +135,122 @@ if (!CSS.supports('animation-timeline: view()') && 'IntersectionObserver' in win
   motion.addEventListener('change', observeScenes);
   window.addEventListener('pagehide', () => entries.disconnect());
   window.addEventListener('pageshow', observeScenes);
+}
+
+// Each strip joins two cross-sections of the same twisted ribbon. Draw the
+// back facets first so the edges occlude one another as the visitor turns it.
+const surface = stage.querySelector('.prism-surface');
+const pen = surface.getContext('2d', {alpha:false});
+const prismButton = stage.querySelector('.turn-prism');
+let angle = -.8;
+let targetAngle = .95;
+let elevation = 0;
+let targetElevation = 0;
+let visible = true;
+let prismFrame = 0;
+let previousTime = 0;
+let width = 0;
+let height = 0;
+// A sampled reflection strip gives all facets the same enamel, copper and ice highlights.
+const reflectionStops = [[14,29,49],[33,63,100],[52,123,152],[154,213,207],
+  [245,235,198],[191,111,71],[95,61,82],[33,47,76],[14,29,49]];
+const reflection = Array.from({length:256}, (_,i) => {
+  const x = i/255*(reflectionStops.length-1);
+  const low = reflectionStops[Math.floor(x)], high = reflectionStops[Math.ceil(x)];
+  const rgb = low.map((c,j) => Math.round(c+(high[j]-c)*(x%1)));
+  return 'rgb('+rgb.join(',')+')';
+});
+function paintPrism() {
+  const backdrop = pen.createLinearGradient(0,0,width,height);
+  backdrop.addColorStop(0,'#162f48');
+  backdrop.addColorStop(.52,'#102333');
+  backdrop.addColorStop(1,'#291e37');
+  pen.fillStyle = backdrop;
+  pen.fillRect(0,0,width,height);
+  const bands = 12;
+  const steps = 72;
+  const facets = [];
+  function section(t) {
+    const phase = t*7.6 + angle;
+    const axisY = height*(.54 + .20*Math.sin(t*6.1 + elevation*.65));
+    const radius = height*(.16 + .30*Math.pow(Math.sin(Math.PI*t),2));
+    return Array.from({length:bands+1}, (_,j) => {
+      const latitude = (j/bands-.5)*2;
+      const turn = phase + latitude*.8;
+      return [width*(t*1.26-.13) + radius*latitude*.36*Math.sin(turn),
+        axisY + radius*latitude*Math.cos(turn), latitude*Math.sin(turn)];
+    });
+  }
+  let left = section(0);
+  for(let i=1;i<=steps;i++){
+    const t=i/steps;
+    const right=section(t);
+    for(let j=0;j<bands;j++){
+      const points=[left[j],right[j],right[j+1],left[j+1]];
+      const phase=t*7.6+angle+(j/bands-.5)*1.6;
+      const reflectionAngle = phase + .36*Math.sin(phase*2.2+j*.11);
+      const sample = Math.round(127.5*(1+Math.sin(reflectionAngle)));
+      facets.push({points,depth:(left[j][2]+right[j+1][2])/2,color:reflection[sample]});
+    }
+    left=right;
+  }
+  facets.sort((a,b)=>a.depth-b.depth);
+  pen.lineWidth=.65;
+  for(const facet of facets){
+    pen.beginPath();
+    facet.points.forEach(([x,y],index)=>index ? pen.lineTo(x,y) : pen.moveTo(x,y));
+    pen.closePath();
+    pen.strokeStyle=pen.fillStyle=facet.color;
+    pen.fill();pen.stroke();
+  }
+}
+function updatePrism(){
+  if(!pen || !width || !visible || activeCover || document.hidden){
+    cancelAnimationFrame(prismFrame);prismFrame=previousTime=0;return;
+  }
+  if(!motion.matches){
+    cancelAnimationFrame(prismFrame);prismFrame=previousTime=0;
+    angle=targetAngle;elevation=targetElevation;paintPrism();return;
+  }
+  if(!prismFrame)prismFrame=requestAnimationFrame(tickPrism);
+}
+function tickPrism(time){
+  const elapsed=previousTime?Math.min(time-previousTime,64):16;
+  previousTime=time;
+  const fraction=1-Math.exp(-elapsed/230);
+  angle+=(targetAngle-angle)*fraction;
+  elevation+=(targetElevation-elevation)*fraction;
+  paintPrism();
+  prismFrame=(Math.abs(targetAngle-angle)+Math.abs(targetElevation-elevation)>.003)
+    ? requestAnimationFrame(tickPrism) : 0;
+  if(!prismFrame)previousTime=0;
+}
+if(pen){
+  const cover=surface.closest('.art-cover');
+  cover.classList.add('has-prism');
+  new ResizeObserver(([entry])=>{
+    width=entry.contentRect.width;height=entry.contentRect.height;
+    if(!width||!height)return;
+    const density=Math.min(devicePixelRatio,1.5);
+    surface.width=Math.round(width*density);surface.height=Math.round(height*density);
+    pen.setTransform(density,0,0,density,0,0);updatePrism();
+  }).observe(stage);
+  new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;updatePrism()}).observe(stage);
+  function steer(event){
+    if(!motion.matches || event.target.closest('button'))return;
+    const rect=stage.getBoundingClientRect();
+    targetAngle=(event.clientX-rect.left)/rect.width*5-1.7;
+    targetElevation=(event.clientY-rect.top)/rect.height*3-1.5;
+    updatePrism();
+  }
+  cover.addEventListener('pointermove',steer,{passive:true});
+  cover.addEventListener('pointerdown',steer,{passive:true});
+  prismButton.addEventListener('click',()=>{targetAngle+=Math.PI*.7;updatePrism()});
+  document.addEventListener('visibilitychange',updatePrism);
+}
+
+if (!CSS.supports('animation-timeline:view()') && 'IntersectionObserver' in window) {
+  const fields = document.querySelector('#fields');
+  new IntersectionObserver(([entry]) => fields.classList.toggle('atlas-visible',entry.isIntersecting),
+    {rootMargin:'0px 0px -15% 0px'}).observe(fields);
 }

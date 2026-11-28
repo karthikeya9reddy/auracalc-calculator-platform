@@ -140,7 +140,7 @@ test('browser calculator exposes actions only for the current valid inputs', { s
         searchOutline: getComputedStyle(document.activeElement).outlineStyle,
         overflow: document.documentElement.scrollWidth - innerWidth,
         hasPlaceholder: selector.validity.valueMissing,
-        openingControls: document.querySelectorAll(".opening button, .opening input").length,
+        openingControls: document.querySelectorAll(".opening form, .opening input").length,
         flowGroup: !!document.querySelector('#workflow [role=group][aria-label]'),
       };
     })()`);
@@ -151,6 +151,16 @@ test('browser calculator exposes actions only for the current valid inputs', { s
     assert.ok(accessibility.overflow <= 0, JSON.stringify(accessibility));
     assert.equal(accessibility.hasPlaceholder, true);
     assert.equal(accessibility.openingControls, 0);
+    assert.equal(await evaluate("document.querySelectorAll('#field-grid .field-scale').length"), 6);
+    await evaluate("document.querySelector('#toggle-fields').click()");
+    assert.equal(await evaluate("document.querySelectorAll('#field-grid .field-card').length"), 48);
+    await evaluate("document.querySelector('#toggle-fields').click()");
+    await evaluate("document.querySelectorAll('.cover-switch button')[1].click()");
+    assert.equal(await evaluate("document.querySelector('.art-convert').hidden"), false);
+    assert.equal(await evaluate("document.querySelector('.art-operators').hidden"), true);
+    await evaluate("document.querySelector('.topic-summary').click()");
+    assert.equal(await evaluate("document.querySelector('.topic-list').scrollWidth <= document.querySelector('.topic-list').clientWidth + 1"), true);
+    await evaluate("document.querySelector('.topic-summary').click()");
     assert.equal(accessibility.flowGroup, true);
     assert.equal(await evaluate("document.querySelector('.opening-foot .browse-instruments').getAttribute('href')"), '#explore');
     assert.equal(await evaluate('Boolean(window.gsap)'), false);
@@ -327,6 +337,15 @@ test('browser calculator exposes actions only for the current valid inputs', { s
     })()`);
     assert.ok(outputs.every(output => output && output !== '—'));
     assert.equal(new Set(outputs).size, 3);
+    const invalidActions = await evaluate(`(() => {
+      const value = document.querySelector('#unitValue');
+      value.value = 'bad'; value.dispatchEvent(new Event('input'));
+      const actions = [...document.querySelectorAll('.unit-converter-form .form-actions button')].slice(1);
+      const invalid = actions.map(button => button.disabled);
+      value.value = '2'; value.dispatchEvent(new Event('input'));
+      return [invalid, actions.map(button => button.disabled)];
+    })()`);
+    assert.deepEqual(invalidActions, [[true,true],[false,false]]);
 
     await visit('/converters/convert-kilometers-to-miles/');
     await evaluate(`(() => {

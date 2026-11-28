@@ -2,11 +2,13 @@
 
 The [interaction review](interaction-review.md) documents search previews, saved comparisons and engineering views added after this opening was approved for further development.
 
-[Local homepage](http://127.0.0.1:4288/) · [Desktop](views/revised-home-1440.jpg) · [Phone](views/revised-home-390.jpg)
+[Local homepage](http://127.0.0.1:4173/) · [Interaction recording](views/folio-motion.webm) · [Research fields](views/research-atlas.png)
 
-The opening follows the composition at 0:01–0:05 in the owner's Lusion recording, `Screen Recording 2026-11-23 204616.mp4`. The wordmark sits at the left, a short statement sits off centre, compact navigation sits at the right and one broad image fills the next row. The still is original artwork made for AuraCalc. It depicts arithmetic operators in enamel and black chrome. The pale blue page, ultramarine, ivory highlights and dark ink carry into the tool directory. The full [18-recording study](recording-study.html) remains available.
+CRZ Studio's prismatic light at 0:04 informed a ribbon drawn from a moving grid of facets. Moving a pointer or dragging across the artwork turns it. The Turn the prism button gives keyboard users the same control. The ribbon settles after each turn, suspends drawing offscreen and responds immediately when reduced motion is enabled. Units and Studio use separate typographic covers linking directly to the tools.
 
-Search and Explore tools lead to the existing directory. The released formula count comes from the catalog. Number format lives in the menu. Its preference, saved history and calculator inputs use the existing application state. Desktop pointer motion uses a locally hosted copy of GSAP on demand. The scroll treatment uses the browser's native scroll timeline where available. Touch and reduced-motion visitors get the same artwork and direct access to the tools.
+The Table Tales recording at 0:08–0:14 shows sheets rotating about their shared upper corner. Four viewport-sized sheets unfold from the hamburger and reverse when it closes. Escape restores focus to the menu button. [Menu in motion](views/menu-in-motion.png)
+
+The transition from dark stage to pale index at 0:05 in Lusion informed the changing grounds. Research Fields moves from pale water into layered blue and back into the workflow section. Each discipline's scale represents its released tool count relative to the largest field. On interior pages a diagonal band and reading-progress line follow native scrolling in browsers supporting scroll timelines. All text, controls and links remain usable with reduced motion. Earlier tests below document the prior opening. [Full recording study](recording-study.html)
 
 ## Shared workspaces
 
