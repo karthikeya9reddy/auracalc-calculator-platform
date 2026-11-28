@@ -1,7 +1,3 @@
-const drawing = document.querySelector('.drawing-study');
-drawing.addEventListener('toggle', () => {
-  if (drawing.open) import('./rectangle-desk.mjs');
-});
 const menu = document.querySelector('#main-navigation');
 const stage = document.querySelector('.opening-frame');
 const picture = stage.querySelector('picture');

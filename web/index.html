@@ -80,26 +80,6 @@
           <button type="button" class="clear-search" id="clear-search" aria-label="Clear search" hidden><svg class="ui-icon" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m12 12 24 24M36 12 12 36"/></svg></button>
         </form>
         <p class="search-description" id="search-description">Search by task, subject, formula, or everyday wording. Press / to jump to search.</p>
-        <details class="drawing-study">
-          <summary>Draw a rectangle <span>Length × width</span></summary>
-          <div class="drawing-desk">
-            <svg id="draft-view" viewBox="0 0 360 220" role="img" aria-label="Rectangle with an adjustable right edge">
-              <pattern id="draft-grid" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#96acc3"/></pattern>
-              <rect width="360" height="220" fill="url(#draft-grid)"/>
-              <g id="draft-geometry"><rect id="draft-shape" x="24" y="24"/>
-              <line id="draft-edge" y1="24" stroke="#a94721" stroke-width="3" stroke-dasharray="5 3"/>
-              <circle id="draft-grip" r="10"/><text id="draft-width-label" class="draft-annotation"></text><text id="draft-label" x="24" y="205"></text></g>
-            </svg>
-            <div class="drawing-controls">
-              <label>Length <input id="draft-length" type="number" required min="0" step="any" value="3"></label>
-              <label>Width <input id="draft-width" type="number" required min="0" step="any" value="4"></label>
-              <label>Display unit <select id="draft-unit"><option value="m">Metres</option><option value="cm">Centimetres</option></select></label>
-              <label>Construction <select id="draft-step"><option value="area">Filled area</option><option value="length">Length edge</option><option value="width">Width edge</option></select></label>
-              <div>Area <output id="draft-area" for="draft-length draft-width draft-unit"></output></div>
-              <a id="draft-open" href="/calculators/rectangle-area/">Use these dimensions in the calculator ↗</a>
-            </div>
-          </div>
-        </details>
         <div class="index-layout">
         <div class="catalog-controls">
           <div class="category-row" id="categoryFilters"></div>

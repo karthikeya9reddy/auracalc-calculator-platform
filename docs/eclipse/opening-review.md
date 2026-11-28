@@ -1,6 +1,6 @@
 # Revised Eclipse homepage
 
-The [interaction review](interaction-review.md) documents the drawing desk, search previews, saved comparisons and engineering views added after this opening was approved for further development.
+The [interaction review](interaction-review.md) documents search previews, saved comparisons and engineering views added after this opening was approved for further development.
 
 [Local homepage](http://127.0.0.1:4288/) · [Desktop](views/revised-home-1440.jpg) · [Phone](views/revised-home-390.jpg)
 

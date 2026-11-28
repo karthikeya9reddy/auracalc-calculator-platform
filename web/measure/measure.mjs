@@ -291,9 +291,9 @@ $('#camera-start').addEventListener('click', async () => {
     setStatus('Camera access is unavailable here. Open the site on HTTPS or localhost, or choose a photo instead.', 'error');
     return;
   }
+  stopCamera();
+  const generation = cameraGeneration;
   try {
-    stopCamera();
-    const generation = cameraGeneration;
     const acquired = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
     if (generation !== cameraGeneration) { acquired.getTracks().forEach(track => track.stop()); return; }
     stream = acquired;
@@ -310,6 +310,7 @@ $('#camera-start').addEventListener('click', async () => {
     if (video.videoWidth && video.videoHeight) layer.style.aspectRatio = `${video.videoWidth} / ${video.videoHeight}`;
     setStatus('Camera ready. Capture one clear frame, then mark a known length and your measurement points.');
   } catch (error) {
+    if (generation !== cameraGeneration) return;
     stopCamera();
     setStatus(error.name === 'NotAllowedError' ? 'Camera permission was denied. Choose a photo instead or allow camera access in your browser.' : 'The camera could not start on this device. Choose a photo instead.', 'error');
   }
@@ -530,7 +531,7 @@ $('#speed-start').addEventListener('click', () => {
       speedStatus.textContent = 'Your device has not supplied a speed reading. Try outdoors with location enabled.';
       return;
     }
-    lastSpeedAt=Date.now();latestSpeed = speed; showSpeed();
+    lastSpeedAt=Math.min(position.timestamp, Date.now());latestSpeed = speed; showSpeed();
     const accuracy = position.coords.accuracy;
     speedStatus.textContent = `Updated ${new Date(position.timestamp).toLocaleTimeString(locale)} · location accuracy approximately ${format(accuracy, 0)} m. Speed accuracy is not provided.`;
     if (!speedItem) { speedItem = { kind: 'speed', canonicalValue: speed, canonicalUnit: 'm/s' }; renderHandoffs(speedItem, speedHandoffs); }
