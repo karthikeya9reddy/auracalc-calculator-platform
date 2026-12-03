@@ -575,6 +575,17 @@ browserCheck('scientific transfers and mobile homepage examples', async ({send,e
       return [answer,document.querySelector('#answer').textContent,document.querySelector('#copy').disabled];
     })()`);
     assert.deepEqual(scientific,['10.5','—',true]);
+    const recalled = await evaluate(`(() => {
+      document.querySelector('#angle').value='rad';
+      const history=document.querySelector('#history');
+      history.closest('details').open=true;
+      history.querySelector('button').click();
+      const answerBefore=document.querySelector('#answer').textContent;
+      document.querySelector('#pad').requestSubmit();
+      return [document.querySelector('#expression').value,document.querySelector('#angle').value,
+        answerBefore,document.querySelector('#answer').textContent];
+    })()`);
+    assert.deepEqual(recalled,['sin(30)+comb(5,2)','deg','—','10.5']);
     await send('Emulation.setDeviceMetricsOverride',{width:320,height:700,deviceScaleFactor:1,mobile:true});
     await visit('/scientific/','#keys button');
     const keypad=await evaluate(`(() => {

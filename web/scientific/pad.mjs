@@ -33,9 +33,22 @@ function calculate(event) {
     $('answer').textContent = Number(result.toPrecision(15)).toString();
     $('copy').disabled = false;
     $('continue').hidden = false;
-    history.unshift(field.value + ' = ' + result + ' (' + $('angle').value + ')');
+    history.unshift({expression:field.value, angle:$('angle').value, answer:$('answer').textContent});
     history.splice(20);
-    $('history').replaceChildren(...history.map(line => Object.assign(document.createElement('li'), {textContent:line})));
+    $('history').replaceChildren(...history.map(entry => {
+      const item = document.createElement('li');
+      const recall = document.createElement('button');
+      recall.type = 'button';
+      recall.textContent = entry.expression + ' = ' + entry.answer + ' (' + entry.angle + ')';
+      recall.addEventListener('click', () => {
+        field.value = entry.expression;
+        $('angle').value = entry.angle;
+        invalidate();
+        field.focus();
+      });
+      item.append(recall);
+      return item;
+    }));
   } catch (error) { $('notice').textContent = error.message; }
 }
 $('pad').addEventListener('submit', calculate);

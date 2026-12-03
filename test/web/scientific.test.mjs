@@ -8,6 +8,10 @@ test('scientific pad preserves precedence and selects angle units per evaluation
   assert.ok(Math.abs(run('sin(30)','deg')-.5)<1e-14);
   assert.ok(Math.abs(run('sin(pi()/2)')-1)<1e-14);
   assert.throws(()=>run('tan(90)','deg'));
+  assert.throws(()=>run('tan(360000000000090)','deg'));
+  assert.ok(Math.abs(run('sin(360000000000030)','deg')-.5)<1e-14);
+  const trace=evaluateFormulaDetailed(parseFormula('sin(30)').tree,{},'deg');
+  assert.equal(trace.steps[0].expression,'sin(30°)');
   assert.equal(run('percent(35)*80'),28);
 });
 test('counts stay exact and unsupported inputs fail clearly',()=>{

@@ -97,11 +97,18 @@ export function evaluateFormulaDetailed(tree, values, angleUnit = 'rad') {
     if (node.type === 'call') {
       if (!Object.hasOwn(FUNCTIONS, node.name) || !Array.isArray(node.args) || node.args.length !== FUNCTIONS[node.name][0]) throw new Error('Unsupported function.');
       const args = node.args.map(run);
-      if (angleUnit === 'deg' && ['sin','cos','tan'].includes(node.name)) args[0] = args[0] * (Math.PI / 180);
-      if (node.name === 'tan' && Math.abs(Math.cos(args[0])) < 1e-14) throw new Error('Tangent is undefined at this angle.');
+      const inDegrees = angleUnit === 'deg' && ['sin','cos','tan'].includes(node.name);
+      const expression = `${node.name}(${args.join(', ')}${inDegrees ? '°' : ''})`;
+      if (inDegrees) {
+        const angle = args[0] % 360;
+        if (node.name === 'tan' && Math.abs(angle % 180) === 90) throw new Error('Tangent is undefined at this angle.');
+        args[0] = angle * (Math.PI / 180);
+      } else if (node.name === 'tan' && Math.abs(Math.cos(args[0])) < 1e-14) {
+        throw new Error('Tangent is undefined at this angle.');
+      }
       const computed = FUNCTIONS[node.name][1](...args);
       const value = angleUnit === 'deg' && ['asin','acos','atan'].includes(node.name) ? computed * (180 / Math.PI) : computed;
-      return checked(value, `${node.name}(${args.join(', ')})`);
+      return checked(value, expression);
     }
     const left = run(node.left), right = run(node.right);
     let value;
