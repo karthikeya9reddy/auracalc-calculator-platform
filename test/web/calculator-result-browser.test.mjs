@@ -386,6 +386,9 @@ test('browser calculator exposes actions only for the current valid inputs', { s
       assert.equal(actual,expected,slug);
     }
     for (const [slug, values, expected] of [
+      ['pivoted-two-equation-system',{a:0,b:2,c:3,d:-1,u:8,v:2},2],
+      ['matrix-infinity-condition',{a:4,b:1,c:2,d:1},15],
+      ['symmetric-cholesky-factor',{a:4,b:2,d:10},2],
       ['hypergeometric-exact-count',{population:5,marked:3,draws:2,hits:1},.6],
       ['poisson-arrival-range',{mean:1,low:0,high:0},1/Math.E],
       ['first-success-by-trial',{p:.5,n:3},.875],

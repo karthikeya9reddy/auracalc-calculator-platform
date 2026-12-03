@@ -1,3 +1,4 @@
+import { reforgeLinear } from './reforge-linear.mjs';
 import { CalculatorRegistry } from '../../src/calculation-core/index.mjs';
 import { percentageChange } from './percentage-change.mjs';
 import { rectangleArea } from './rectangle-area.mjs';
@@ -99,6 +100,7 @@ const formulaDefinitions = [
   ...reforgeGeometry,
   ...reforgePlanning,
   ...reforgeProbability,
+  ...reforgeLinear,
 ];
 
 export const publicDefinitions = Object.freeze(formulaDefinitions.map(definition => Object.freeze({
