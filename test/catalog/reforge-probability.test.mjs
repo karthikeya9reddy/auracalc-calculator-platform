@@ -81,3 +81,27 @@ test('exponential quantiles invert their distribution and dice match ordered fac
     const [p,pairs]=run(9,4,8,target);near(p,count/32);assert.equal(pairs,count);
   }
 });
+
+test('Weibull survival and failure handle characteristic age, unit conversion and small tails',()=>{
+  const tool=tools.find(item=>item.id==='weibull-lifetime-probability');
+  function estimate(age,scale,shape){
+    return executeCalculation(tool,{age:{value:age,unit:'min'},scale:{value:scale,unit:'h'},shape:{value:shape,unit:'1'}}).outputs;
+  }
+  for(const k of [0.5,1,3]) near(estimate(60,1,k).survival.value,1/Math.E);
+  near(estimate(120,1,2).survival.value,Math.exp(-4));
+  near(estimate(0,1,2).failure.value,0);
+  near(estimate(0.00006,1,3).failure.value,1e-18);
+  assert.throws(()=>estimate(1,0,1));
+});
+
+test('logistic cutoff inverts cumulative probabilities and rejects infinite endpoints',()=>{
+  const i=tools.findIndex(tool=>tool.id==='logistic-percentile-cutoff');
+  for(const p of [1e-15,.25,.5,.75,1-1e-12]){
+    const [x]=run(i,-3,2,p);
+    near(1/(1+Math.exp(-(x+3)/2)),p);
+  }
+  near(run(i,0,1,.75)[0],Math.log(3));
+  assert.throws(()=>run(i,0,1,0));
+  assert.throws(()=>run(i,0,1,1));
+  assert.throws(()=>run(i,1,0,.5));
+});

@@ -155,4 +155,34 @@ export const reforgeProbability = [
       const lo=Math.max(1,target-b),hi=Math.min(a,target-1),pairs=Math.max(0,hi-lo+1);
       return {outputs:{probability:probability(pairs/(a*b)),pairs:unit(pairs)},steps:[pairs?'First-die faces '+lo+' through '+hi+' each give one matching second face.':'The target lies outside the dice support.']};
     }}),
+  distribution('Weibull',{
+    id:'weibull-lifetime-probability',title:'Weibull lifetime at a chosen age',
+    description:'Compare the fraction expected to survive to a given age with the fraction expected to fail by then.',
+    keywords:['reliability','time to failure','survival function'],
+    formula:'S(t) = exp(−(t/scale)^shape), F(t) = 1 − S(t).',
+    assumptions:['Lifetimes follow a two-parameter Weibull model starting at age zero. Shape and scale are known.'],
+    inputs:[qin('age','Age',D.time,'s',['s','min','h'],{max:1e12}),
+      qin('scale','Characteristic lifetime',D.time,'s',['s','min','h'],{min:1e-9,max:1e12}),
+      sin('shape','Shape parameter','',{min:0.001,max:1000})],
+    outputs:[prob('survival','Survival probability'),prob('failure','Failure probability')],
+    verificationCases:['At the characteristic lifetime the survival probability is 1/e for every positive shape.'],
+    solve({age,scale,shape}){
+      const hazard=(age/scale)**shape;
+      return {outputs:{survival:unit(Math.exp(-hazard)),failure:unit(-Math.expm1(-hazard))},
+        steps:[shape===1?'The failure rate is constant.':shape<1?'The failure rate decreases with age.':'The failure rate increases with age.']};
+    }}),
+  distribution('Logistic',{
+    id:'logistic-percentile-cutoff',title:'Logistic distribution percentile cutoff',
+    description:'Find the cutoff below which a specified fraction of a logistic population falls.',
+    keywords:['logit','quantile','logistic distribution'],
+    formula:'x = location + scale × [ln(p) − ln(1−p)].',
+    assumptions:['Observations follow a logistic distribution with the supplied location and positive scale.'],
+    limitations:['The cutoff is on the same numerical scale as the location. Endpoint probabilities have no finite cutoff.'],
+    inputs:[sin('location','Location','',{min:-1e12,max:1e12}),sin('scale','Scale','',{min:1e-12,max:1e12}),scalar('p','Fraction below cutoff')],
+    outputs:[sout('cutoff','Cutoff')],verificationCases:['The median equals location. At p = 0.75 the cutoff exceeds the location by scale × ln(3).'],
+    solve({location,scale,p}){
+      if(p<=0 || p>=1) reject('Use a fraction strictly between zero and one.','p');
+      const offset=scale*(Math.log(p)-Math.log1p(-p));
+      return {outputs:{cutoff:unit(location+offset)},steps:['Start at the median '+location+' and add the scaled log odds of the selected fraction.']};
+    }}),
 ];
