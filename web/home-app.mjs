@@ -14,6 +14,11 @@ const converters = listPublicConverters();
 const converterSearchIndex = makeSearchIndex(converters);
 const calculatorSearchIndex = makeSearchIndex(calculators);
 const measurementSearchIndex = makeSearchIndex(MEASUREMENT_TOOLS);
+const scientificSearchIndex = makeSearchIndex([{
+  id: 'scientific-pad', title: 'Scientific calculator',
+  description: 'Evaluate arithmetic and scientific expressions with a keyboard or keypad.',
+  keywords: ['trigonometry factorial square root logarithm sine cosine degrees radians'],
+}]);
 const calculatorById = new Map(calculators.map(definition => [definition.id, definition]));
 const fieldToolMap = createFieldToolIndex(calculators);
 const localeSelect = document.querySelector('#localeSelect');
@@ -185,7 +190,7 @@ function renderCatalog() {
       const currencyMatch = /currency|exchange|forex|\b(?:usd|eur|inr|gbp|jpy|dollar|rupee|euro|yen)\b/i.test(query);
       const builderMatch = /builder|build (?:a |my |your )?calculator|custom (?:formula|calculator)|create (?:a |my |your )?calculator/i.test(query);
       if (matchingMeasurements.length) { const section = node('section', 'search-result-group'); section.append(node('h3', '', 'Measurement tools')); const links = node('div', 'search-result-links'); for (const tool of matchingMeasurements) { const link = node('a', '', tool.title); link.href = tool.href; links.append(link); } section.append(links); additions.append(section); extraMatches += matchingMeasurements.length; }
-      if (/\b(scientific|arithmetic|keypad|trigonometry|factorial)\b/i.test(query)) {
+      if (searchIndex(scientificSearchIndex, query, 1).length) {
         const link = node('a', '', 'Scientific calculator');
         link.href = '/scientific/';
         const group = node('div', 'search-result-links');

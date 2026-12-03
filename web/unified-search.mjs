@@ -36,6 +36,10 @@ export function matchesSearchText(text, query) {
   return searchTokens(query).every(token => tokenMatch(corpus, words, token));
 }
 const INTENTS = [
+  [/\b(?:measure|estimate|find)\b.*\b(?:width|height|size|length|area|distance|angle)\b.*\b(?:photo|picture|image)\b|\bmeasure\b.*\bfrom (?:a |my )?(?:photo|picture|image)\b/i, 'photo'],
+  [/\b(?:augmented reality|webxr)\b.*\b(?:measure|measurement|distance)\b|\b(?:track|measure)\b.*\b(?:ar marker|printed image)\b/i, 'ar'],
+  [/\b(?:gps|location)\b.*\b(?:speed|fast|pace)\b|\b(?:speed|fast|pace)\b.*\b(?:gps|location|phone)\b|\bhow fast (?:am i|is my (?:car|bike))\b/i, 'speed'],
+  [/\b(?:scientific|arithmetic|keypad|trigonometry|factorial)\b|\b(?:square|cube) root\b|\b(?:sine|cosine|tangent)\b.*\b(?:degree|radian)s?\b/i, 'scientific-pad'],
   [/\b(?:salary|pay|wage)s?\b.*\b(?:increas\w*|raise|rais\w*|change\w*)\b|\b(?:increase|raise|change)\b.*\b(?:salary|wages?|pay)\b/i, 'percentage-change'],
   [/\bhow many\b.*\btiles?\b|\btiles?\b.*\b(?:room|floor|need)\b/i, 'tile-quantity-estimate'],
   [/\bhow (?:fast|quickly)\b.*\b(?:moving|travell?ing|going)\b/i, 'average-speed'],

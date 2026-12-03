@@ -637,6 +637,24 @@ browserCheck('feedback retries use one report ID and preserve edits during deliv
   assert.deepEqual(await evaluate("[window.attempts.length,new Set(window.attempts.map(r=>r.id)).size,document.querySelector('#feedbackMessage').value]"),[3,1,'A second report']);
 });
 
+browserCheck('homepage search finds measurement and scientific workspaces from task wording',async ({visit,evaluate})=>{
+  await visit('/','#catalog-search');
+  await evaluate("import('/home-app.mjs').then(()=>true)");
+  for(const [query,route] of [
+    ['How fast am I going right now?','/measure/speed/'],
+    ['Find the height of my door in a picture','/measure/photo/'],
+    ['Track distance to a printed image','/measure/ar/'],
+    ['Calculate the square root of 144','/scientific/'],
+  ]){
+    await evaluate(`(() => {
+      const input=document.querySelector('#catalog-search');
+      input.value=${JSON.stringify(query)};
+      input.dispatchEvent(new Event('input',{bubbles:true}));
+    })()`);
+    await waitFor(()=>evaluate(`!!document.querySelector('#unified-search-additions a[href="${route}"]')`),query);
+  }
+});
+
 browserCheck('optional photo AI waits for user interaction and recovers from a stalled request',async ({visit,evaluate})=>{
   await visit('/measure/photo/','#vision-check');
   await evaluate("import('/measure/measure.mjs').then(()=>true)");
