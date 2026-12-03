@@ -3,6 +3,7 @@ import { listPublicCalculators } from '../../catalog/public/index.mjs';
 import { convertValue, dimensionsEqual, getUnit } from '../../src/calculation-core/index.mjs';
 import { createTravelEstimator, createTripSummary, maxFixAgeMs } from './speed-core.mjs';
 import { setupAR } from './ar.mjs';
+import { suggestImageSpan } from './color-span.mjs';
 import { measurementMode } from '../measurement-search.mjs';
 
 const $ = selector => document.querySelector(selector);
@@ -99,6 +100,8 @@ function setImageSource(source, width, height) {
 
 function updateControls() {
   const hasImage = imageWidth > 0 && imageHeight > 0;
+  $('#suggest-width').disabled = !hasImage;
+  $('#review-width').hidden = mode !== 'review-width';
   $('#set-scale').disabled = !hasImage;
   $('#vision-analyze').disabled = !hasImage;
   $('#measure-length').disabled = !hasImage;
@@ -124,6 +127,9 @@ function renderMeasurements() {
     if (text !== null) el.textContent = text;
     return el;
   };
+  if (mode === 'review-width') {
+    for (const point of points) overlay.append(make('line', {x1:point.x,x2:point.x,y1:0,y2:imageHeight,class:'scale-line'}));
+  }
   if (calibration) {
     overlay.append(make('line', { x1: calibration.points[0].x, y1: calibration.points[0].y, x2: calibration.points[1].x, y2: calibration.points[1].y, class: 'scale-line' }));
     overlay.append(make('text', { x: (calibration.points[0].x + calibration.points[1].x) / 2, y: (calibration.points[0].y + calibration.points[1].y) / 2 - 12, class: 'marker-label' }, `REF · ${format(calibration.length)} ${calibration.unit}`));
@@ -176,7 +182,19 @@ function pickPoint(event) {
 
 
 function addPoint(point) {
-  if(!mode)return;
+  if (!mode || mode === 'review-width') return;
+  if (mode === 'suggest-width') {
+    try {
+      points=suggestImageSpan(image,point);
+      mode='review-width';
+      $('#accept-width').disabled=false;
+      $('#span-left').value=String(points[0].x);
+      $('#span-right').value=String(points[1].x);
+      setStatus('Check the proposed edges against your subject. You can correct either position.');
+      renderMeasurements();
+    } catch(error) {setStatus(error.message,'error');}
+    return;
+  }
   if(points.length>=200){setStatus('Use at most 200 boundary points.','error');return;}
   points.push(point);
   try {
@@ -387,6 +405,27 @@ $('#measure-area').addEventListener('click', () => {
   setStatus('Tap around the boundary in order. Use at least three points, then finish the area.');
 });
 
+$('#suggest-width').addEventListener('click',()=>{
+  points=[];mode='suggest-width';renderMeasurements();
+  setStatus('Select a point inside a single-colour subject with a contrasting background. You will review its horizontal span.');
+});
+function proposedSpan() {
+  const left=$('#span-left').valueAsNumber,right=$('#span-right').valueAsNumber;
+  if(!Number.isFinite(left)||!Number.isFinite(right)||left<0||left>=right||right>imageWidth) return null;
+  return [{x:left,y:points[0].y},{x:right,y:points[0].y}];
+}
+for(const id of ['span-left','span-right']) $('#'+id).addEventListener('input',()=>{
+  if(mode!=='review-width')return;
+  const span=proposedSpan();$('#accept-width').disabled=!span;
+  if(span){points=span;renderMeasurements();}
+});
+$('#accept-width').addEventListener('click',()=>{
+  if(mode!=='review-width')return;
+  const span=proposedSpan();
+  if(!span)return;
+  const [a,b]=span;
+  mode='length';points=[a];addPoint(b);
+});
 $('#finish-area').addEventListener('click', finishArea);
 $('#measure-angle').addEventListener('click',()=>{mode='angle';points=[];renderMeasurements();setStatus('Mark three points: first arm, corner, then second arm. This measures the angle in the image plane.');});
 $('#cancel-points').addEventListener('click',()=>{mode=null;points=[];renderMeasurements();setStatus('Selection cancelled. Your saved readings are unchanged.');});
@@ -403,7 +442,8 @@ $('#export-measurements').addEventListener('click',()=>{
   const url=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='auracalc-photo-measurements.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 });
 $('#undo-point').addEventListener('click', () => {
-  if (points.length) points.pop();
+  if (mode === 'review-width') { points=[]; mode='suggest-width'; }
+  else if (points.length) points.pop();
   else if (history.length) history.pop();
   renderMeasurements();
 });

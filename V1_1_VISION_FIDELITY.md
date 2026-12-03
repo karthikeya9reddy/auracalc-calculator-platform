@@ -29,4 +29,6 @@
 | Send owner feedback | Optional same-origin relay forwards a validated submission to an owner-managed Apps Script. Automated tests simulate forwarding, quota, duplicate suppression and failures. The local static preview retains email draft delivery. | Owner-approved preview configuration and an actual Gmail receipt. |
 | Route and release checks | Build and audit pass at 87244448 with 3,440 sitemap entries, 48 field pages and 26 audited assets. 179 tests pass, zero skipped. | Physical benchmarks, independent Sentinel review, remaining release deliverables. |
 
+Subsequent experiment verification covers 313 formula tools, 3,080 converter routes, exact membership of all 48 field pages, and 3,447 sitemap URLs. Ten of the 200 proposed tools are present. Calibrated planar tracking and editable photo-width proposals have synthetic ground truth. The two-reference tracking mode remains experimental. Field accuracy, assisted widths in varied real photographs, and feedback delivery require external evidence.
+
 Code checkpoints: 6ec79f03 (measurement), d552aa2a (feedback relay), 87244448 (catalog and integrated workflows). Main remains at the pre-Reforge base. No production infrastructure was configured.

@@ -46,6 +46,7 @@ import { studentPlanning } from './student-planning.mjs';
 
 import { integerArithmetic } from './integer-arithmetic.mjs';
 
+import { numberTheoryExpansion } from './number-theory-expansion.mjs';
 const formulaDefinitions = [
   percentageChange,
   rectangleArea,
@@ -91,6 +92,7 @@ const formulaDefinitions = [
   ...verifiedPilot,
   ...studentPlanning,
   ...integerArithmetic,
+  ...numberTheoryExpansion,
 ];
 
 export const publicDefinitions = Object.freeze(formulaDefinitions.map(definition => Object.freeze({

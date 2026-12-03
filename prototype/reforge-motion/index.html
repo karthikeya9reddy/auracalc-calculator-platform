@@ -1,9 +1,14 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Image motion study | AuraCalc local lab</title><link rel="stylesheet" href="/app.css"><link rel="stylesheet" href="/aura-theme.css"><script type="module" src="./motion.mjs"></script></head>
 <body><main class="section-shell"><h1>Image motion study</h1><p>Track a textured target relative to a fixed landmark. Choose features on the same plane. Rotation, zoom and perspective can distort the estimate. Images stay on this device.</p>
 <button type="button" id="start">Start camera</button> <button type="button" id="stop" disabled>Stop</button>
+<label>Tracking mode <select id="mode"><option value="image">Relative image motion (px/s)</option><option value="plane">Calibrated planar motion (m/s)</option></select></label>
+<fieldset id="calibration" hidden><legend>Planar calibration</legend>
+<label>Measured distance between two fixed landmarks (m) <input type="number" id="reference-length" min="0" step="any"></label>
+<label><input type="checkbox" id="coplanar"> Both fixed marks and the target are on the same flat plane, viewed square-on.</label>
+<p>Use marks at least 24 analysis pixels apart. Tilt, parallax and motion toward the camera invalidate this model.</p></fieldset>
 <video id="source" hidden playsinline muted></video>
 <canvas id="view" width="320" height="180" style="width:min(100%,640px);display:block;touch-action:manipulation" aria-label="Camera frame. Select a fixed landmark, then the target."></canvas>
 <label>X in analysis pixels <input type="number" id="x" value="80" min="0"></label> <label>Y <input type="number" id="y" value="60" min="0"></label> <button id="pick">Select point</button> <button id="reset">Choose points again</button>
 <p id="status" role="status">Start the camera to acquire an image.</p><output id="speed" aria-label="Image motion speed">—</output>
-<p>Units are pixels per second in the analysis image. This experimental tool cannot establish real-world speed.</p>
+<p>Image mode reports pixels per second. Planar mode estimates metres per second from the measured reference. This lab awaits physical benchmark trials.</p>
 <a href="/measure/">Back to measurements</a></main></body></html>

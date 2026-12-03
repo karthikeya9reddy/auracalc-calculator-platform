@@ -762,6 +762,7 @@ function renderCalculationResult(definition, result, rawInputs, resultCard, hand
   resultCard.replaceChildren();
   resultCard.append(node('div', 'result-ready-label', '✓ Calculation complete'));
   const outputs = definition.outputs;
+  if (result.intermediates?.representation) resultCard.append(node('p', 'result-representation', result.intermediates.representation));
   if (outputs[0]) resultCard.append(renderOutputRow(definition, outputs[0], result, true, selectedUnits, currencyCode));
   if (outputs.length > 1) {
     const subgrid = node('div', 'result-subgrid');
@@ -813,7 +814,7 @@ function renderCalculationResult(definition, result, rawInputs, resultCard, hand
   const copy = node('button', 'button button-quiet', 'Copy answer');
   copy.type = 'button';
   copy.addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(definition.outputs.map(field => `${field.label}: ${reportOptions().formatOutput(field, result.outputs[field.id])}`).join('\n')); showToast('Answer copied with its units.'); }
+    try { await navigator.clipboard.writeText([result.intermediates?.representation, ...definition.outputs.map(field => `${field.label}: ${reportOptions().formatOutput(field, result.outputs[field.id])}`)].filter(Boolean).join('\n')); showToast('Answer copied with its units.'); }
     catch { showToast('Copy is unavailable. You can download the report instead.'); }
   });
   const exportButton = node('button', 'button button-quiet', 'Download text');

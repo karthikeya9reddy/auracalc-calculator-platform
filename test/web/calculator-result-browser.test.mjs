@@ -57,7 +57,7 @@ async function connectToPage(profile) {
     socket.send(JSON.stringify({ id, method, params }));
   });
   const evaluate = async expression => {
-    const { result, exceptionDetails } = await send('Runtime.evaluate', { expression, returnByValue: true });
+    const { result, exceptionDetails } = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
     assert.equal(exceptionDetails, undefined, exceptionDetails?.exception?.description);
     return result.value;
   };
@@ -367,6 +367,24 @@ test('browser calculator exposes actions only for the current valid inputs', { s
       form.requestSubmit();
     })()`);
     assert.match((await state()).output, /^6\.21.* mi$/);
+    for (const [slug,values,expected,selector] of [
+      ['prime-factorization',{n:360},'2^3 × 3^2 × 5','.result-representation'],
+      ['positive-divisor-count',{n:36},'9','.result-main strong'],
+      ['euler-totient',{n:12},'4','.result-main strong'],
+      ['integer-base-representation',{n:255,base:16},'FF','.result-representation'],
+      ['finite-continued-fraction',{a:43,b:19},'[2; 3, 1, 4]','.result-representation'],
+      ['farey-neighbors',{a:1,b:2,n:5},'2/5 < 1/2 < 3/5','.result-representation'],
+      ['multiplicative-order',{a:2,m:7},'3','.result-main strong'],
+    ]) {
+      await visit('/calculators/'+slug+'/');
+      const actual=await evaluate(`(() => {
+        const form=document.querySelector('.calculator-form');
+        for(const [name,value] of Object.entries(${JSON.stringify(values)}))form.elements[name].value=value;
+        form.requestSubmit();
+        return document.querySelector(${JSON.stringify(selector)})?.textContent.trim();
+      })()`);
+      assert.equal(actual,expected,slug);
+    }
     await visit('/scientific/', '#keys button');
     const scientific = await evaluate(`(() => {
       const field=document.querySelector('#expression');
@@ -386,6 +404,42 @@ test('browser calculator exposes actions only for the current valid inputs', { s
       form.requestSubmit();
     })()`);
     assert.match((await state()).output,/^8\b/);
+    await visit('/measure/photo/', '#suggest-width');
+    await evaluate(`(async () => {
+      await import('/measure/measure.mjs');
+      const canvas = document.createElement('canvas');
+      canvas.width = 128;
+      canvas.height = 80;
+      const context = canvas.getContext('2d');
+      context.fillRect(0, 0, 128, 80);
+      context.fillStyle = 'white';
+      context.fillRect(40, 15, 48, 45);
+      const blob = await new Promise(resolve => canvas.toBlob(resolve));
+      const transfer = new DataTransfer();
+      transfer.items.add(new File([blob], 'known-span.png', {type:'image/png'}));
+      const input = document.querySelector('#photo-file');
+      input.files = transfer.files;
+      input.dispatchEvent(new Event('change'));
+    })()`);
+    await waitFor(() => evaluate("!document.querySelector('#suggest-width').disabled"), 'photo width tool');
+    const reviewed = await evaluate(`(() => {
+      const find = id => document.getElementById(id);
+      find('suggest-width').click();
+      find('place-coordinate').click();
+      const right = find('span-right');
+      const left = Number(find('span-left').value);
+      const initial = Number(right.value) - left;
+      right.value = String(left - 1);
+      right.dispatchEvent(new Event('input'));
+      const rejected = find('accept-width').disabled;
+      right.value = String(left + 42);
+      right.dispatchEvent(new Event('input'));
+      find('accept-width').click();
+      return [initial, rejected, find('measurement-value').textContent];
+    })()`);
+    assert.equal(reviewed[0], 48);
+    assert.equal(reviewed[1], true);
+    assert.match(reviewed[2], /42\s*px/);
     await visit('/measure/speed/', '#speed-start');
     await waitFor(() => evaluate("document.querySelector('[data-measure-panel=speed]').hidden === false"), 'speed panel');
     const speedStates = await evaluate(`(() => {

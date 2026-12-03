@@ -3,8 +3,8 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { publicDefinitions, publicConverterDefinitions } from '../catalog/public/index.mjs';
 import { FIELD_DIRECTORY } from '../catalog/field-directory.mjs';
-import { createFieldToolIndex } from '../catalog/field-tool-index.mjs';
-import { fieldRoute } from '../catalog/field-route.mjs';
+import { indexablePublicRoutes } from '../catalog/public-routes.mjs';
+
 import { generateCalculatorPages } from './generate-pages-lib.mjs';
 import { generateMeasurePages } from './generate-measure-pages.mjs';
 import { getPublicUrl } from './public-url.mjs';
@@ -33,9 +33,7 @@ async function hasOwnedOutput() {
 }
 
 async function writeSearchMetadata(root, baseUrl) {
-  const fieldToolMap = createFieldToolIndex(publicDefinitions);
-  const indexableFieldRoutes = FIELD_DIRECTORY.filter(field => fieldToolMap.get(field).length > 0).map(fieldRoute);
-  const routes = ['/', '/about/', '/converters/', '/currency/', '/builder/', '/scientific/', '/fields/', '/measure/', '/measure/photo/', '/measure/ar/', '/measure/speed/', ...publicDefinitions.map(definition => `/calculators/${definition.id}/`), ...publicConverterDefinitions.map(definition => `/converters/${definition.id}/`), ...indexableFieldRoutes];
+  const routes = indexablePublicRoutes();
   const entries = routes.map(route => `  <url><loc>${new URL(route, baseUrl).href}</loc></url>`).join('\n');
   await writeFile(resolve(root, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries}\n</urlset>\n`, 'utf8');
   for (let start = 0; start < routes.length; start += 32) {

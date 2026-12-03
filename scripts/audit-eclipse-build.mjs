@@ -2,6 +2,10 @@
 import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { indexablePublicRoutes } from '../catalog/public-routes.mjs';
+import { publicDefinitions } from '../catalog/public/index.mjs';
+import { createFieldToolIndex } from '../catalog/field-tool-index.mjs';
+import { fieldRoute } from '../catalog/field-route.mjs';
 
 const root = process.argv[2] || 'dist';
 const publishedFiles = await readdir(root, { recursive: true, withFileTypes: true });
@@ -17,6 +21,11 @@ const listedUrls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => ma
 const urls = new Set(listedUrls);
 assert.equal(urls.size, listedUrls.length, 'Duplicate sitemap URL');
 const origin = new URL([...urls][0]).origin;
+const expectedRoutes=indexablePublicRoutes();
+assert.equal(new Set(expectedRoutes).size,expectedRoutes.length,'Two registry entries own the same route');
+assert.deepEqual(urls,new Set(expectedRoutes.map(route=>origin+route)),'Sitemap must exactly cover eligible public routes');
+const expectedFieldListings=new Map([...createFieldToolIndex(publicDefinitions)].map(([name,tools])=>
+  [fieldRoute(name),new Set(tools.map(tool=>'/calculators/'+encodeURIComponent(tool.id)+'/'))]));
 const verifiedUrls = new Set();
 const robots = await readFile(join(root, 'robots.txt'), 'utf8');
 assert.ok(robots.includes('Sitemap: ' + origin + '/sitemap.xml'));
@@ -45,6 +54,10 @@ for (const family of ['calculators', 'converters', 'fields']) {
     await Promise.all(folders.slice(i, i + 48).map(async entry => {
       const route = '/' + family + '/' + entry.name + '/';
       const html = await readFile(join(root, family, entry.name, 'index.html'), 'utf8');
+      if (family === 'fields') {
+        const actual=new Set([...html.matchAll(/href="(\/calculators\/[^"]+\/)"/g)].map(m=>m[1]));
+        assert.deepEqual(actual,expectedFieldListings.get(route),route+' directory membership differs from registry');
+      }
       assert.ok(html.includes('/aura-theme.css'), route);
       assert.equal((html.match(/<h1\b/g) || []).length, 1, route + ' needs one page title');
       const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map(match => match[1]);

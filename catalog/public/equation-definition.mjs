@@ -51,7 +51,9 @@ export function equation(spec) {
       const values = Object.fromEntries(Object.entries(inputs).map(([id, quantity]) => [id, quantity.value]));
       const solved = spec.solve(values);
       const outputs = Object.fromEntries(Object.entries(solved.outputs).map(([id, pair]) => [id, { value: pair[0], unit: pair[1] }]));
-      return calculated(outputs, spec.formula, solved.steps, solved.warnings || []);
+      const result = calculated(outputs, spec.formula, solved.steps, solved.warnings || []);
+      if (solved.representation) result.intermediates.representation = solved.representation;
+      return result;
     },
   });
 }

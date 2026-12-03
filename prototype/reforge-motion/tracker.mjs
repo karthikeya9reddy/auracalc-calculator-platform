@@ -33,3 +33,21 @@ export function relativeSpeed(previous,current,dt) {
   const dy=(current.target.y-previous.target.y)-(current.anchor.y-previous.anchor.y);
   return Math.hypot(dx,dy)/dt;
 }
+
+function normalizedTarget({anchor, reference, target}) {
+  const ux=reference.x-anchor.x, uy=reference.y-anchor.y;
+  const lengthSquared=ux*ux+uy*uy;
+  if (!Number.isFinite(lengthSquared)||lengthSquared<24**2) return null;
+  const x=target.x-anchor.x,y=target.y-anchor.y;
+  return {x:(x*ux+y*uy)/lengthSquared,y:(y*ux-x*uy)/lengthSquared};
+}
+
+// Express both frames in their own landmark basis before differencing.
+// Translation, in-plane rotation and uniform zoom cancel in this model.
+export function planarSpeed(previous,current,metres,dt) {
+  if (!Number.isFinite(metres)||metres<=0||!Number.isFinite(dt)||dt<=0||dt>.25) return null;
+  const a=normalizedTarget(previous),b=normalizedTarget(current);
+  if (!a||!b) return null;
+  const speed=Math.hypot(b.x-a.x,b.y-a.y)*metres/dt;
+  return Number.isFinite(speed)?speed:null;
+}
