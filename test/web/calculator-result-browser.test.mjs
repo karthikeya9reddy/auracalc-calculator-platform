@@ -533,6 +533,61 @@ test('browser calculator exposes actions only for the current valid inputs', { s
       return [undone, redone, recovered, branched, get('undo-point').disabled, get('redo-point').disabled];
     })()`);
     assert.deepEqual(photoEdits, [['0',true,false,false],['1',false,true,true],'42 px',true,true,true]);
+    await visit('/measure/ar/', '#ar-target-file');
+    await evaluate(`(async()=>{
+      await import('/measure/measure.mjs');
+      const canvas=document.createElement('canvas');
+      canvas.width=canvas.height=96;
+      const ctx=canvas.getContext('2d');
+      ctx.fillRect(5,7,20,60);ctx.fillRect(28,10,45,24);
+      const file=new File([await new Promise(resolve=>canvas.toBlob(resolve))],'target.png',{type:'image/png'});
+      const transfer=new DataTransfer();transfer.items.add(file);
+      const input=document.getElementById('ar-target-file');
+      const width=document.getElementById('ar-target-width');
+      width.value='12';width.dispatchEvent(new Event('input'));
+      input.files=transfer.files;input.dispatchEvent(new Event('change'));
+    })()`);
+    await waitFor(()=>evaluate("!document.getElementById('ar-target-start').disabled"),'decoded local target');
+    const markerJourney=await evaluate(`(async()=>{
+      const get=id=>document.getElementById(id);
+      const handlers={};
+      const mockSession={visibilityState:'visible',renderState:{baseLayer:{framebuffer:null}},
+        addEventListener:(type,fn)=>{handlers[type]=fn;},updateRenderState(){},
+        requestReferenceSpace:async()=>({addEventListener(){}}),requestAnimationFrame(fn){this.frame=fn;},
+        async end(){handlers.end();}};
+      let settings;
+      const gl={makeXRCompatible:async()=>{},bindFramebuffer(){},clearColor(){},clear(){}};
+      const original=HTMLCanvasElement.prototype.getContext;
+      const originalXR=Object.getOwnPropertyDescriptor(navigator,'xr');
+      const originalLayer=Object.getOwnPropertyDescriptor(window,'XRWebGLLayer');
+      try {
+        Object.defineProperty(navigator,'xr',{configurable:true,value:{requestSession:async(_,options)=>{settings=options;return mockSession;}}});
+        Object.defineProperty(window,'XRWebGLLayer',{configurable:true,value:class {}});
+        HTMLCanvasElement.prototype.getContext=function(type,...args){return type==='webgl'?gl:original.call(this,type,...args);};
+        get('ar-target-start').click();
+        for(let i=0;i<10&&!mockSession.frame;i++) await new Promise(resolve=>setTimeout(resolve,10));
+        const tick=(viewer,object,state)=>mockSession.frame(performance.now(),{
+          getImageTrackingResults:()=>[{index:0,trackingState:state,imageSpace:{}}],
+          getViewerPose:()=>({transform:{position:{x:0,y:0,z:viewer}}}),
+          getPose:()=>({transform:{position:{x:0,y:0,z:object}}}),
+        });
+        tick(0,-4,'tracked');const initial=get('ar-live-value').textContent;
+        tick(-1,-4,'tracked');get('ar-place').click();
+        tick(-1,-6,'tracked');const moved=get('ar-live-value').textContent;
+        tick(-1,-6,'emulated');get('ar-place').click();
+        const missing=[get('ar-place').disabled,get('ar-live-value').textContent,get('ar-notebook').children.length];
+        get('ar-exit').click();
+        return [settings.requiredFeatures,settings.trackedImages[0].widthInMeters,initial,moved,missing,
+          get('ar-value').textContent,get('ar-result-note').textContent,get('ar-notebook').textContent];
+      } finally {
+        HTMLCanvasElement.prototype.getContext=original;
+        if(originalXR)Object.defineProperty(navigator,'xr',originalXR);else delete navigator.xr;
+        if(originalLayer)Object.defineProperty(window,'XRWebGLLayer',originalLayer);else delete window.XRWebGLLayer;
+      }
+    })()`);
+    assert.deepEqual(markerJourney.slice(0,6),[['image-tracking','dom-overlay'],.12,'About 4.00 m','About 5.00 m',[true,'',1],'About 3 m']);
+    assert.match(markerJourney[6],/camera-to-marker/i);
+    assert.match(markerJourney[7],/Image range/);
     await visit('/measure/speed/', '#speed-start');
     await waitFor(() => evaluate("document.querySelector('[data-measure-panel=speed]').hidden === false"), 'speed panel');
     const speedStates = await evaluate(`(() => {

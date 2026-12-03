@@ -629,14 +629,15 @@ $('#vision-analyze').addEventListener('click', async () => {
 });
 
 const arReadings=[];
-function showARReading(metres){
+function showARReading(metres,kind){
+  $('#ar-result-note').textContent=kind==='marker'?'Saved camera-to-marker centre range. Accuracy depends on tracking and the physical image width.':'Saved distance between two surface points. Tracking can drift.';
   $('#ar-result').hidden = false;
   $('#ar-value').textContent = `About ${format(metres)} m`;
   renderHandoffs({ kind: 'ar-length', canonicalValue: metres, canonicalUnit: 'm' }, $('#ar-handoffs'));
 }
-const ar = setupAR({ onResult: metres => {
-  arReadings.push(metres);if(arReadings.length>20)arReadings.shift();showARReading(metres);
-  $('#ar-notebook').replaceChildren(...arReadings.map((n,i)=>{const b=document.createElement('button');b.type='button';b.className='measure-button measure-button-secondary';b.textContent=`${i+1} · ${format(n)} m`;b.addEventListener('click',()=>showARReading(n));return b;}));
+const ar = setupAR({ onResult: (metres,kind='surface') => {
+  arReadings.push({metres,kind});if(arReadings.length>20)arReadings.shift();showARReading(metres,kind);
+  $('#ar-notebook').replaceChildren(...arReadings.map(({metres:n,kind},i)=>{const b=document.createElement('button');b.type='button';b.className='measure-button measure-button-secondary';b.textContent=`${i+1} · ${format(n)} m · ${kind==='marker'?'Image range':'Surface distance'}`;b.addEventListener('click',()=>showARReading(n,kind));return b;}));
 } });
 for (const button of document.querySelectorAll('[data-measure-mode]')) button.addEventListener('click', () => {
   const selected = button.dataset.measureMode;

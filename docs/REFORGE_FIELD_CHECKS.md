@@ -31,3 +31,7 @@ Photo editing now retains up to 100 states per image. Undo and redo restore poin
 ### AR tracking interruptions
 
 Surface measurement now requires consecutive steady frames. A frame interval over 250 ms restarts acquisition. An emulated position is ineligible. A separate timer clears the live distance and disables point placement when frames stop arriving. The save action checks freshness again. Synthetic session tests exercise a pause, an emulated pose, reference-space reset, and a recovered 3–4–5 metre measurement. The 250 ms cutoff is a freshness rule, not a hardware performance or accuracy claim. On supported hardware, interrupt and restore tracking between the two marks and verify that a stale endpoint cannot be saved.
+
+### Moving image target
+
+In /measure/ar/, choose the image attached to a rigid, flat moving object and enter the measured width of its print in centimetres. Test on a browser with WebXR image tracking. Measure several known distances from the camera to the print centre. Move the camera alone, the print alone, and both together. Turn or cover the print and confirm the live reading clears. Save a reading and verify it stays fixed as the live distance changes. Record reference distances, errors, device, browser and conditions. The Chrome test supplies synthetic poses and cannot establish phone accuracy.
