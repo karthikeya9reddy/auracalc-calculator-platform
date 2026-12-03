@@ -23,3 +23,9 @@ Four further tools bring the registry to 317 formula calculators (14 of the plan
 ### Triangle, projection and disk geometry
 
 The Reforge catalog now contains 18 new formula tools (321 total). Four new public forms calculate an incircle radius from side lengths, a circumcenter from three vertices, the nearest point on a finite segment, and disk overlap. The tests cover invalid triangles, endpoint clamping, concentric disks, near tangencies and widely separated radius scales. Independent checks compare the overlap against integrated vertical slices and verify the circumcenter against all three vertices. Chrome submitted each form and inspected geometric proportions in the disk-overlap, ellipse and frustum illustrations. The other 182 proposed additions remain candidates.
+
+### Practical planning cohort
+
+Eight distinct additions bring the Reforge total to 26 tools and the public formula registry to 329. The new routes cover identical board cuts, staggered planting beds, booklet sheet imposition, matched fabric panels, equal shelf bays, open fence runs, equal stair rises, and uniform-orientation box packing. Each tool is indexed under arithmetic and its applicable field. The board diagram shows finished material, kerf loss, and offcut as fractions of the original stock length.
+
+Independent tests enumerate 800 small board layouts and check how offcuts and blade widths affect exact-end cuts. Other checks enumerate planted centres, reconstruct full folded booklet pagination, align panel starts on a repeating pattern, reconstruct shelf widths and rises, and rotate boxes through an exact tiling. Public forms are exercised by the Chrome regression. Calendar workday offsets and time-zone overlap remain pending in this family. The packing tool compares six uniform orientations and cannot certify an optimal mixed-orientation layout.

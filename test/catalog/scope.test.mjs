@@ -47,7 +47,7 @@ test('field pages list the expanded calculators under their matching disciplines
     'slope-grade-percent', 'ideal-braking-distance', 'wheel-tractive-force-from-torque', 'ideal-jet-thrust-from-mass-flow',
   ]);
   assert.deepEqual(nonConversionIds('Logistics and supply chain'), [
-    'trip-fuel-estimate', 'economic-order-quantity', 'mine-material-throughput', 'haul-truck-fleet-throughput',
+    'trip-fuel-estimate', 'economic-order-quantity', 'mine-material-throughput', 'haul-truck-fleet-throughput', 'uniform-box-packing',
   ]);
   assert.deepEqual(nonConversionIds('Civil engineering'), [
     'rectangle-area', 'rectangular-prism-volume', 'circle-area-circumference', 'linear-thermal-expansion',

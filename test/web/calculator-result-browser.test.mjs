@@ -386,6 +386,14 @@ test('browser calculator exposes actions only for the current valid inputs', { s
       assert.equal(actual,expected,slug);
     }
     for (const [slug, values, expected] of [
+      ['equal-stair-riser-layout', {rise:2.8,maximum:.18}, 16],
+      ['uniform-box-packing', {width:6,depth:4,height:3,a:1,b:2,c:3}, 12],
+      ['board-cut-yield', {stock:10,piece:3,kerf:0.5}, 3],
+      ['staggered-planting-grid', {width:2,depth:1,spacing:1}, 5],
+      ['booklet-sheet-imposition', {pages:13,sheet:1}, 4],
+      ['matched-fabric-panels', {cut:2.1,repeat:.5,panels:3}, 7.1],
+      ['equal-shelf-bays', {width:1,bays:4,thickness:.02}, .235],
+      ['open-fence-post-layout', {run:10,maximum:3}, 5],
       ['triangle-inradius', {a:3,b:4,c:5}, 1],
       ['triangle-circumcenter', {ax:-3,ay:0,bx:3,by:0,cx:0,cy:3}, 0],
       ['point-to-segment-distance', {px:-3,py:4,ax:0,ay:0,bx:5,by:0}, 5],
@@ -403,6 +411,10 @@ test('browser calculator exposes actions only for the current valid inputs', { s
         return document.querySelector('.result-main strong')?.textContent;
       })()`);
       assert.ok(Math.abs(parseFloat(result)-expected) < 0.001, slug+' returned '+result);
+      if (slug === 'board-cut-yield') {
+        const widths = await evaluate("Array.from(document.querySelectorAll('[data-allocation]'), node=>node.width.baseVal.value)");
+        assert.deepEqual(widths,[360,40,0]);
+      }
       if (slug === 'two-disk-overlap') {
         const clipped = await evaluate(`(() => {
           const lens=document.querySelector('.calculation-visual circle[clip-path]');

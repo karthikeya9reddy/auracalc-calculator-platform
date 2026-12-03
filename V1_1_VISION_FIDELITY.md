@@ -15,6 +15,12 @@
 - Run `npm test` and `npm run build` at integration checkpoints. Set `AURACALC_CHROME_PATH` to a Chrome executable to enable the browser regression. Use `AURACALC_ENFORCE_CSP=1` for isolated policy enforcement tests.
 - Apply the release checks in [deployment and maintenance](deployment-and-maintenance.md) before a separately authorized deployment.
 
+## Current Reforge scope
+
+The experiment registry includes 329 formula calculators. Of the proposed expansion, 26 tools have been added since the 303-tool baseline. The catalog tracker records each cohort. The public build contains 3,080 converter pages and 48 research fields, with 3,463 sitemap entries. Earlier figures below describe earlier checkpoints.
+
+Real-device GPS error, camera tracking in a measured scene, AR distance accuracy and owner receipt of submitted feedback still need external evidence. The remaining calculator candidates and outstanding product work are independent of those device trials.
+
 ## Reforge experiment checkpoints
 
 | Visitor journey | Local implementation and evidence | Outstanding evidence |

@@ -1,6 +1,7 @@
 const NS = 'http://www.w3.org/2000/svg';
 
 const PROFILES = {
+  'board-cut-yield': ['process', 'Board material allocation'],
   'two-disk-overlap': ['geometry', 'Shared area of the two disks'],
   'ellipse-eccentricity': ['geometry', 'Ellipse and its two foci'],
   'conical-frustum-volume': ['geometry', 'Axial section of the tapered solid'],
@@ -412,6 +413,25 @@ function renderGearPair(svg, definition, result, locale) {
 }
 
 function renderProcess(svg, definition, result, locale) {
+  if (definition.id === 'board-cut-yield') {
+    const stock = inputMagnitude(result,'stock');
+    const finished = result.outputs.pieces.value * inputMagnitude(result,'piece');
+    const offcut = result.outputs.offcut.value;
+    const sections = [
+      [finished,'Finished pieces','var(--glacier, #b2d9d8)'],
+      [Math.max(0,stock-finished-offcut),'Kerf loss','var(--copper, #ecc19e)'],
+      [offcut,'Offcut','currentColor'],
+    ];
+    let offset = 40;
+    for (const [i,[size,name,color]] of sections.entries()) {
+      const width = 400*(size/stock);
+      svg.append(element('rect',{x:offset,y:60,width,height:32,fill:color,'data-allocation':name}));
+      offset += width;
+      label(svg,40+132*i,126,name);
+      label(svg,40+132*i,147,new Intl.NumberFormat(locale,{style:'percent',maximumFractionDigits:2}).format(size/stock));
+    }
+    return;
+  }
   if (definition.id === 'gear-pair-output-speed') return renderGearPair(svg, definition, result, locale);
   if (definition.inputs.length > 3) {
     const positions = [[14, 27], [14, 97], [135, 27], [135, 97]];
