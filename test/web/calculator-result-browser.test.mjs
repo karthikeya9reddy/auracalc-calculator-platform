@@ -754,9 +754,9 @@ browserCheck('measurement instruments and calculator handoffs', async ({evaluate
     await waitFor(() => evaluate("document.querySelector('[data-measure-panel=speed]').hidden === false"), 'speed panel');
     const speedStates = await evaluate(`(() => {
       const output = () => document.querySelector('#speed-value').textContent;
-      let callback;
+      let callback, reportError;
       Object.defineProperty(navigator, 'geolocation', { configurable: true, value: {
-        watchPosition(success) { callback = success; return 17; }, clearWatch() {}
+        watchPosition(success, failure) { callback = success; reportError = failure; return 17; }, clearWatch() {}
       }});
       const t = Date.now() - 3000;
       const fix = (time, longitude, speed) => callback({ timestamp: time, coords: {latitude:0,longitude,accuracy:2,speed} });
@@ -770,9 +770,23 @@ browserCheck('measurement instruments and calculator handoffs', async ({evaluate
       const inMetres = output();
       fix(t+2000,0.00018,10);
       const distance=document.querySelector('#trip-distance').textContent;
+      const realNow=Date.now;
+      const outage=t+2400;
+      let clock=outage;
+      Date.now=()=>clock;
+      const recovery=[];
+      try {
+        reportError({code:2});
+        fix(t+2200,0.00020,10);
+        recovery.push(output());
+        clock+=1000; fix(clock,0.00030,10);
+        recovery.push(output());
+        clock+=1000; fix(clock,0.00039,10);
+        recovery.push(output(),document.querySelector('#trip-distance').textContent);
+      } finally { Date.now=realNow; }
       document.querySelector('#speed-stop').click();
       fix(t+2000,0.00018,10);
-      return [initial,moving,inMetres,output(),document.querySelector('#speed-handoffs').hidden,distance];
+      return [initial,moving,inMetres,output(),document.querySelector('#speed-handoffs').hidden,distance,recovery];
     })()`);
-    assert.deepEqual(speedStates, ['—','36','10','—',true,'10 m']);
+    assert.deepEqual(speedStates, ['—','36','10','—',true,'10 m',['—','—','10','10 m']]);
 });

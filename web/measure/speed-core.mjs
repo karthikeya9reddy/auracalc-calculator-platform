@@ -12,10 +12,10 @@ function displacement(a, b) {
   return 12742000 * Math.asin(Math.sqrt(Math.min(1, hav)));
 }
 
-export function createTravelEstimator() {
+export function createTravelEstimator(lastTimestampBeforeAcquisition = -Infinity) {
   let previous = null;
   let anchor = null;
-  let lastTimestamp = -Infinity;
+  let lastTimestamp = lastTimestampBeforeAcquisition;
   let moving = false;
   let quiet = 0;
 

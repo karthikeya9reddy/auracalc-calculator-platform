@@ -746,7 +746,11 @@ $('#speed-start').addEventListener('click', () => {
   $('#speed-start').disabled = true;
   $('#speed-stop').disabled = false;
   const generation = speedGeneration;
-  const observe = createTravelEstimator();
+  let observe = createTravelEstimator();
+  function interruptSignal(message) {
+    observe = createTravelEstimator(Date.now());
+    clearReading(message);
+  }
   try {
     speedWatch = navigator.geolocation.watchPosition(position => {
       if (generation !== speedGeneration) return;
@@ -769,12 +773,12 @@ $('#speed-start').addEventListener('click', () => {
           ' · position accuracy approximately ' + format(position.coords.accuracy, 0) + ' m.';
       }
       speedExpiry = setTimeout(() => {
-        if (generation === speedGeneration) clearReading('Reading expired. Waiting for a fresh location fix.');
+        if (generation === speedGeneration) interruptSignal('Reading expired. Waiting for a fresh location fix.');
       }, Math.max(0, maxFixAgeMs - (Date.now() - position.timestamp)));
     }, error => {
       if (generation !== speedGeneration) return;
       if (error.code === 1) stopSpeed('Location permission denied. Check the browser permission before restarting.');
-      else clearReading('Location signal unavailable. Waiting for a fresh fix.');
+      else interruptSignal('Location signal unavailable. Waiting for a fresh fix.');
     }, { enableHighAccuracy: true, maximumAge: 0, timeout: maxFixAgeMs });
   } catch {
     stopSpeed('Location access could not start. Check your browser settings.');
