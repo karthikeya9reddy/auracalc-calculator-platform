@@ -443,6 +443,17 @@ function setupSearch() {
   });
   form?.addEventListener('submit', event => {
     event.preventDefault();
+    if (activeQuery && !document.querySelector('#auraCalculatorGrid .calc-card')) {
+      const suggestions = document.querySelectorAll('#unified-search-additions:not([hidden]) a');
+      if (suggestions.length === 1) {
+        suggestions[0].click();
+        return;
+      }
+      if (suggestions.length > 1) {
+        suggestions[0].focus();
+        return;
+      }
+    }
     scrollToContent(document.querySelector('#explore'));
   });
   input?.addEventListener('keydown', event => {

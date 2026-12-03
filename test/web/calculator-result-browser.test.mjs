@@ -637,7 +637,7 @@ browserCheck('feedback retries use one report ID and preserve edits during deliv
   assert.deepEqual(await evaluate("[window.attempts.length,new Set(window.attempts.map(r=>r.id)).size,document.querySelector('#feedbackMessage').value]"),[3,1,'A second report']);
 });
 
-browserCheck('homepage search finds measurement and scientific workspaces from task wording',async ({visit,evaluate})=>{
+browserCheck('homepage search finds measurement and scientific workspaces from task wording',async ({visit,evaluate,enter,send})=>{
   await visit('/','#catalog-search');
   await evaluate("import('/home-app.mjs').then(()=>true)");
   for(const [query,route] of [
@@ -653,6 +653,10 @@ browserCheck('homepage search finds measurement and scientific workspaces from t
     })()`);
     await waitFor(()=>evaluate(`!!document.querySelector('#unified-search-additions a[href="${route}"]')`),query);
   }
+  await send('Emulation.setFocusEmulationEnabled',{enabled:true});
+  await evaluate("document.querySelector('#catalog-search').focus()");
+  await enter();
+  await waitFor(()=>evaluate("location.pathname==='/scientific/' && !!document.querySelector('#keys button')"),'open scientific result with Enter');
 });
 
 browserCheck('optional photo AI waits for user interaction and recovers from a stalled request',async ({visit,evaluate})=>{
