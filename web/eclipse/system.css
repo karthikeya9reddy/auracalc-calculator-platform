@@ -539,3 +539,15 @@ body :is(.button-primary,.run-button,.measure-button-primary,.search-mini,.turn-
 .calculator-runtime .result-card { scroll-margin-block-start: 6rem; }
 .tool-method-info :is(p,li) { max-inline-size: 72ch; font-size: 1rem; line-height: 1.65; overflow-wrap: anywhere; }
 .tool-method-info .method-source small { display: block; font-size: .875rem; line-height: 1.55; }
+/* Let the chapter heading lead the supporting copy into the reading column.
+   Controls retain their final positions during scrolling and keyboard use. */
+@media screen and (prefers-reduced-motion:no-preference){
+ @supports(animation-timeline:view()){
+  :where(main section,main article)>:is(header,.section-intro) h2,.science-heading h2{
+    animation:chapter-heading linear both;animation-timeline:view();animation-range:entry 0% entry 100%}
+  :where(main section,main article)>:is(header,.section-intro) p,:where(.workflow-section,.feedback-section)>div>h2{
+    animation:chapter-copy linear both;animation-timeline:view();animation-range:entry 0% entry 100%}
+  @keyframes chapter-heading{from{transform:translateY(.19em);clip-path:inset(0 0 15% 0)}to{transform:none;clip-path:inset(-.15em)}}
+  @keyframes chapter-copy{from{transform:translateY(.42em)}to{transform:none}}
+ }
+}

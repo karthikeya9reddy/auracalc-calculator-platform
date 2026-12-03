@@ -28,7 +28,7 @@ function calculate(event) {
     const parsed = parseFormula(field.value);
     if (parsed.variables.length) throw new Error('Use numbers or functions here. For named variables, open Formula Studio.');
     result = evaluateFormulaDetailed(parsed.tree, {}, $('angle').value).value;
-    $('answer').textContent = String(result);
+    $('answer').textContent = Number(result.toPrecision(15)).toString();
     $('copy').disabled = false;
     $('continue').hidden = false;
     history.unshift(field.value + ' = ' + result + ' (' + $('angle').value + ')');
@@ -74,6 +74,16 @@ try {
     $('origin').hidden=false;
   }
 } catch { /* The keypad also works without browser storage. */ }
+const examples = new Map([
+  ['#power',['2^10','rad']], ['#root',['sqrt(144)','rad']], ['#angle',['sin(30)','deg']]
+]);
+const example=examples.get(location.hash);
+if(example){
+  field.value=example[0];
+  $('angle').value=example[1];
+  $('origin').hidden=true;
+  $('pad').requestSubmit();
+}
 const dialog = $('send');
 const search = $('destination');
 const choices = $('choices');

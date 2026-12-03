@@ -64,7 +64,8 @@ async function connectToPage(profile) {
   return { send, evaluate, close: () => socket.close() };
 }
 
-test('browser calculator exposes actions only for the current valid inputs', { skip, timeout: 180_000 }, async () => {
+function browserCheck(name, run) {
+  return test(name, { skip, timeout: 180_000 }, async () => {
   const port = await availablePort();
   const origin = `http://127.0.0.1:${port}`;
   const profile = await mkdtemp(join(tmpdir(), 'auracalc-result-test-'));
@@ -102,6 +103,27 @@ test('browser calculator exposes actions only for the current valid inputs', { s
         saved: JSON.parse(localStorage.getItem('nexora.history.v1') || '[]').length,
       };
     })()`);
+    await run({send,evaluate,visit,enter,state});
+  } finally {
+    if (browser && chrome.exitCode === null) {
+      const exited = once(chrome, 'exit');
+      // Graceful shutdown also releases the crash reporter's profile handles on Windows.
+      await Promise.race([browser.send('Browser.close').catch(() => {}), delay(1500)]);
+      if (chrome.exitCode === null) await Promise.race([exited, delay(2500)]);
+    }
+    browser?.close();
+    server.kill();
+    if (chrome.exitCode === null) {
+      const exited = once(chrome, 'exit');
+      chrome.kill();
+      await Promise.race([exited, delay(2_000, null, { ref: false })]);
+    }
+    await rm(profile, { recursive: true, force: true, maxRetries: 5 });
+  }
+});
+}
+
+browserCheck('browser calculator exposes actions only for the current valid inputs', async ({send,evaluate,visit,enter,state})=>{
     const assertInactive = async message => {
       const result = await state();
       assert.equal(result.output, null);
@@ -367,6 +389,9 @@ test('browser calculator exposes actions only for the current valid inputs', { s
       form.requestSubmit();
     })()`);
     assert.match((await state()).output, /^6\.21.* mi$/);
+});
+
+browserCheck('published calculator forms reproduce reference answers', async ({visit,evaluate})=>{
     for (const [slug,values,expected,selector] of [
       ['prime-factorization',{n:360},'2^3 × 3^2 × 5','.result-representation'],
       ['positive-divisor-count',{n:36},'9','.result-main strong'],
@@ -457,6 +482,9 @@ test('browser calculator exposes actions only for the current valid inputs', { s
         assert.ok(Math.abs(sides[2]/sides[0]-.75)<1e-5);
       }
     }
+});
+
+browserCheck('scientific transfers and mobile homepage examples', async ({send,evaluate,visit})=>{
     await visit('/calculators/rectangle-area/');
     await evaluate(`(() => { const f=document.querySelector('.calculator-form');f.elements.namedItem('length').value=345;f.elements.width.value=345;f.requestSubmit(); })()`);
     assert.match(await evaluate("document.querySelector('.calculation-visual svg').textContent"),/119,025/);
@@ -507,7 +535,22 @@ test('browser calculator exposes actions only for the current valid inputs', { s
         document.documentElement.scrollWidth<=innerWidth];
     })()`);
     assert.deepEqual(mobile,[[1,1,1,1],'none',false,true]);
+    assert.equal(await evaluate("document.querySelector('#scientific-calculator').previousElementSibling.id"),'explore');
+    await send('Emulation.setFocusEmulationEnabled',{enabled:true});
+    await evaluate("document.querySelector('.expression-sheet [data-example=root]').focus({preventScroll:true})");
+    assert.equal(await evaluate("document.querySelector('.science-plot:not([hidden])').dataset.plot"),'root');
+    await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+    assert.equal(await evaluate("getComputedStyle(document.querySelector('.science-trace')).animationName"),'none');
+    for(const [hash,answer] of [['power','1024'],['root','12'],['angle','0.5']]){
+      await evaluate("document.querySelector('.expression-sheet a[href$="+hash+"]').click()");
+      await waitFor(()=>evaluate("location.pathname==='/scientific/' && document.querySelector('#answer')?.textContent!=='—' && !!document.querySelector('#keys button')"),'worked example');
+      assert.ok(Math.abs(Number(await evaluate("document.querySelector('#answer').textContent"))-Number(answer))<1e-12);
+      await visit('/','#scientific-calculator');
+    }
     await send('Emulation.clearDeviceMetricsOverride');
+});
+
+browserCheck('measurement instruments and calculator handoffs', async ({evaluate,visit,state})=>{
     await visit('/calculators/simultaneous-remainders/');
     await evaluate(`(() => {
       const form=document.querySelector('.calculator-form');
@@ -680,20 +723,4 @@ test('browser calculator exposes actions only for the current valid inputs', { s
       return [initial,moving,inMetres,output(),document.querySelector('#speed-handoffs').hidden,distance];
     })()`);
     assert.deepEqual(speedStates, ['—','36','10','—',true,'10 m']);
-  } finally {
-    if (browser && chrome.exitCode === null) {
-      const exited = once(chrome, 'exit');
-      // Graceful shutdown also releases the crash reporter's profile handles on Windows.
-      await Promise.race([browser.send('Browser.close').catch(() => {}), delay(1500)]);
-      if (chrome.exitCode === null) await Promise.race([exited, delay(2500)]);
-    }
-    browser?.close();
-    server.kill();
-    if (chrome.exitCode === null) {
-      const exited = once(chrome, 'exit');
-      chrome.kill();
-      await Promise.race([exited, delay(2_000, null, { ref: false })]);
-    }
-    await rm(profile, { recursive: true, force: true, maxRetries: 5 });
-  }
 });

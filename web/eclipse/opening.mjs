@@ -294,3 +294,14 @@ if(shelfPreview && 'IntersectionObserver' in window){
   },{rootMargin:'-45% 0px -45% 0px'});
   for(const row of shelfRows)shelfObserver.observe(row);
 }
+const expressionLinks = [...document.querySelectorAll('.expression-sheet a[data-example]')];
+const expressionPlots = [...document.querySelectorAll('.science-plot')];
+function previewExpression(link){
+  for(const plot of expressionPlots) plot.hidden=plot.dataset.plot!==link.dataset.example;
+  for(const item of expressionLinks) item.toggleAttribute('data-current',item===link);
+}
+for(const link of expressionLinks){
+  link.addEventListener('focus',()=>previewExpression(link));
+  link.addEventListener('pointerenter',event=>{if(event.pointerType!=='touch')previewExpression(link);});
+}
+if(expressionLinks.length) previewExpression(expressionLinks[0]);
