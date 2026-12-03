@@ -1,7 +1,7 @@
 import { pixelDistance, scaleFromReference, scaledArea, scaledDistance, angleAt } from '../measurement-core.mjs';
 import { listPublicCalculators } from '../../catalog/public/index.mjs';
 import { convertValue, dimensionsEqual, getUnit } from '../../src/calculation-core/index.mjs';
-import { deviceSpeed } from './speed-core.mjs';
+import { createTravelEstimator, createTripSummary, maxFixAgeMs } from './speed-core.mjs';
 import { setupAR } from './ar.mjs';
 import { measurementMode } from '../measurement-search.mjs';
 
@@ -165,11 +165,12 @@ function renderMeasurements() {
 
 function pickPoint(event) {
   if (!mode) return;
-  const rect = overlay.getBoundingClientRect();
-  const point = {
-    x: Math.max(0, Math.min(imageWidth, (event.clientX - rect.left) / rect.width * imageWidth)),
-    y: Math.max(0, Math.min(imageHeight, (event.clientY - rect.top) / rect.height * imageHeight)),
-  };
+  const transform = overlay.getScreenCTM();
+  if (!transform) return;
+  const pointInImage = new DOMPoint(event.clientX, event.clientY).matrixTransform(transform.inverse());
+  if (!Number.isFinite(pointInImage.x) || !Number.isFinite(pointInImage.y) ||
+      pointInImage.x < 0 || pointInImage.y < 0 || pointInImage.x > imageWidth || pointInImage.y > imageHeight) return;
+  const point = { x: pointInImage.x, y: pointInImage.y };
   addPoint(point);
 }
 
@@ -271,6 +272,10 @@ function renderHandoffs(item, target = handoffList) {
 }
 
 function carryToCalculator(definition, field, item) {
+  if (item.kind === 'speed' && (item !== speedItem || Date.now() - Date.parse(item.measuredAt) >= maxFixAgeMs)) {
+    clearReading('Reading expired. Wait for another fix before continuing.');
+    return;
+  }
   const sourceUnit = item.canonicalUnit;
   const targetUnit = field.canonicalUnit;
   const source = getUnit(sourceUnit);
@@ -287,8 +292,8 @@ function carryToCalculator(definition, field, item) {
       value: carried,
       unit: targetUnit,
       source: item.kind === 'speed' ? 'Device speedometer' : item.kind === 'ar-length' ? 'AR surface measurement' : 'Visual Measurement Lab',
-      method: item.kind === 'speed' ? 'Device-reported location speed; subject to sensor availability and delay.' : item.kind === 'ar-length' ? 'Distance between two WebXR tracked surface points; subject to tracking drift.' : 'Known reference length and manually selected image points; planar estimate.',
-      measuredAt: new Date().toISOString(),
+      method: item.kind === 'speed' ? item.method : item.kind === 'ar-length' ? 'Distance between two WebXR tracked surface points; subject to tracking drift.' : 'Known reference length and manually selected image points; planar estimate.',
+      measuredAt: item.measuredAt ?? new Date().toISOString(),
     }));
     location.href = `/calculators/${encodeURIComponent(definition.id)}/`;
   } catch {
@@ -344,9 +349,10 @@ imageInput.addEventListener('change', () => {
   if (objectUrl) URL.revokeObjectURL(objectUrl);
   objectUrl = URL.createObjectURL(file);
   const selectedUrl = objectUrl;
+  const selectedGeneration = cameraGeneration;
   const probe = new Image();
-  probe.onload = () => {if(objectUrl!==selectedUrl)return;if(probe.naturalWidth*probe.naturalHeight>40_000_000){setStatus('Choose a photo with fewer than 40 million pixels.','error');return;}setImageSource(selectedUrl,probe.naturalWidth,probe.naturalHeight);};
-  probe.onerror = () => setStatus('This image could not be opened. Try a different photo format.', 'error');
+  probe.onload = () => {if(objectUrl!==selectedUrl || selectedGeneration!==cameraGeneration)return;if(probe.naturalWidth*probe.naturalHeight>40_000_000){setStatus('Choose a photo with fewer than 40 million pixels.','error');return;}setImageSource(selectedUrl,probe.naturalWidth,probe.naturalHeight);};
+  probe.onerror = () => { if(objectUrl===selectedUrl && selectedGeneration===cameraGeneration) setStatus('This image could not be opened. Try a different photo format.', 'error'); };
   probe.src = objectUrl;
 });
 
@@ -506,58 +512,140 @@ for (const button of document.querySelectorAll('[data-measure-mode]')) button.ad
 
 let speedWatch = null;
 let speedGeneration = 0;
-let latestSpeed = null;
 let speedItem = null;
 let speedExpiry = null;
-let lastSpeedAt = 0;
+let trip = createTripSummary();
 const speedStatus = $('#speed-status');
 const speedHandoffs = $('#speed-handoffs');
+const speedLog = [];
+let logOrigin = null;
+const captureLog = $('#speed-log-enable');
+const exportLog = $('#speed-log-export');
+captureLog.addEventListener('change', () => {
+  if (captureLog.checked) {
+    speedLog.length = 0;
+    logOrigin = Date.now();
+    exportLog.disabled = true;
+  }
+});
+function logObservation(position, reading, arrival) {
+  if (!captureLog.checked || speedLog.length >= 600) return;
+  const row = [position.timestamp - logOrigin, Date.now() - logOrigin,
+    position.coords.accuracy, position.coords.speed, reading.speed, reading.state, null];
+  speedLog.push(row);
+  requestAnimationFrame(() => { row[6] = Number((performance.now() - arrival).toFixed(2)); });
+  if (speedLog.length === 600) captureLog.checked = false;
+  exportLog.disabled = false;
+}
+exportLog.addEventListener('click', () => {
+  const header = 'fix_ms,callback_ms,position_accuracy_m,provider_mps,display_mps,state,callback_to_frame_ms';
+  const csv = [header,...speedLog.map(row => row.join(','))].join('\r\n');
+  const url = URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+  const link = document.createElement('a');
+  link.href = url; link.download = 'auracalc-speed-observations.csv'; link.click();
+  setTimeout(() => URL.revokeObjectURL(url),1000);
+});
+const speedMessages = {
+  acquiring: 'Waiting for movement distinguishable from location drift.',
+  'low-quality': 'Location accuracy is too low. Waiting for a clearer reading.',
+  outlier: 'Inconsistent location reading. Reacquiring.',
+  'checking-stop': 'Checking for a stop…',
+  stationary: 'Stationary according to recent location readings.',
+  device: 'Device-reported ground speed',
+  positions: 'Average ground speed estimated between location fixes',
+};
+
 function showSpeed() {
   const unit = $('#speed-unit').value;
+  const stats = trip.read();
+  const formatSpeed = speed => speed === null ? '—' : format(convertValue(speed, 'm/s', unit), 2) + ' ' + unit;
+  $('#trip-max').textContent = formatSpeed(stats.peak);
+  $('#trip-average').textContent = formatSpeed(stats.average);
+  $('#trip-time').textContent = format(stats.seconds, 1) + ' s';
+  const value = speedItem ? convertValue(speedItem.canonicalValue, 'm/s', unit) : null;
   $('#speed-unit-label').textContent = unit;
-  $('#speed-value').textContent = latestSpeed == null ? '—' : format(convertValue(latestSpeed, 'm/s', unit), 2);
+  $('#speed-value').textContent = value === null ? '—' : format(value, 2);
+  const limit = [10, 30, 60, 120, 240, 400].find(bound => bound >= (value ?? 0));
+  $('#speed-scale').textContent = format(limit, 0);
+  const needle = $('#speed-needle');
+  needle.style.visibility = value === null ? 'hidden' : 'visible';
+  needle.setAttribute('transform', 'rotate(' + (-90 + 180 * (value ?? 0) / limit) + ' 120 106)');
 }
-function stopSpeed() {
-  clearInterval(speedExpiry);speedExpiry=null;
+
+function clearReading(message) {
+  clearTimeout(speedExpiry);
+  speedItem = null;
+  trip.pause();
+  speedHandoffs.hidden = true;
+  speedHandoffs.replaceChildren();
+  showSpeed();
+  speedStatus.textContent = message;
+}
+
+function stopSpeed(message = 'Stopped. Start again to request a fresh reading.') {
   speedGeneration++;
   if (speedWatch !== null) navigator.geolocation.clearWatch(speedWatch);
   speedWatch = null;
+  clearReading(message);
   $('#speed-start').disabled = false;
   $('#speed-stop').disabled = true;
 }
+
 $('#speed-unit').addEventListener('change', showSpeed);
 $('#speed-start').addEventListener('click', () => {
-  if (!navigator.geolocation || !window.isSecureContext) { speedStatus.textContent = 'Location access is unavailable here. Use HTTPS or localhost on a supported device.'; return; }
-  stopSpeed(); latestSpeed = null; speedItem = null; showSpeed(); speedHandoffs.hidden = true;
-  $('#speed-start').disabled = true; $('#speed-stop').disabled = false;
-  speedStatus.textContent = 'Waiting for a location reading and device-reported speed…';
+  if (!navigator.geolocation || !window.isSecureContext) {
+    stopSpeed('Location access requires HTTPS or localhost and a supported browser.');
+    return;
+  }
+  stopSpeed('Waiting for a fresh location reading…');
+  $('#speed-start').disabled = true;
+  $('#speed-stop').disabled = false;
   const generation = speedGeneration;
+  const observe = createTravelEstimator();
   try {
-  speedWatch = navigator.geolocation.watchPosition(position => {
-    if (generation !== speedGeneration) return;
-    const speed = deviceSpeed(position.coords.speed);
-    if (speed === null || !Number.isFinite(position.timestamp) || Date.now()-position.timestamp>15000 || position.timestamp-Date.now()>5000) {
-      latestSpeed = null; speedItem = null; showSpeed(); speedHandoffs.hidden = true;
-      speedStatus.textContent = 'Your device has not supplied a speed reading. Try outdoors with location enabled.';
-      return;
-    }
-    lastSpeedAt=Math.min(position.timestamp, Date.now());latestSpeed = speed; showSpeed();
-    const accuracy = position.coords.accuracy;
-    speedStatus.textContent = `Updated ${new Date(position.timestamp).toLocaleTimeString(locale)} · location accuracy approximately ${format(accuracy, 0)} m. Speed accuracy is not provided.`;
-    if (!speedItem) { speedItem = { kind: 'speed', canonicalValue: speed, canonicalUnit: 'm/s' }; renderHandoffs(speedItem, speedHandoffs); }
-    else speedItem.canonicalValue = speed;
-  }, error => {
-    if (generation !== speedGeneration) return;
-    latestSpeed = null; speedItem = null; showSpeed(); speedHandoffs.hidden = true;
-    speedStatus.textContent = error.code === 1 ? 'Location permission was denied. Allow it in your browser settings to use the speedometer.' : 'A location reading is unavailable. Check your device location settings and try again.';
-    stopSpeed();
-  }, { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 });
-  speedExpiry=setInterval(()=>{if(latestSpeed!==null&&Date.now()-lastSpeedAt>15000){latestSpeed=null;speedItem=null;showSpeed();speedHandoffs.hidden=true;speedStatus.textContent='Reading expired. Waiting for a fresh location speed.';}},3000);
+    speedWatch = navigator.geolocation.watchPosition(position => {
+      if (generation !== speedGeneration) return;
+      const arrival = performance.now();
+      const now = Date.now();
+      const reading = observe(position, now);
+      logObservation(position, reading, arrival);
+      if (reading.state === 'ignored') return;
+      clearTimeout(speedExpiry);
+      if (reading.speed === null) {
+        clearReading(speedMessages[reading.state]);
+      } else {
+        trip.observe(reading.speed, position.timestamp);
+        const needsControls = !speedItem;
+        speedItem ??= { kind: 'speed', canonicalUnit: 'm/s' };
+        Object.assign(speedItem, { canonicalValue: reading.speed, method: speedMessages[reading.state], measuredAt: new Date(position.timestamp).toISOString() });
+        showSpeed();
+        if (needsControls) renderHandoffs(speedItem, speedHandoffs);
+        speedStatus.textContent = speedMessages[reading.state] + ' · ' + new Date(position.timestamp).toLocaleTimeString(locale) +
+          ' · position accuracy approximately ' + format(position.coords.accuracy, 0) + ' m.';
+      }
+      speedExpiry = setTimeout(() => {
+        if (generation === speedGeneration) clearReading('Reading expired. Waiting for a fresh location fix.');
+      }, Math.max(0, maxFixAgeMs - (Date.now() - position.timestamp)));
+    }, error => {
+      if (generation !== speedGeneration) return;
+      if (error.code === 1) stopSpeed('Location permission denied. Check the browser permission before restarting.');
+      else clearReading('Location signal unavailable. Waiting for a fresh fix.');
+    }, { enableHighAccuracy: true, maximumAge: 0, timeout: maxFixAgeMs });
   } catch {
-    stopSpeed(); speedStatus.textContent = 'Location access could not start. Check your browser and device settings.';
+    stopSpeed('Location access could not start. Check your browser settings.');
   }
 });
-$('#speed-stop').addEventListener('click', () => { stopSpeed(); speedStatus.textContent = 'Stopped. The last reading is no longer updating.'; });
+$('#speed-stop').addEventListener('click', () => stopSpeed());
+$('#trip-reset').addEventListener('click', () => {
+  stopSpeed('Trip reset. Start again to measure a new trip.');
+  captureLog.checked = false; speedLog.length = 0; exportLog.disabled = true;
+  trip = createTripSummary();
+  showSpeed();
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && speedWatch !== null) stopSpeed('Paused while the page was hidden. Start again to resume.');
+});
+
 $('#check-capabilities').addEventListener('click', async () => {
   const camera = window.isSecureContext && !!navigator.mediaDevices?.getUserMedia;
   const location = window.isSecureContext && !!navigator.geolocation;

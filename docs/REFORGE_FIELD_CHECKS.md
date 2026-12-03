@@ -1,0 +1,21 @@
+# Reforge measurement checks
+
+The owner reports location availability on a Poco X6 Pro and unavailable AR on another phone. Device browser, AR runtime support, permission state, location quality and field accuracy have not been independently established. The field tests below are pending.
+
+## Device travel speed
+
+Open /measure/speed/ on the experiment build over HTTPS. Choose Record this session, then Start. Logging is optional and memory-only. Download the CSV before resetting or leaving. Report browser/version, date, device, environment and reference method separately. The log excludes coordinates.
+
+1. Leave the phone on a desk for one minute, then rotate and shake it in place. Note the number of nonzero readings, unavailable intervals and duration observed. A missing fix is not a stationary sample.
+2. Walk a measured level route while an independent observer times the traverse. Record lengths, elapsed time, tracking availability and reference uncertainty.
+3. As a passenger, compare start, steady motion, braking and full stops against a synchronized independent speed reference. Record reference values and time offsets. A dashboard may have systematic bias. The driver should not operate the test.
+4. Repeat with poor reception, revoked permission, backgrounding and a restart. Confirm a gap gives an unavailable reading, no active handoff, and no continued camera or GPS watch after stopping.
+5. Report mean and maximum absolute error on aligned valid pairs, fraction of observations withheld, stationary false positives, median/worst sample interval, and time from reference stop to the first and second usable quiet fixes. Relative error is undefined at zero. The CSV callback-to-frame column measures the next animation callback, not hardware sensing latency or physical display scanout.
+
+The estimator consumes only location fixes. It requires a fresh finite coordinate, accuracy within 35 m and movement greater than the sum of two accuracy radii before confirming initial travel. A spherical Earth model supplies fallback horizontal displacement only between resolved fixes. Stops require two quiet native readings at or below 0.25 m/s. After the first quiet reading the previous moving value clears. The freshness limit is six seconds. Further heuristics reject implausible position or speed changes. These thresholds are initial engineering choices. A slow walker or a device with coarse position accuracy may get no reading. Native speed and position need not use the same underlying sensor. Unknown speed remains unavailable. Peak and time-weighted mean summarize validated readings; the mean omits gaps.
+
+## Camera motion and AR
+
+The local-only prototype at /prototype/reforge-motion/ runs on the development server and is excluded from dist. Choose a textured fixed landmark then a separate textured moving target. Its patch matcher uses original 9×9 patches and a bounded search neighborhood. It rejects ambiguous matches, high residuals and frame gaps. Reported motion is in analysis-frame px/s relative to the landmark; translation compensation does not resolve rotation, zoom, parallax or scale. A synthetic translated patch and an occlusion are covered by automated tests. Controlled camera trials, scale validation and physical object speed remain outstanding.
+
+The normal /measure/ar/ page checks for immersive AR. Real distance additionally requires surface hit testing and an interaction overlay. A phone with location or camera permission may still lack this capability. Unsupported visitors can open the calibrated photo workflow. Repeat known lengths, test tracking loss and record errors on supported hardware before claiming field accuracy. Photo AI needs separate review and ground truth.

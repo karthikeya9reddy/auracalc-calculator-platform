@@ -35,8 +35,9 @@ export function setupAR({ onResult }) {
       const viewer = await active.requestReferenceSpace('viewer');
       space.addEventListener?.('reset', () => { clearPoint(); live.textContent = 'Tracking changed. Find a surface and set the first point again.'; });
       active.addEventListener('visibilitychange',()=>{if(active.visibilityState!=='visible')clearPoint();});
-      hitSource = await active.requestHitTestSource({ space: viewer });
-      if(currentGeneration!==generation||session!==active){hitSource?.cancel();return;}
+      const source = await active.requestHitTestSource({ space: viewer });
+      if (currentGeneration !== generation || session !== active) { source.cancel(); return; }
+      hitSource = source;
       const frameLoop = (time, frame) => {
         if (session !== active) return;
         active.requestAnimationFrame(frameLoop);
