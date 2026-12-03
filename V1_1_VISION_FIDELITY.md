@@ -14,3 +14,19 @@
 - Keep direct routes usable and measure both cold startup and first search when changing script delivery, graphics, or animation. Use equivalent desktop and mobile test conditions and preserve reduced-motion behavior and visible keyboard focus.
 - Run `npm test` and `npm run build` at integration checkpoints. Set `AURACALC_CHROME_PATH` to a Chrome executable to enable the browser regression. Use `AURACALC_ENFORCE_CSP=1` for isolated policy enforcement tests.
 - Apply the release checks in [deployment and maintenance](deployment-and-maintenance.md) before a separately authorized deployment.
+
+## Reforge experiment checkpoints
+
+| Visitor journey | Local implementation and evidence | Outstanding evidence |
+| --- | --- | --- |
+| Start device speed, move, stop, resume | /measure/speed/ validates fresh fixes, separates uncertain readings, releases watches and exports an optional coordinate-free field log. Chrome injected location fixes and checked unit switching, stop and a late callback. | Poco X6 Pro desk, shake, walk and passenger trip with an independent reference. Gauge review on actual mobile hardware. |
+| Track an object | Local-only /prototype/reforge-motion/ follows a textured target and subtracts landmark translation. Synthetic patch translation and occlusion exercised. | Tracking retention, pose changes, perspective, lighting, calibrated scale and speed in physical units. |
+| Measure a photo or AR distance | Pointer coordinates use the SVG screen transformation. Superseded image requests are ignored. AR avoids replacing a current hit-test source with an obsolete one. Unsupported AR links to calibrated photo measurement. | Real camera and WebXR trials; automatic subject selection, calibration usability and separate Photo + AI release checklist. |
+| Find a tool using an everyday question | Four queries returned no result at baseline. After the local change each ranks the intended tool first, including salary increase, room tiling and average speed. | Broader query corpus, taxonomy review, latency distribution and mobile usability. |
+| Read and use a result | After successful submission an offscreen answer scrolls into view. Reduced motion is respected. Method text uses scalable sizes and bounded line lengths. | Cross-browser zoom, touch and usability review. |
+| Use the scientific pad | /scientific/ includes typed expressions, keypad, real-domain scientific functions, memory and local session history. Chrome evaluated a degree-mode expression and invalidated an erroneous result. | Larger keyboard/mobile usability review. Complex arithmetic is outside this checkpoint. |
+| Discover new calculators and speed units | 306 formula definitions and 3,080 converter routes. Three number-theory tools exercise ordinary, inconsistent and bounded cases; the detailed expansion plan tracks 197 candidates. | Further bounded batches, candidate-specific primary sources and independent numerical verification. |
+| Send owner feedback | Optional same-origin relay forwards a validated submission to an owner-managed Apps Script. Automated tests simulate forwarding, quota, duplicate suppression and failures. The local static preview retains email draft delivery. | Owner-approved preview configuration and an actual Gmail receipt. |
+| Route and release checks | Build and audit pass at 87244448 with 3,440 sitemap entries, 48 field pages and 26 audited assets. 179 tests pass, zero skipped. | Physical benchmarks, independent Sentinel review, remaining release deliverables. |
+
+Code checkpoints: 6ec79f03 (measurement), d552aa2a (feedback relay), 87244448 (catalog and integrated workflows). Main remains at the pre-Reforge base. No production infrastructure was configured.
