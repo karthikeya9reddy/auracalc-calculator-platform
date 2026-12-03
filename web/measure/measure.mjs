@@ -26,7 +26,15 @@ const coordinates = { x: $('#point-x'), y: $('#point-y') };
 let stream = null;
 let cameraGeneration = 0;
 let requestingCamera = false;
-let objectUrl = null;
+let pendingPhotoUrl = null;
+
+function discardPendingPhoto() {
+  if (pendingPhotoUrl) URL.revokeObjectURL(pendingPhotoUrl);
+  pendingPhotoUrl = null;
+}
+function releasePhoto() {
+  if (image.src.startsWith('blob:')) URL.revokeObjectURL(image.src);
+}
 let mode = null;
 let points = [];
 let calibration = null;
@@ -115,6 +123,7 @@ function setStatus(message, kind = 'info') {
 }
 
 function stopCamera() {
+  discardPendingPhoto();
   cameraGeneration++;
   requestingCamera = false;
   $('#camera-start').textContent = 'Open camera';
@@ -136,6 +145,7 @@ function setImageSource(source, width, height) {
   resetPhotoEdits();
   visionRequest?.abort();
   $('#vision-answer').hidden = true;
+  releasePhoto();
   image.src = source;
   imageWidth = width;
   imageHeight = height;
@@ -431,14 +441,26 @@ imageInput.addEventListener('change', () => {
   if (!file || !file.type.startsWith('image/')) return;
   if(file.size>20*1024*1024){setStatus('Choose an image smaller than 20 MB.','error');return;}
   stopCamera();
-  if (objectUrl) URL.revokeObjectURL(objectUrl);
-  objectUrl = URL.createObjectURL(file);
-  const selectedUrl = objectUrl;
-  const selectedGeneration = cameraGeneration;
+  const selectedUrl = URL.createObjectURL(file);
+  pendingPhotoUrl = selectedUrl;
   const probe = new Image();
-  probe.onload = () => {if(objectUrl!==selectedUrl || selectedGeneration!==cameraGeneration)return;if(probe.naturalWidth*probe.naturalHeight>40_000_000){setStatus('Choose a photo with fewer than 40 million pixels.','error');return;}setImageSource(selectedUrl,probe.naturalWidth,probe.naturalHeight);};
-  probe.onerror = () => { if(objectUrl===selectedUrl && selectedGeneration===cameraGeneration) setStatus('This image could not be opened. Try a different photo format.', 'error'); };
-  probe.src = objectUrl;
+  function rejectPhoto(message) {
+    if (pendingPhotoUrl !== selectedUrl) return;
+    discardPendingPhoto();
+    imageInput.value = '';
+    setStatus(message, 'error');
+  }
+  probe.onload = () => {
+    if (pendingPhotoUrl !== selectedUrl) return;
+    if (probe.naturalWidth * probe.naturalHeight > 40_000_000) {
+      rejectPhoto('Choose a photo with fewer than 40 million pixels.');
+      return;
+    }
+    pendingPhotoUrl = null;
+    setImageSource(selectedUrl, probe.naturalWidth, probe.naturalHeight);
+  };
+  probe.onerror = () => rejectPhoto('This image could not be opened. Try a different photo format.');
+  probe.src = selectedUrl;
 });
 
 $('#set-scale').addEventListener('click', () => {
@@ -498,7 +520,7 @@ $('#measure-angle').addEventListener('click',()=>{mode='angle';points=[];renderM
 $('#cancel-points').addEventListener('click',()=>{mode=null;points=[];renderMeasurements();setStatus('Selection cancelled. Your saved readings are unchanged.');});
 for(const control of [referenceLength,referenceUnit])control.addEventListener('input',()=>{if(!calibration)return;calibration=null;points=[];mode=null;renderMeasurements();setStatus('Reference changed. Mark its endpoints again. Previous readings keep their original reference.');});
 $('#load-demo').addEventListener('click',()=>{
-  stopCamera();if(objectUrl){URL.revokeObjectURL(objectUrl);objectUrl=null;}imageInput.value='';
+  stopCamera();imageInput.value='';
   referenceLength.value='100';referenceUnit.value='cm';setImageSource('/measure/demo.svg',1000,700);
   calibration={points:[{x:250,y:590},{x:750,y:590}],pixels:500,length:100,unit:'cm',metresPerPixel:.002};renderMeasurements();
   setStatus('Practice board: scale is set to 100 cm across the ruler. The tabletop is 100 × 60 cm. Try a length, area (0.6 m²), or a corner (90°).','success');
@@ -590,8 +612,7 @@ $('#reset-measurement').addEventListener('click', () => {
   visionRequest?.abort();
   stopCamera();
   imageInput.value = '';
-  if (objectUrl) URL.revokeObjectURL(objectUrl);
-  objectUrl = null;
+  releasePhoto();
   image.removeAttribute('src');
   image.hidden = true;
   stage.hidden = true;
@@ -816,11 +837,11 @@ $('#check-capabilities').addEventListener('click', async () => {
   $('#capability-status').textContent = `${camera ? 'Camera API available' : 'Camera API unavailable'} · ${location ? 'Location API available' : 'Location API unavailable'} · ${ar}. Permissions and actual depth measurement support are separate.`;
 });
 
-window.addEventListener('pagehide', () => {
+window.addEventListener('pagehide', event => {
   stopCamera();
   stopSpeed();
   visionRequest?.abort();
-  if (objectUrl) URL.revokeObjectURL(objectUrl);
+  if (!event.persisted) releasePhoto();
 });
 
 $('#measurement-overlay').addEventListener('keydown', event => {

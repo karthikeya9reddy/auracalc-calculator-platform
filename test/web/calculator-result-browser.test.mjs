@@ -602,6 +602,27 @@ browserCheck('scientific pad can reload and calculate offline after a direct fir
   })()`),'28');
 });
 
+browserCheck('invalid replacement uploads preserve the original photo resource',async ({visit,evaluate})=>{
+  await visit('/measure/photo/','#photo-file');
+  await evaluate("import('/measure/measure.mjs').then(()=>true)");
+  await evaluate(`(() => {
+    window.chooseTestFile=file=>{
+      const input=document.querySelector('#photo-file');
+      const data=new DataTransfer();
+      data.items.add(file);input.files=data.files;input.dispatchEvent(new Event('change'));
+    };
+    chooseTestFile(new File(['<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200"></svg>'],'first.svg',{type:'image/svg+xml'}));
+  })()`);
+  await waitFor(()=>evaluate("document.querySelector('#measurement-image').naturalWidth===320"),'original image');
+  await evaluate("window.originalPhoto=document.querySelector('#measurement-image').src;chooseTestFile(new File(['unreadable'],'bad.png',{type:'image/png'}))");
+  await waitFor(()=>evaluate("document.querySelector('#photo-file').files.length===0"),'invalid replacement');
+  const usable=await evaluate(`(async()=>{
+    const probe=new Image();probe.src=window.originalPhoto;await probe.decode();
+    return [probe.naturalWidth,document.querySelector('#measurement-image').src===window.originalPhoto,document.querySelector('#set-scale').disabled];
+  })()`);
+  assert.deepEqual(usable,[320,true,false]);
+});
+
 browserCheck('closing a live photo preview preserves the calibrated photo',async ({visit,evaluate})=>{
   await visit('/measure/photo/','#camera-start');
   await evaluate("import('/measure/measure.mjs').then(()=>true)");
