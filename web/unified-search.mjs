@@ -36,6 +36,10 @@ export function matchesSearchText(text, query) {
   return searchTokens(query).every(token => tokenMatch(corpus, words, token));
 }
 const INTENTS = [
+  [/\b(?:salary|pay|wage)s?\b.*\b(?:increas\w*|raise|rais\w*|change\w*)\b|\b(?:increase|raise|change)\b.*\b(?:salary|wages?|pay)\b/i, 'percentage-change'],
+  [/\bhow many\b.*\btiles?\b|\btiles?\b.*\b(?:room|floor|need)\b/i, 'tile-quantity-estimate'],
+  [/\bhow (?:fast|quickly)\b.*\b(?:moving|travell?ing|going)\b/i, 'average-speed'],
+  [/\bgroup\b.*\b(?:fits?|divides?)\b.*\bboth\b/i, 'greatest-common-divisor'],
   [/\bforce\s+(?:over|divided by)\s+area\b/i, 'pressure-from-force-area'],
   [/\b(?:electricity|energy)\b.*\b(?:computer|appliance)\b|\b(?:computer|appliance)\b.*\b(?:electricity|energy)\b/i, 'electrical-energy-power-time'],
 ];

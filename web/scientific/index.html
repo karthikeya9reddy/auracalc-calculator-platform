@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Scientific calculator | AuraCalc</title><meta name="description" content="Calculate arithmetic and scientific expressions with degree and radian modes, memory and a session history."><link rel="canonical" href="/scientific/"><link rel="icon" href="/icon.svg"><link rel="stylesheet" href="/app.css"><link rel="stylesheet" href="/aura-theme.css"><link rel="stylesheet" href="/scientific/pad.css"><script type="module" src="/scientific/pad.mjs"></script></head>
+<body><a class="skip-link" href="#main">Skip to calculator</a><header class="site-header"><a class="brand" href="/">AuraCalc</a><nav aria-label="Tools"><a href="/#explore">Tool directory</a> · <a href="/builder/">Formula Studio</a></nav></header>
+<main id="main" class="section-shell"><h1>Scientific calculator</h1>
+<form id="pad"><label for="expression">Expression</label><input id="expression" maxlength="400" placeholder="(18 + 6) / 4" autocomplete="off" autocapitalize="off" spellcheck="false">
+<div class="readout"><output id="answer" aria-live="polite">—</output><button type="button" id="copy" disabled>Copy result</button></div>
+<p id="notice" role="status"></p><div id="keys" class="keys"></div>
+<details><summary>Scientific functions and memory</summary><label for="angle">Angle unit</label> <select id="angle"><option value="rad">Radians</option><option value="deg">Degrees</option></select><div id="scientific" class="keys"></div>
+<p>Percent divides by 100. Factorial, combinations and permutations accept whole numbers. Use a comma to separate arguments. Calculations use real numbers with floating-point precision.</p></details></form>
+<details><summary>Session history</summary><ol id="history"></ol></details></main></body></html>

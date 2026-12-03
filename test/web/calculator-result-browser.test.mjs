@@ -367,6 +367,48 @@ test('browser calculator exposes actions only for the current valid inputs', { s
       form.requestSubmit();
     })()`);
     assert.match((await state()).output, /^6\.21.* mi$/);
+    await visit('/scientific/', '#keys button');
+    const scientific = await evaluate(`(() => {
+      const field=document.querySelector('#expression');
+      field.value='sin(30)+comb(5,2)';
+      document.querySelector('#angle').value='deg';
+      document.querySelector('#pad').requestSubmit();
+      const answer=document.querySelector('#answer').textContent;
+      field.value='1/0'; field.dispatchEvent(new Event('input'));
+      document.querySelector('#pad').requestSubmit();
+      return [answer,document.querySelector('#answer').textContent,document.querySelector('#copy').disabled];
+    })()`);
+    assert.deepEqual(scientific,['10.5','—',true]);
+    await visit('/calculators/simultaneous-remainders/');
+    await evaluate(`(() => {
+      const form=document.querySelector('.calculator-form');
+      for (const [id,value] of Object.entries({a:2,m:3,b:3,n:5})) form.elements[id].value=value;
+      form.requestSubmit();
+    })()`);
+    assert.match((await state()).output,/^8\b/);
+    await visit('/measure/speed/', '#speed-start');
+    await waitFor(() => evaluate("document.querySelector('[data-measure-panel=speed]').hidden === false"), 'speed panel');
+    const speedStates = await evaluate(`(() => {
+      const output = () => document.querySelector('#speed-value').textContent;
+      let callback;
+      Object.defineProperty(navigator, 'geolocation', { configurable: true, value: {
+        watchPosition(success) { callback = success; return 17; }, clearWatch() {}
+      }});
+      const t = Date.now() - 3000;
+      const fix = (time, longitude, speed) => callback({ timestamp: time, coords: {latitude:0,longitude,accuracy:2,speed} });
+      document.querySelector('#speed-start').click();
+      fix(t,0,10);
+      const initial = output();
+      fix(t+1000,0.00009,10);
+      const moving = output();
+      const unit = document.querySelector('#speed-unit');
+      unit.value = 'm/s'; unit.dispatchEvent(new Event('change'));
+      const inMetres = output();
+      document.querySelector('#speed-stop').click();
+      fix(t+2000,0.00018,10);
+      return [initial,moving,inMetres,output(),document.querySelector('#speed-handoffs').hidden];
+    })()`);
+    assert.deepEqual(speedStates, ['—','36','10','—',true]);
   } finally {
     if (browser && chrome.exitCode === null) {
       const exited = once(chrome, 'exit');

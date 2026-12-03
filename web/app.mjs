@@ -648,6 +648,11 @@ function renderCalculatorPage(definition, runtime) {
       workflowContext = { ...(workflowContext || {}), steps, ...(currencyControl ? { currencyCode } : workflowContext?.currencyCode ? { currencyCode: workflowContext.currencyCode } : {}) };
       currentCalculation.workflowContext = workflowContext;
       renderCalculationResult(definition, result, rawInputs, resultCard, pendingHandoff, workflowContext);
+      const resultTop = resultCard.getBoundingClientRect().top;
+      const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
+      if (resultTop < 0 || resultTop > viewportHeight - 90) {
+        resultCard.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+      }
     } catch (calculationError) {
       const message = calculationError instanceof CalculationError
         ? calculationError.message
@@ -1571,6 +1576,46 @@ function setupFeedback() {
   const form = document.querySelector('#feedbackForm');
   if (!form) return;
   const status = document.querySelector('#feedbackStatus');
+  const send = form.querySelector('#sendFeedback');
+  if (send) {
+    let report = null;
+    const enable = async () => {
+      try {
+        const result = await fetch('/api/feedback', {cache:'no-store'});
+        if (result.ok && result.headers.get('content-type')?.includes('application/json') && (await result.json()).enabled) {
+          send.hidden = false;
+          document.querySelector('#feedback-privacy').textContent = 'Send your report to the AuraCalc owner’s Gmail inbox. Leave out sensitive information. You can also send it yourself or save a private draft.';
+        }
+      } catch { /* The email and private draft options remain available. */ }
+    };
+    if ('IntersectionObserver' in window) {
+      const observer = new IntersectionObserver(entries => {
+        if (entries.some(entry => entry.isIntersecting)) { observer.disconnect(); enable(); }
+      });
+      observer.observe(form);
+    } else enable();
+    send.addEventListener('click', async () => {
+      if (!form.reportValidity()) return;
+      const message = form.elements.feedbackMessage.value.trim(), type = form.elements.feedbackType.value;
+      if (!message) { status.textContent = 'Write a message first.'; return; }
+      if (!report || report.message !== message || report.type !== type) report = {id:crypto.randomUUID(),type,message};
+      send.disabled = true;
+      status.textContent = 'Sending feedback…';
+      try {
+        const result = await fetch('/api/feedback',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(report)});
+        if (result.status === 429) { status.textContent='The feedback inbox is busy. Try again later or use Email feedback.'; return; }
+        const receipt = await result.json();
+        if (!result.ok || !receipt.accepted || receipt.id !== report.id) throw new Error();
+        status.textContent = 'Accepted for email delivery. Report ' + report.id;
+        if (form.elements.feedbackMessage.value.trim() === message && form.elements.feedbackType.value === type) {
+          form.elements.feedbackMessage.value = '';
+          form.elements.feedbackMessage.dispatchEvent(new Event('input',{bubbles:true}));
+        }
+        report = null;
+      } catch { status.textContent = 'Delivery could not be confirmed. Your message is still here.'; }
+      finally { send.disabled = false; }
+    });
+  }
   const email = form.querySelector('#emailFeedback');
   if (email) {
     const recipient = email.href;

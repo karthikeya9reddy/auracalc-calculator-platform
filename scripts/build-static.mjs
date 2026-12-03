@@ -35,7 +35,7 @@ async function hasOwnedOutput() {
 async function writeSearchMetadata(root, baseUrl) {
   const fieldToolMap = createFieldToolIndex(publicDefinitions);
   const indexableFieldRoutes = FIELD_DIRECTORY.filter(field => fieldToolMap.get(field).length > 0).map(fieldRoute);
-  const routes = ['/', '/about/', '/converters/', '/currency/', '/builder/', '/fields/', '/measure/', '/measure/photo/', '/measure/ar/', '/measure/speed/', ...publicDefinitions.map(definition => `/calculators/${definition.id}/`), ...publicConverterDefinitions.map(definition => `/converters/${definition.id}/`), ...indexableFieldRoutes];
+  const routes = ['/', '/about/', '/converters/', '/currency/', '/builder/', '/scientific/', '/fields/', '/measure/', '/measure/photo/', '/measure/ar/', '/measure/speed/', ...publicDefinitions.map(definition => `/calculators/${definition.id}/`), ...publicConverterDefinitions.map(definition => `/converters/${definition.id}/`), ...indexableFieldRoutes];
   const entries = routes.map(route => `  <url><loc>${new URL(route, baseUrl).href}</loc></url>`).join('\n');
   await writeFile(resolve(root, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries}\n</urlset>\n`, 'utf8');
   for (let start = 0; start < routes.length; start += 32) {

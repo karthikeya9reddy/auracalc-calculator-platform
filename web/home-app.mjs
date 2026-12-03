@@ -185,6 +185,14 @@ function renderCatalog() {
       const currencyMatch = /currency|exchange|forex|\b(?:usd|eur|inr|gbp|jpy|dollar|rupee|euro|yen)\b/i.test(query);
       const builderMatch = /builder|build (?:a |my |your )?calculator|custom (?:formula|calculator)|create (?:a |my |your )?calculator/i.test(query);
       if (matchingMeasurements.length) { const section = node('section', 'search-result-group'); section.append(node('h3', '', 'Measurement tools')); const links = node('div', 'search-result-links'); for (const tool of matchingMeasurements) { const link = node('a', '', tool.title); link.href = tool.href; links.append(link); } section.append(links); additions.append(section); extraMatches += matchingMeasurements.length; }
+      if (/\b(scientific|arithmetic|keypad|trigonometry|factorial)\b/i.test(query)) {
+        const link = node('a', '', 'Scientific calculator');
+        link.href = '/scientific/';
+        const group = node('div', 'search-result-links');
+        group.append(link);
+        additions.append(group);
+        extraMatches++;
+      }
       if (builderMatch) { const section = node('section', 'search-result-group'); section.append(node('h3', '', 'Build your own')); const links = node('div', 'search-result-links'); const link = node('a', '', 'Personal formula builder'); link.href = '/builder/'; links.append(link); section.append(links); additions.append(section); extraMatches++; }
       if (matchingFields.length) {
         const section = node('section', 'search-result-group'); section.append(node('h3', '', 'Fields'));

@@ -44,6 +44,8 @@ import { foodEnergyFromLabel } from './food-energy-from-label.mjs';
 import { verifiedPilot } from './verified-pilot.mjs';
 import { studentPlanning } from './student-planning.mjs';
 
+import { integerArithmetic } from './integer-arithmetic.mjs';
+
 const formulaDefinitions = [
   percentageChange,
   rectangleArea,
@@ -88,6 +90,7 @@ const formulaDefinitions = [
   foodEnergyFromLabel,
   ...verifiedPilot,
   ...studentPlanning,
+  ...integerArithmetic,
 ];
 
 export const publicDefinitions = Object.freeze(formulaDefinitions.map(definition => Object.freeze({

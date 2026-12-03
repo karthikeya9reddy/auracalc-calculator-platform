@@ -1,0 +1,15 @@
+# Reforge expansion tracker
+
+Baseline commit `12bc19f1` contains 303 formula definitions and 3,038 directed converter definitions. The independent scientific workspace and converter routes do not count toward the formula expansion target.
+
+| Registered ID and route | Calculation | Evidence |
+| --- | --- | --- |
+| /calculators/greatest-common-divisor/ | Largest common divisor using Euclidean remainders | Compare against enumeration of all divisors for 156 pairs, zero handling and rejection of fractions. |
+| /calculators/modular-multiplicative-inverse/ | Invert a residue using a Bézout coefficient | Exhaustively search residues for each tested modulus from 2 through 12, including negatives and no-solution cases. |
+| /calculators/simultaneous-remainders/ | First coincidence and repeat period for two integer cycles | Enumerate agreements with noncoprime periods, incompatible offsets, periods of one and near-limit inputs. Chrome submitted a working form for the 8 modulo 15 example. |
+
+The three definitions share the educational registry and mathematical source, with individual descriptions, worked steps and limits. The source is MIT 18.781 lectures 2 and 5. No independent human reviewer has signed off. See `test/catalog/integer-arithmetic.test.mjs` and `test/web/calculator-result-browser.test.mjs`.
+
+After this batch the source registry contains 306 formula tools and 3,080 converters. The 42 additional directed conversions add m/min and mm/s to ten existing speed units, including both directions between the new units. Tests include a known scale in both directions and the catalog-wide round trip. No converter was counted as a formula tool.
+
+Of 200 proposed formula tools, three are implemented. All other entries in the expansion plan have candidate status. Select and verify cohorts independently. The candidate matrix is a planning inventory; individual sources and comparison with existing formulas remain release gates.

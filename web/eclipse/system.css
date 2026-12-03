@@ -533,3 +533,8 @@ body :is(.button-primary,.run-button,.measure-button-primary,.search-mini,.turn-
  .converter-directory .directory-links a::after{transform:translate(-4px,3px);transition:transform .2s var(--ease),opacity .18s}
  .converter-directory .directory-links a:is(:hover,:focus-visible)::after{transform:none}
 }
+
+/* Keep the method readable at browser zoom and the answer below sticky navigation. */
+.calculator-runtime .result-card { scroll-margin-block-start: 6rem; }
+.tool-method-info :is(p,li) { max-inline-size: 72ch; font-size: 1rem; line-height: 1.65; overflow-wrap: anywhere; }
+.tool-method-info .method-source small { display: block; font-size: .875rem; line-height: 1.55; }

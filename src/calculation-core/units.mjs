@@ -201,6 +201,8 @@ addUnit('ft/h', 'ft/h', VELOCITY, 0.3048 / 3600);
 addUnit('in/s', 'in/s', VELOCITY, 0.0254);
 addUnit('cm/s', 'cm/s', VELOCITY, 0.01);
 addUnit('km/s', 'km/s', VELOCITY, 1000);
+addUnit('m/min', 'm/min', VELOCITY, 1 / 60);
+addUnit('mm/s', 'mm/s', VELOCITY, 0.001);
 addUnit('m/s2', 'm/s²', ACCELERATION);
 addUnit('Hz', 'Hz', FREQUENCY);
 addUnit('Bq', 'Bq', FREQUENCY);

@@ -28,3 +28,13 @@ test('search understands natural intent, bounded typos, quantities and strict sh
   assert.equal(matchesSearchText('kilometer','m'),false);
   assert.equal(matchesSearchText('capital','calorie'),false);
 });
+
+test('plain-language Reforge benchmarks resolve to usable calculator IDs',()=>{
+  const index=makeSearchIndex(listPublicCalculators());
+  for(const [query,id] of [
+    ['I want to find how much percentage my salary increased','percentage-change'],
+    ['How many tiles do I need for my room?','tile-quantity-estimate'],
+    ['How quickly is this moving?','average-speed'],
+    ['how big a group fits both counts','greatest-common-divisor']
+  ]) assert.equal(searchIndex(index,query,1)[0]?.id,id);
+});
