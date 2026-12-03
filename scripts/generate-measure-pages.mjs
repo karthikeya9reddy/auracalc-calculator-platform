@@ -14,6 +14,7 @@ export async function generateMeasurePages(root, webRoot = resolve(root, 'web'))
     const page = original.replace('<body class="measure-page">', `<body class="measure-page" data-measure-default="${mode.id}">`)
       .replace('<title>Visual Measurement Lab | AuraCalc</title>', `<title>${mode.title} | AuraCalc</title>`)
       .replace('content="Explore photo measurements, optional AI guidance, live AR distance and device speed in AuraCalc."', `content="${mode.description}"`)
+      .replace('<h1>Measurement <span>Lab.</span></h1>', `<h1>${mode.title}</h1>`)
       .replace('<link rel="icon"', `<link rel="canonical" href="/measure/${mode.id}/">\n  <link rel="icon"`);
     await writeFile(resolve(folder, 'index.html'), page, 'utf8');
   }

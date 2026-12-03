@@ -27,6 +27,15 @@ assert.deepEqual(urls,new Set(expectedRoutes.map(route=>origin+route)),'Sitemap 
 const expectedFieldListings=new Map([...createFieldToolIndex(publicDefinitions)].map(([name,tools])=>
   [fieldRoute(name),new Set(tools.map(tool=>'/calculators/'+encodeURIComponent(tool.id)+'/'))]));
 const verifiedUrls = new Set();
+const localScripts = new Set();
+const localStyles = new Set();
+function auditPageMarkup(html, route) {
+  assert.equal((html.match(/<h1\b/g) || []).length, 1, route + ' needs one page title');
+  const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map(match => match[1]);
+  assert.equal(new Set(ids).size, ids.length, route + ' has duplicate IDs');
+  for (const match of html.matchAll(/<script\b[^>]*\bsrc="(\/[^"]+)"/g)) localScripts.add(match[1]);
+  for (const match of html.matchAll(/<link\b[^>]*\brel="stylesheet"[^>]*\bhref="(\/[^"]+)"/g)) localStyles.add(match[1]);
+}
 const robots = await readFile(join(root, 'robots.txt'), 'utf8');
 assert.ok(robots.includes('Sitemap: ' + origin + '/sitemap.xml'));
 for (const url of urls) {
@@ -36,6 +45,7 @@ for (const url of urls) {
   const html = await readFile(join(root, pathname.slice(1), 'index.html'), 'utf8');
   assert.ok(html.includes('<link rel="canonical" href="' + url + '">'), url);
   assert.ok(html.includes('<meta property="og:url" content="' + url + '">'), url + ' needs a matching social preview URL');
+  auditPageMarkup(html, pathname);
   verifiedUrls.add(url);
 }
 const aboutRoute = origin + '/about/';
@@ -46,7 +56,6 @@ assert.equal(about.replace(/^ *<link rel="canonical" href="[^"]+">\r?\n/m, '').r
   (await readFile('web/about/index.html', 'utf8')).replaceAll('\r\n', '\n'));
 const counts = {};
 const excluded = [];
-const localScripts = new Set();
 for (const family of ['calculators', 'converters', 'fields']) {
   const folders = (await readdir(join(root, family), { withFileTypes: true })).filter(entry => entry.isDirectory());
   counts[family] = folders.length;
@@ -59,10 +68,7 @@ for (const family of ['calculators', 'converters', 'fields']) {
         assert.deepEqual(actual,expectedFieldListings.get(route),route+' directory membership differs from registry');
       }
       assert.ok(html.includes('/aura-theme.css'), route);
-      assert.equal((html.match(/<h1\b/g) || []).length, 1, route + ' needs one page title');
-      const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map(match => match[1]);
-      assert.equal(new Set(ids).size, ids.length, route + ' has duplicate IDs');
-      for (const match of html.matchAll(/<script\b[^>]*\bsrc="(\/[^"]+)"/g)) localScripts.add(match[1]);
+      auditPageMarkup(html, route);
       if (html.includes('content="noindex,follow"')) {
         assert.equal(family, 'fields', route);
         assert.ok(!urls.has(origin + route), route);
@@ -89,7 +95,7 @@ for (const path of assets) {
   assert.deepEqual(await readFile(join(root, path)), await readFile(join('web', path)), path);
 }
 const deployedHome = await readFile(join(root, 'index.html'), 'utf8');
-for (const path of localScripts) await readFile(join(root, path));
+for (const path of [...localScripts, ...localStyles]) await readFile(join(root, path));
 for (const name of ['operators-wide.webp', 'operators-mobile.webp']) {
   const bytes = await readFile(join(root, 'eclipse', name));
   assert.ok(bytes.length < 120 * 1024, name + ' exceeds the homepage artwork budget');
@@ -106,6 +112,6 @@ for (const [, route] of shell.matchAll(/'(\/[^']*)'/g)) {
 assert.ok(worker.includes('/eclipse/opening.mjs') && worker.includes('/eclipse/operators-mobile.webp') && worker.includes('const justStored'));
 console.log(JSON.stringify({ generated: counts, verifiedSitemapEntries: urls.size,
   intentionallyExcludedEmptyFields: excluded.sort(), assetsVerified: assets.length,
-  sharedPageScripts: localScripts.size, titlesAndIdsVerified: true,
+  sharedPageScripts: localScripts.size, sharedPageStyles: localStyles.size, titlesAndIdsVerified: true,
   verificationFilesMatch: true, indexedCanonicalsAndThemeVerified: true }, null, 2));
 
