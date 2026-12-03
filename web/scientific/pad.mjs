@@ -1,4 +1,7 @@
 import { parseFormula, evaluateFormulaDetailed } from '../builder-core.mjs';
+import { registerServiceWorker } from '../offline-registration.mjs';
+
+registerServiceWorker();
 const $ = id => document.getElementById(id);
 const field = $('expression');
 let memory = null;

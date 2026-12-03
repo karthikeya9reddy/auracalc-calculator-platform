@@ -550,6 +550,21 @@ browserCheck('scientific transfers and mobile homepage examples', async ({send,e
     await send('Emulation.clearDeviceMetricsOverride');
 });
 
+browserCheck('scientific pad can reload and calculate offline after a direct first visit', async ({send,visit,evaluate})=>{
+  await send('Network.setBypassServiceWorker',{bypass:false});
+  await visit('/scientific/','#keys button');
+  await waitFor(()=>evaluate('!!navigator.serviceWorker.controller'),'installed offline shell');
+  await send('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
+  await evaluate('window.beforeOfflineReload=true');
+  await send('Page.reload',{ignoreCache:true});
+  await waitFor(()=>evaluate("!window.beforeOfflineReload && !!document.querySelector('#keys button')"),'offline keypad');
+  assert.equal(await evaluate(`(() => {
+    document.querySelector('#expression').value='sqrt(144)+2^4';
+    document.querySelector('#pad').requestSubmit();
+    return document.querySelector('#answer').textContent;
+  })()`),'28');
+});
+
 browserCheck('measurement instruments and calculator handoffs', async ({evaluate,visit,state})=>{
     await visit('/calculators/simultaneous-remainders/');
     await evaluate(`(() => {

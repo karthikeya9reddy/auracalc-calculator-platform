@@ -1,3 +1,4 @@
+import { registerServiceWorker } from './offline-registration.mjs';
 import { createSensitivityControl } from './eclipse/sensitivity.mjs';
 import { installWorkspaceNavigation } from './eclipse/workspace-nav.mjs';
 import { listPublicCalculators, listPublicConverters } from '/catalog/public/index.mjs';
@@ -1707,10 +1708,6 @@ function setupKeyboardShortcut() {
   });
 }
 
-async function registerServiceWorker() {
-  if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
-  try { await navigator.serviceWorker.register('/sw.js'); } catch { /* Offline support is an enhancement, not a calculator dependency. */ }
-}
 
 async function setupSponsoredPlacements() {
   await mountSponsoredPlacements();
