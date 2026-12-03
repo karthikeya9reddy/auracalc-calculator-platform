@@ -17,7 +17,7 @@
 
 ## Current Reforge scope
 
-At the owner's stop point for catalog expansion, the experiment has 344 formula calculators, 41 above the 303-tool baseline. The build includes 3,080 converter pages and 48 research fields. The local regression suite passed all 224 tests with Chrome enabled. The static audit verified 3,478 sitemap URLs, 32 source-matched assets and the existence of every offline shell file. The browser tests exercised the scientific pad, measurement workflows and feedback recovery with simulated device and mail responses. Earlier figures below describe earlier checkpoints.
+At the owner's stop point for catalog expansion, the experiment has 344 formula calculators, 41 above the 303-tool baseline. The build includes 3,080 converter pages and 48 research fields. At commit `970c531e`, all 225 tests passed with Chrome enabled and zero skipped. The rebuilt static site audit verified 3,478 sitemap URLs, 32 source-matched assets and every offline shell file. It also checked 10 page scripts and eight stylesheets referenced by the audited pages. The browser tests exercised the scientific pad, measurement workflows and feedback recovery with simulated device and mail responses. Earlier figures below describe earlier checkpoints.
 
 The owner authorized merging the experiment into main after the release checks pass. Real-device GPS error, camera tracking in a measured scene, AR distance accuracy and owner receipt of submitted feedback still need external evidence. [Measurement field checks](docs/REFORGE_FIELD_CHECKS.md)
 

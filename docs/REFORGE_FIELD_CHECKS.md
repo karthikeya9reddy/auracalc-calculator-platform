@@ -2,6 +2,19 @@
 
 The owner reports location availability on a Poco X6 Pro and unavailable AR on another phone. Device browser, AR runtime support, permission state, location quality and field accuracy have not been independently established. The field tests below are pending.
 
+## Record the release evidence
+
+Use the same experiment build throughout a test session. Record its Git commit, date, device model, operating system, browser version and the reference method. Attach the coordinate-free speed log where applicable. A passing fallback check shows how the interface handles an unsupported browser. Accuracy evidence requires compatible hardware.
+
+| Check | Evidence to capture |
+| --- | --- |
+| GPS on Poco X6 Pro | Desk and walking observations, plus a comparison against an independent speed reference when available. Record withheld readings and gaps alongside errors. |
+| Photo measurement | Measure known lengths in a real photograph. Include a reference and target on the same plane, plus an oblique or poorly lit scene to document limitations. Verify that canceling the camera preview and selecting an unreadable replacement preserve the original calibration. |
+| Live AR | On supported hardware, compare surface distances and camera-to-marker ranges with measured references. Interrupt tracking between marks and verify the first point resets when position tracking is lost. On unsupported hardware, verify the Photo Measurement fallback preserves an existing photo. |
+| Moving object tracking | Compare the local prototype against timed travel over known distances on the calibrated plane. Record the effect of poor texture, occlusion and out-of-plane motion. |
+
+For the Gmail check, confirm that the report ID shown in the feedback form matches the one delivered to the recipient inbox. The [relay instructions](../integrations/gmail/README.md) cover setup and verification. Keep inbox contents out of the repository.
+
 ## Device travel speed
 
 Open /measure/speed/ on the experiment build over HTTPS. Choose Record this session, then Start. Logging is optional and memory-only. Download the CSV before resetting or leaving. Report browser/version, date, device, environment and reference method separately. The log excludes coordinates.
@@ -38,6 +51,6 @@ In /measure/ar/, choose the image attached to a rigid, flat moving object and en
 
 ### Trip distance and measurement transfers
 
-Trip distance integrates adjacent accepted speed samples over their observed time intervals. Pausing, losing a fix or exceeding the freshness window excludes the gap. Compare a continuous trial against independently measured distance and record coverage separately. A 10 m/s synthetic trip lasting one observed second displayed 10 m in Chrome.
+Trip distance integrates adjacent accepted device speed samples over their observed time intervals. When a phone reports positions without speed, it uses the resolved position interval and counts its duration once. Pausing, losing a fix or exceeding the freshness window excludes the gap. Compare a continuous trial against independently measured distance and record coverage separately. A 10 m/s synthetic trip lasting one observed second displayed 10 m in Chrome.
 
 A camera-to-marker range and a surface-to-surface reading retain distinct methods when transferred to a calculator. A three-point photo angle carries its image-plane method. The transfer records the time of measurement, including when an earlier notebook entry is selected again.
