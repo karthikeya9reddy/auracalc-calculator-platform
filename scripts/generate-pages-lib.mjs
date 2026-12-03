@@ -90,35 +90,7 @@ export async function generateCalculatorPages(root = scriptRoot, webRoot = resol
     await writeGenerated(resolve(folder, 'index.html'), page);
   }
   await generateFieldPages(root, calculatorDefinitions, webRoot);
-  const definitions = calculatorDefinitions;
-  const converterRouteLines = converterDefinitions.map(definition => `  '/converters/${definition.id}/',`).join('\n');
-  const workerPath = resolve(webRoot, 'sw.js');
-  const worker = await readFile(workerPath, 'utf8');
-  const routeLines = definitions.map(definition => `  '/calculators/${definition.id}/',`).join('\n');
-  const updatedWorker = worker.replace(
-    /  \/\/ GENERATED_CALCULATOR_ROUTES_START[\s\S]*?  \/\/ GENERATED_CALCULATOR_ROUTES_END/,
-    `  // GENERATED_CALCULATOR_ROUTES_START\n${routeLines}\n  // GENERATED_CALCULATOR_ROUTES_END`,
-  );
-  if (updatedWorker === worker && !worker.includes('GENERATED_CALCULATOR_ROUTES_START')) {
-    throw new Error('Service worker calculator-route markers are missing.');
-  }
-  const updatedConverterWorker = updatedWorker.replace(
-    /  \/\/ GENERATED_CONVERTER_ROUTES_START[\s\S]*?  \/\/ GENERATED_CONVERTER_ROUTES_END/,
-    `  // GENERATED_CONVERTER_ROUTES_START\n${converterRouteLines}\n  // GENERATED_CONVERTER_ROUTES_END`,
-  );
-  if (updatedConverterWorker === updatedWorker && !worker.includes('GENERATED_CONVERTER_ROUTES_START')) {
-    throw new Error('Service worker converter-route markers are missing.');
-  }
-  const fieldRouteLines = FIELD_DIRECTORY.map(field => `  '${fieldRoute(field)}',`).join('\n');
-  const finalWorker = updatedConverterWorker.replace(
-    /  \/\/ GENERATED_FIELD_ROUTES_START[\s\S]*?  \/\/ GENERATED_FIELD_ROUTES_END/,
-    `  // GENERATED_FIELD_ROUTES_START\n${fieldRouteLines}\n  // GENERATED_FIELD_ROUTES_END`,
-  );
-  if (finalWorker === updatedConverterWorker && !worker.includes('GENERATED_FIELD_ROUTES_START')) {
-    throw new Error('Service worker field-route markers are missing.');
-  }
-  await writeGenerated(workerPath, finalWorker);
-  return Object.freeze({ calculators: definitions.length, converters: converterDefinitions.length });
+  return Object.freeze({ calculators: calculatorDefinitions.length, converters: converterDefinitions.length });
 }
 
 export async function generateFieldPages(root = scriptRoot, definitions = listPublicCalculators(), webRoot = resolve(root, 'web')) {

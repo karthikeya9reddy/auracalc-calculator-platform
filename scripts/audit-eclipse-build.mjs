@@ -65,7 +65,7 @@ assert.deepEqual(verifiedUrls, urls, 'Each sitemap entry must have a correspondi
 const assets = (await readdir('web/eclipse')).map(name => 'eclipse/' + name);
 assets.push('vendor/gsap.min.js', 'app.mjs', 'home-app.mjs', 'sw.js', 'aura-theme.css', 'report.css',
   'google107c576fa62d0500.html', 'BingSiteAuth.xml', 'vendor/LENIS-LICENSE.txt', 'icon.svg', '404.html', '_headers');
-for (const path of assets.filter(path => path !== 'sw.js')) {
+for (const path of assets) {
   assert.deepEqual(await readFile(join(root, path)), await readFile(join('web', path)), path);
 }
 const deployedHome = await readFile(join(root, 'index.html'), 'utf8');

@@ -68,7 +68,13 @@ const server = createServer(async (request, response) => {
     response.writeHead(405, { Allow: 'GET, HEAD' }).end('Method not allowed');
     return;
   }
-  const url = new URL(request.url || '/', 'http://localhost');
+  let url;
+  try {
+    url = new URL(request.url || '/', 'http://localhost');
+  } catch {
+    response.writeHead(400).end('Invalid request URL');
+    return;
+  }
   let file = await chooseFile(url.pathname);
   const status = file ? 200 : 404;
   if (!file && request.headers.accept?.includes('text/html')) file = await chooseFile('/404.html');
@@ -87,7 +93,10 @@ const server = createServer(async (request, response) => {
   if (request.method === 'HEAD') response.end();
   else {
     const { createReadStream } = await import('node:fs');
-    createReadStream(file).pipe(response);
+    const stream = createReadStream(file);
+    stream.on('error', () => response.destroy());
+    response.on('close', () => stream.destroy());
+    stream.pipe(response);
   }
 });
 

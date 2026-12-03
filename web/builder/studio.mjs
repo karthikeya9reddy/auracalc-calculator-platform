@@ -21,7 +21,14 @@ const templates = [
 function node(tag,text,className) { const el=document.createElement(tag); if(text!==undefined)el.textContent=text;if(className)el.className=className;return el; }
 function readSaved() { try { const data=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(data)?data.filter(r=>typeof r?.name==='string' && typeof r.expression==='string').slice(0,20):[]; }catch{return [];} }
 function rawValues() { return Object.fromEntries([...form.querySelectorAll('input')].map(i=>[i.name,i.value])); }
-function invalidate() {lastResult=null;$('builder-result').textContent='—';for(const id of ['builder-history','builder-pin','builder-export'])$(id).disabled=true;$('builder-steps').replaceChildren();$('builder-sweep-result').replaceChildren();}
+function clearSweep() { $('builder-sweep-result').replaceChildren(); }
+
+for (const id of ['builder-from', 'builder-to']) {
+  $(id).addEventListener('input', clearSweep);
+}
+$('builder-sweep-variable').addEventListener('change', clearSweep);
+
+function invalidate() {lastResult=null;$('builder-result').textContent='—';for(const id of ['builder-history','builder-pin','builder-export'])$(id).disabled=true;$('builder-steps').replaceChildren();clearSweep();}
 function prepare(preset=null) {
   const previous=preset || rawValues(); invalidate();
   try {
@@ -52,7 +59,7 @@ function renderSaved() {
   const list=$('builder-saved');list.replaceChildren();const records=readSaved();
   $('builder-saved-count').textContent=String(records.length);
   if(!records.length){list.append(node('p','Your reusable calculators will appear here.','studio-empty'));return;}
-  for(const record of records){const row=node('article',undefined,'studio-saved');const open=node('button');open.type='button';open.className='studio-saved-open';open.append(node('strong',record.name),node('code',record.expression));open.addEventListener('click',()=>{name.value=record.name;formula.value=record.expression;scenarios=[];renderScenarios();prepare(record.values||{});$('builder-sweep-result').replaceChildren();formula.focus();});const remove=node('button','Remove','studio-text-button');remove.type='button';remove.setAttribute('aria-label',`Remove saved ${record.name}`);remove.addEventListener('click',()=>{try{localStorage.setItem(key,JSON.stringify(readSaved().filter(r=>r.name!==record.name)));renderSaved();}catch{status.textContent='Your browser could not update saved calculators.';}});row.append(open,remove);list.append(row);}
+  for(const record of records){const row=node('article',undefined,'studio-saved');const open=node('button');open.type='button';open.className='studio-saved-open';open.append(node('strong',record.name),node('code',record.expression));open.addEventListener('click',()=>{name.value=record.name;formula.value=record.expression;scenarios=[];renderScenarios();prepare(record.values||{});formula.focus();});const remove=node('button','Remove','studio-text-button');remove.type='button';remove.setAttribute('aria-label',`Remove saved ${record.name}`);remove.addEventListener('click',()=>{try{localStorage.setItem(key,JSON.stringify(readSaved().filter(r=>r.name!==record.name)));renderSaved();}catch{status.textContent='Your browser could not update saved calculators.';}});row.append(open,remove);list.append(row);}
 }
 function renderScenarios(){
   const target=$('builder-scenarios');target.replaceChildren();
@@ -92,7 +99,7 @@ function download(text,filename){const url=URL.createObjectURL(new Blob([text],{
 $('builder-prepare').addEventListener('click',()=>prepare());
 $('builder-run').addEventListener('click',run);
 form.addEventListener('submit',e=>{e.preventDefault();run();});
-formula.addEventListener('input',()=>{invalidate();$('builder-sweep-result').replaceChildren();status.textContent='Formula edited. Set up inputs or calculate; matching input values are retained.';});
+formula.addEventListener('input',()=>{invalidate();status.textContent='Formula edited. Set up inputs or calculate; matching input values are retained.';});
 formula.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();run();}});
 $('builder-template').addEventListener('change', event => {
   const [title, expression, preset] = templates[Number(event.target.value)];
