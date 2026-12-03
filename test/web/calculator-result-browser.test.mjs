@@ -602,6 +602,41 @@ browserCheck('scientific pad can reload and calculate offline after a direct fir
   })()`),'28');
 });
 
+browserCheck('feedback retries use one report ID and preserve edits during delivery',async ({visit,evaluate})=>{
+  await visit('/','#feedbackForm');
+  await evaluate(`(() => {
+    const nativeFetch=window.fetch.bind(window);
+    window.attempts=[];
+    window.fetch=(url,options={})=>{
+      if(url!=='/api/feedback')return nativeFetch(url,options);
+      if(options.method!=='POST')return Promise.resolve(Response.json({enabled:true}));
+      const report=JSON.parse(options.body);
+      window.attempts.push(report);
+      if(window.attempts.length===1)return Promise.resolve(Response.json({accepted:false},{status:429}));
+      if(window.attempts.length===2)return new Promise((resolve,reject)=>options.signal.addEventListener('abort',()=>reject(new Error('Timed out')),{once:true}));
+      return new Promise(resolve=>window.accept=()=>resolve(Response.json({accepted:true,id:report.id})));
+    };
+  })()`);
+  await evaluate("import('/app.mjs').then(()=>true)");
+  await waitFor(()=>evaluate("document.querySelector('#sendFeedback').closest('form').scrollIntoView({behavior:'instant',block:'center'}); !document.querySelector('#sendFeedback').hidden"),'enabled local test inbox');
+  await evaluate(`(() => {
+    document.querySelector('#feedbackType').value='usability';
+    document.querySelector('#feedbackMessage').value='Original report';
+    document.querySelector('#sendFeedback').click();
+  })()`);
+  await waitFor(()=>evaluate("document.querySelector('#feedbackStatus').textContent.includes('busy')"),'retry feedback');
+  await evaluate(`(() => {
+    const schedule=window.setTimeout;
+    window.setTimeout=(fn,ms,...args)=>schedule(fn,ms===20000?10:ms,...args);
+    try { document.querySelector('#sendFeedback').click(); } finally { window.setTimeout=schedule; }
+  })()`);
+  await waitFor(()=>evaluate("document.querySelector('#feedbackStatus').textContent.includes('could not be confirmed') && !document.querySelector('#sendFeedback').disabled"),'timed-out send');
+  assert.equal(await evaluate("document.querySelector('#feedbackMessage').value"),'Original report');
+  await evaluate("document.querySelector('#sendFeedback').click();document.querySelector('#feedbackMessage').value='A second report';window.accept()");
+  await waitFor(()=>evaluate("document.querySelector('#feedbackStatus').textContent.includes('Accepted')"),'accepted receipt');
+  assert.deepEqual(await evaluate("[window.attempts.length,new Set(window.attempts.map(r=>r.id)).size,document.querySelector('#feedbackMessage').value]"),[3,1,'A second report']);
+});
+
 browserCheck('invalid replacement uploads preserve the original photo resource',async ({visit,evaluate})=>{
   await visit('/measure/photo/','#photo-file');
   await evaluate("import('/measure/measure.mjs').then(()=>true)");

@@ -1620,9 +1620,11 @@ function setupFeedback() {
       if (!message) { status.textContent = 'Write a message first.'; return; }
       if (!report || report.message !== message || report.type !== type) report = {id:crypto.randomUUID(),type,message};
       send.disabled = true;
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 20000);
       status.textContent = 'Sending feedback…';
       try {
-        const result = await fetch('/api/feedback',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(report)});
+        const result = await fetch('/api/feedback',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(report),signal:controller.signal});
         if (result.status === 429) { status.textContent='The feedback inbox is busy. Try again later or use Email feedback.'; return; }
         const receipt = await result.json();
         if (!result.ok || !receipt.accepted || receipt.id !== report.id) throw new Error();
@@ -1633,7 +1635,7 @@ function setupFeedback() {
         }
         report = null;
       } catch { status.textContent = 'Delivery could not be confirmed. Your message is still here.'; }
-      finally { send.disabled = false; }
+      finally { clearTimeout(timeout); send.disabled = false; }
     });
   }
   const email = form.querySelector('#emailFeedback');
