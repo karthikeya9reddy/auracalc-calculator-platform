@@ -484,6 +484,37 @@ browserCheck('published calculator forms reproduce reference answers', async ({v
     }
 });
 
+browserCheck('lifetime and percentile calculators handle boundaries and corrections', async ({visit,evaluate})=>{
+  await visit('/calculators/weibull-lifetime-probability/');
+  const shares=await evaluate(`(() => {
+    const form=document.querySelector('.calculator-form');
+    for(const [name,value] of Object.entries({age:60,'age-unit':'min',scale:1,'scale-unit':'h',shape:2})) form.elements.namedItem(name).value=value;
+    form.requestSubmit();
+    return [...document.querySelectorAll('.calculation-visual rect[data-share]')].map(rect=>rect.width.baseVal.value);
+  })()`);
+  assert.equal(shares.length,2);
+  assert.ok(Math.abs(shares[0]/(shares[0]+shares[1])-1/Math.E)<1e-6);
+  await visit('/calculators/logistic-percentile-cutoff/');
+  const recovered=await evaluate(`(() => {
+    const form=document.querySelector('.calculator-form');
+    const output=()=>document.querySelector('.result-main strong')?.textContent;
+    form.elements.namedItem('location').value=-3;
+    form.elements.scale.value=2;
+    form.elements.p.value=.5;
+    form.requestSubmit();
+    const median=output();
+    form.elements.p.value=1;
+    form.requestSubmit();
+    const error=form.querySelector('[role=alert]');
+    const rejected=!error.hidden && /between zero and one/.test(error.textContent) && !output();
+    form.elements.p.value=.75;
+    form.requestSubmit();
+    return [Number(median),rejected,error.hidden,Number(output())];
+  })()`);
+  assert.deepEqual(recovered.slice(0,3),[-3,true,true]);
+  assert.ok(Math.abs(recovered[3]-(-3+2*Math.log(3)))<1e-5);
+});
+
 browserCheck('scientific transfers and mobile homepage examples', async ({send,evaluate,visit})=>{
     await visit('/calculators/rectangle-area/');
     await evaluate(`(() => { const f=document.querySelector('.calculator-form');f.elements.namedItem('length').value=34500;f.elements.namedItem('length-unit').value='cm';f.elements.width.value=345;f.requestSubmit(); })()`);

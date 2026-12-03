@@ -2,6 +2,7 @@ import { formatResultNumber } from './result-number.mjs';
 const NS = 'http://www.w3.org/2000/svg';
 
 const PROFILES = {
+  'weibull-lifetime-probability': ['process','Survival and failure at the selected age'],
   'two-dice-target-sum': ['process','Distribution of sums for the two dice'],
   'board-cut-yield': ['process', 'Board material allocation'],
   'two-disk-overlap': ['geometry', 'Shared area of the two disks'],
@@ -415,6 +416,17 @@ function renderGearPair(svg, definition, result, locale) {
 }
 
 function renderProcess(svg, definition, result, locale) {
+  if (definition.id === 'weibull-lifetime-probability') {
+    const survival=result.outputs.survival.value;
+    const failure=result.outputs.failure.value;
+    const percent=new Intl.NumberFormat(locale,{style:'percent',maximumSignificantDigits:4});
+    const width=380, start=48, split=start+width*survival;
+    svg.append(element('rect',{x:start,y:77,width:width*survival,height:30,fill:'var(--tide, #185266)','data-share':'survival'}));
+    svg.append(element('rect',{x:split,y:77,width:width*failure,height:30,fill:'var(--copper, #b86439)','data-share':'failure'}));
+    label(svg,start,59,'Surviving · '+percent.format(survival));
+    label(svg,start,144,'Failed by this age · '+percent.format(failure));
+    return;
+  }
   if (definition.id === 'two-dice-target-sum') {
     const a=inputMagnitude(result,'a'), b=inputMagnitude(result,'b'), target=inputMagnitude(result,'target');
     const last=a+b, peak=Math.min(a,b), width=360/(last-1);
