@@ -26,13 +26,14 @@ for (const url of urls) {
   if (/^\/(calculators|converters|fields)\/.+\/$/.test(pathname)) continue;
   const html = await readFile(join(root, pathname.slice(1), 'index.html'), 'utf8');
   assert.ok(html.includes('<link rel="canonical" href="' + url + '">'), url);
+  assert.ok(html.includes('<meta property="og:url" content="' + url + '">'), url + ' needs a matching social preview URL');
   verifiedUrls.add(url);
 }
 const aboutRoute = origin + '/about/';
 assert.ok(urls.has(aboutRoute), 'The public information page belongs in the sitemap');
 const about = await readFile(join(root, 'about/index.html'), 'utf8');
 assert.ok(about.includes('<link rel="canonical" href="' + aboutRoute + '">'));
-assert.equal(about.replace(/^ *<link rel="canonical" href="[^"]+">\r?\n/m, '').replaceAll('\r\n', '\n'),
+assert.equal(about.replace(/^ *<link rel="canonical" href="[^"]+">\r?\n/m, '').replace(/^ *<meta property="og:url" content="[^"]+">\r?\n/m, '').replaceAll('\r\n', '\n'),
   (await readFile('web/about/index.html', 'utf8')).replaceAll('\r\n', '\n'));
 const counts = {};
 const excluded = [];
@@ -55,6 +56,10 @@ for (const family of ['calculators', 'converters', 'fields']) {
         excluded.push(route);
       } else {
         assert.ok(html.includes('<link rel="canonical" href="' + origin + route + '">'), route);
+        assert.ok(html.includes('<meta property="og:url" content="' + origin + route + '">'), route + ' needs a matching social preview URL');
+        const structuredData = html.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)?.[1];
+        assert.ok(structuredData, route + ' needs structured page data');
+        assert.equal(JSON.parse(structuredData).url, origin + route, route + ' structured data must use its canonical URL');
         assert.ok(urls.has(origin + route), route);
         verifiedUrls.add(origin + route);
       }
@@ -75,7 +80,7 @@ for (const name of ['operators-wide.webp', 'operators-mobile.webp']) {
   assert.ok(bytes.length < 120 * 1024, name + ' exceeds the homepage artwork budget');
   assert.equal(bytes.toString('ascii', 8, 12), 'WEBP');
 }
-assert.equal(deployedHome.replace(/^ *<link rel="canonical" href="[^"]+">\r?\n/m, '').replaceAll('\r\n', '\n'),
+assert.equal(deployedHome.replace(/^ *<link rel="canonical" href="[^"]+">\r?\n/m, '').replace(/^ *<meta property="og:url" content="[^"]+">\r?\n/m, '').replaceAll('\r\n', '\n'),
   (await readFile('web/index.html', 'utf8')).replaceAll('\r\n', '\n'));
 const worker = await readFile(join(root,'sw.js'),'utf8');
 assert.ok(worker.includes('/eclipse/opening.mjs') && worker.includes('/eclipse/operators-mobile.webp') && worker.includes('const justStored'));

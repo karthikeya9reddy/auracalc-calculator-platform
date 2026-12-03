@@ -8,6 +8,7 @@ import { fieldRoute } from '../catalog/field-route.mjs';
 import { generateCalculatorPages } from './generate-pages-lib.mjs';
 import { generateMeasurePages } from './generate-measure-pages.mjs';
 import { generateStudioPage } from './generate-studio-page.mjs';
+import { getPublicUrl } from './public-url.mjs';
 
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const outputRoot = resolve(projectRoot, 'dist');
@@ -42,18 +43,22 @@ async function writeSearchMetadata(root, baseUrl) {
     await Promise.all(routes.slice(start, start + 32).map(async route => {
       const pageFile = resolve(root, route.slice(1), 'index.html');
       const html = await readFile(pageFile, 'utf8');
-      const canonical = `<link rel="canonical" href="${new URL(route, baseUrl).href}">`;
-      const updated = /<link rel="canonical" href="[^"]*">/.test(html)
+      const canonicalUrl = new URL(route, baseUrl).href;
+      const canonical = `<link rel="canonical" href="${canonicalUrl}">`;
+      const openGraphUrl = `<meta property="og:url" content="${canonicalUrl}">`;
+      let updated = /<link rel="canonical" href="[^"]*">/.test(html)
         ? html.replace(/<link rel="canonical" href="[^"]*">/, canonical)
         : html.replace('</head>', `  ${canonical}\n</head>`);
+      updated = /<meta property="og:url" content="[^"]*">/.test(updated)
+        ? updated.replace(/<meta property="og:url" content="[^"]*">/, openGraphUrl)
+        : updated.replace('</head>', `  ${openGraphUrl}\n</head>`);
       if (updated !== html) await writeFile(pageFile, updated, 'utf8');
     }));
   }
   await writeFile(resolve(root, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${new URL('/sitemap.xml', baseUrl).href}\n`, 'utf8');
 }
 
-const publicUrl = process.env.AURACALC_PUBLIC_URL || process.env.NEXORA_PUBLIC_URL
-  || (process.env.CF_PAGES === '1' ? 'https://auracalc-calculator-platform.pages.dev/' : undefined);
+const publicUrl = getPublicUrl();
 const baseUrl = publicUrl ? new URL(publicUrl) : null;
 if (baseUrl && (baseUrl.protocol !== 'https:' || baseUrl.pathname !== '/' || baseUrl.search || baseUrl.hash
   || baseUrl.username || baseUrl.password)) {

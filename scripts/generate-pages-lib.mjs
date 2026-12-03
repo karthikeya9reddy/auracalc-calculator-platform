@@ -6,6 +6,7 @@ import { FIELD_DIRECTORY } from '../catalog/field-directory.mjs';
 import { createFieldToolIndex } from '../catalog/field-tool-index.mjs';
 import { fieldRoute, fieldSlug } from '../catalog/field-route.mjs';
 import { getUnit } from '../src/calculation-core/index.mjs';
+import { getPublicUrl } from './public-url.mjs';
 
 const scriptRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -37,6 +38,7 @@ export async function generateCalculatorPages(root = scriptRoot, webRoot = resol
   const converterRoot = resolve(webRoot, 'converters');
   const calculatorDefinitions = listPublicCalculators();
   const converterDefinitions = listPublicConverters();
+  const publicUrl = getPublicUrl();
   const calculatorIds = new Set(calculatorDefinitions.map(definition => definition.id));
   for (const entry of await readdir(calculatorRoot, { withFileTypes: true })) {
     if (!entry.isDirectory() || calculatorIds.has(entry.name)) continue;
@@ -61,6 +63,7 @@ export async function generateCalculatorPages(root = scriptRoot, webRoot = resol
       '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: definition.title,
       applicationCategory: isConverter ? 'ConverterApplication' : 'CalculatorApplication', operatingSystem: 'Any modern browser',
       description: definition.description, isAccessibleForFree: true,
+      ...(publicUrl ? { url: new URL(`${routeRoot}/${encodeURIComponent(definition.id)}/`, publicUrl).href } : {}),
     }).replaceAll('<', '\\u003c');
     const page = `<!doctype html>
 <html lang="en"><head>
@@ -124,6 +127,7 @@ export async function generateCalculatorPages(root = scriptRoot, webRoot = resol
 export async function generateFieldPages(root = scriptRoot, definitions = listPublicCalculators(), webRoot = resolve(root, 'web')) {
   const outputRoot = resolve(webRoot, 'fields');
   const fieldToolMap = createFieldToolIndex(definitions);
+  const publicUrl = getPublicUrl();
   const slugs = new Set();
   for (const [index, field] of FIELD_DIRECTORY.entries()) {
     const slug = fieldSlug(field);
@@ -135,19 +139,18 @@ export async function generateFieldPages(root = scriptRoot, definitions = listPu
     const pageDescription = tools.length
       ? `Browse ${tools.length} currently released calculators tagged for ${field} on AuraCalc, with methods, source links, and documented limits.`
       : `Explore AuraCalc's research directory for ${field}. No calculator has been released for this field yet; suggest a tool for future development.`;
-    const publicOrigin = process.env.AURACALC_PUBLIC_URL || process.env.NEXORA_PUBLIC_URL;
     const structuredData = JSON.stringify({
       '@context': 'https://schema.org',
       '@type': 'CollectionPage',
       name: `${field} calculators`,
       description: pageDescription,
-      ...(publicOrigin ? { url: new URL(route, publicOrigin).href } : {}),
+      ...(publicUrl ? { url: new URL(route, publicUrl).href } : {}),
       mainEntity: {
         '@type': 'ItemList',
         numberOfItems: tools.length,
         itemListElement: tools.map((definition, toolIndex) => ({
           '@type': 'ListItem', position: toolIndex + 1,
-          ...(publicOrigin ? { url: new URL(`/calculators/${definition.id}/`, publicOrigin).href } : {}), name: definition.title,
+          ...(publicUrl ? { url: new URL(`/calculators/${definition.id}/`, publicUrl).href } : {}), name: definition.title,
         })),
       },
     }).replaceAll('<', '\\u003c');
@@ -187,7 +190,6 @@ export async function generateFieldPages(root = scriptRoot, definitions = listPu
     const folder = resolve(outputRoot, slug);
     await writeGenerated(resolve(folder, 'index.html'), page);
   }
-  const publicOrigin = process.env.AURACALC_PUBLIC_URL || process.env.NEXORA_PUBLIC_URL;
   const populatedFields = FIELD_DIRECTORY.filter(field => fieldToolMap.get(field).length > 0).length;
   const directoryDescription = `Browse all ${FIELD_DIRECTORY.length} AuraCalc research fields. Open any field to see its complete currently released calculator list and coverage status.`;
   const directorySchema = JSON.stringify({
@@ -195,13 +197,13 @@ export async function generateFieldPages(root = scriptRoot, definitions = listPu
     '@type': 'CollectionPage',
     name: 'Calculator fields',
     description: directoryDescription,
-    ...(publicOrigin ? { url: new URL('/fields/', publicOrigin).href } : {}),
+    ...(publicUrl ? { url: new URL('/fields/', publicUrl).href } : {}),
     mainEntity: {
       '@type': 'ItemList',
       numberOfItems: FIELD_DIRECTORY.length,
       itemListElement: FIELD_DIRECTORY.map((field, index) => ({
         '@type': 'ListItem', position: index + 1,
-        ...(publicOrigin ? { url: new URL(fieldRoute(field), publicOrigin).href } : {}), name: field,
+        ...(publicUrl ? { url: new URL(fieldRoute(field), publicUrl).href } : {}), name: field,
       })),
     },
   }).replaceAll('<', '\\u003c');
