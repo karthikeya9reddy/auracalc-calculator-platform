@@ -68,10 +68,12 @@ $('mode').addEventListener('change',()=>{
   $('functions').hidden=standard;
   $('keypad').classList.toggle('standard',standard);
 });
+let returnTo;
 try {
   const incoming=JSON.parse(sessionStorage.getItem('auracalc.pad-input.v1'));
   sessionStorage.removeItem('auracalc.pad-input.v1');
   if(incoming && Number.isFinite(incoming.number)){
+    returnTo=incoming.returnTo;
     field.value=String(incoming.number);
     $('origin').textContent=incoming.source+' · '+incoming.label+'. Arithmetic uses the displayed numeric value.';
     $('origin').hidden=false;
@@ -82,6 +84,7 @@ const examples = new Map([
 ]);
 const example=examples.get(location.hash);
 if(example){
+  returnTo=undefined;
   field.value=example[0];
   $('angle').value=example[1];
   $('origin').hidden=true;
@@ -123,9 +126,11 @@ function choose(tool) {
     button.addEventListener('click', () => {
       if (result === null || !dialog.open || selectedTool !== tool) return;
       try {
+        const original = tool.id === returnTo?.calculatorId && tool.version === returnTo.version ? returnTo : null;
         sessionStorage.setItem('nexora.restore.v1', JSON.stringify({
           calculatorId:tool.id, fromScientific:input.id,
-          inputs:{[input.id]:{value:result,unit:input.canonicalUnit}}
+          currencyCode:original?.currencyCode,
+          inputs:{...original?.inputs,[input.id]:{value:result,unit:input.canonicalUnit}}
         }));
         location.href='/calculators/'+encodeURIComponent(tool.id)+'/';
       } catch { $('transfer-status').textContent='This browser could not transfer the value. Copy the result to continue.'; }
@@ -139,10 +144,11 @@ function draw() {
   const query = search.value.toLowerCase().trim();
   const terms = query.split(/\s+/).filter(Boolean);
   const matches = catalog.filter(item=>terms.every(term=>item.text.includes(term)));
+  if(!query && returnTo) matches.sort((a,b)=>Number(b.tool.id===returnTo.calculatorId)-Number(a.tool.id===returnTo.calculatorId));
   if(query) matches.sort((a,b)=>Number(b.title.startsWith(query))-Number(a.title.startsWith(query)));
   choices.replaceChildren();
   for(const item of matches.slice(0,visibleLimit)){
-    const button=buttonWithText(item.tool.title,item.tool.category);
+    const button=buttonWithText(item.tool.title,item.tool.id===returnTo?.calculatorId && item.tool.version===returnTo.version ? 'Return to your inputs' : item.tool.category);
     button.addEventListener('click',()=>choose(item.tool));
     choices.append(button);
   }

@@ -521,6 +521,7 @@ function renderCalculatorPage(definition, runtime) {
   let pendingMeasurement = null;
   if (restoration?.calculatorId === definition.id) {
     restoredInputs = restoration.inputs;
+    if (CURRENCY_CODES.has(restoration.currencyCode)) activeCurrencyCode = restoration.currencyCode;
     const fromPad=definition.inputs.find(input=>input.id===restoration.fromScientific);
     if(fromPad) restorationNotice='Filled '+fromPad.label+' from your scientific result. Review or edit it before calculating.';
     if (restoration.methodVersion && restoration.methodVersion !== definition.version) {
@@ -722,7 +723,7 @@ function numericOutput(outputField, outputRecord, unitId = outputRecord.unit) {
   return unitId === outputRecord.unit ? outputRecord.value : convertValue(outputRecord.value, outputRecord.unit, unitId);
 }
 
-function renderOutputRow(definition, outputField, result, primary, selectedUnits, currencyCode = activeCurrencyCode) {
+function renderOutputRow(definition, outputField, result, primary, selectedUnits, currencyCode, rawInputs) {
   const record = result.outputs[outputField.id];
   const preferredUnit = selectedUnits[outputField.id] || outputField.canonicalUnit;
   const row = node('div', primary ? 'result-main' : 'result-subitem');
@@ -762,7 +763,8 @@ function renderOutputRow(definition, outputField, result, primary, selectedUnits
     const unitId=selectedUnits[outputField.id] || preferredUnit;
     const number=numericOutput(outputField,record,unitId);
     const label=formatOutput(definition,outputField,record,unitId,currencyCode);
-    if(!safeStorageSet(sessionStorage,'auracalc.pad-input.v1',{number,label,source:definition.title})){
+    if(!safeStorageSet(sessionStorage,'auracalc.pad-input.v1',{number,label,source:definition.title,
+      returnTo:{calculatorId:definition.id,version:definition.version,inputs:rawInputs,currencyCode}})){
       event.preventDefault();showToast('This browser could not transfer the answer.');
     }
   });
@@ -777,10 +779,10 @@ function renderCalculationResult(definition, result, rawInputs, resultCard, hand
   resultCard.append(node('div', 'result-ready-label', '✓ Calculation complete'));
   const outputs = definition.outputs;
   if (result.intermediates?.representation) resultCard.append(node('p', 'result-representation', result.intermediates.representation));
-  if (outputs[0]) resultCard.append(renderOutputRow(definition, outputs[0], result, true, selectedUnits, currencyCode));
+  if (outputs[0]) resultCard.append(renderOutputRow(definition, outputs[0], result, true, selectedUnits, currencyCode, rawInputs));
   if (outputs.length > 1) {
     const subgrid = node('div', 'result-subgrid');
-    for (const outputField of outputs.slice(1)) subgrid.append(renderOutputRow(definition, outputField, result, false, selectedUnits, currencyCode));
+    for (const outputField of outputs.slice(1)) subgrid.append(renderOutputRow(definition, outputField, result, false, selectedUnits, currencyCode, rawInputs));
     resultCard.append(subgrid);
   }
   const answerEnd = resultCard.lastElementChild;

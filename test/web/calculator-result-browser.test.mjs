@@ -486,7 +486,7 @@ browserCheck('published calculator forms reproduce reference answers', async ({v
 
 browserCheck('scientific transfers and mobile homepage examples', async ({send,evaluate,visit})=>{
     await visit('/calculators/rectangle-area/');
-    await evaluate(`(() => { const f=document.querySelector('.calculator-form');f.elements.namedItem('length').value=345;f.elements.width.value=345;f.requestSubmit(); })()`);
+    await evaluate(`(() => { const f=document.querySelector('.calculator-form');f.elements.namedItem('length').value=34500;f.elements.namedItem('length-unit').value='cm';f.elements.width.value=345;f.requestSubmit(); })()`);
     assert.match(await evaluate("document.querySelector('.calculation-visual svg').textContent"),/119,025/);
     await evaluate("document.querySelector('.pad-transfer').click()");
     await waitFor(()=>evaluate("location.pathname==='/scientific/' && document.querySelector('#keys')?.children.length>0"),'scientific keypad after transfer');
@@ -494,6 +494,7 @@ browserCheck('scientific transfers and mobile homepage examples', async ({send,e
     assert.equal(await evaluate("document.querySelector('#continue').hidden"),true);
     await evaluate("document.querySelector('#pad').requestSubmit();document.querySelector('#continue').click()");
     await waitFor(()=>evaluate("document.querySelectorAll('#choices button').length>0"),'calculator destinations');
+    assert.equal(await evaluate("document.querySelector('#choices button small').textContent"),'Return to your inputs');
     await evaluate(`(() => {
       const search=document.querySelector('#destination');
       search.value='no_such_destination';search.dispatchEvent(new Event('input'));
@@ -508,6 +509,11 @@ browserCheck('scientific transfers and mobile homepage examples', async ({send,e
       width.click();
     })()`);
     await waitFor(()=>evaluate("document.querySelector('.calculator-form')?.elements.width?.value.replace(/,/g,'')==='119025'"),'transfer pad result to width');
+    const returned = await evaluate(`(() => {
+      const form = document.querySelector('.calculator-form');
+      return ['length','length-unit','width-unit'].map(name=>form.elements.namedItem(name).value);
+    })()`);
+    assert.deepEqual(returned,['34500','cm','m']);
     await visit('/scientific/', '#keys button');
     const scientific = await evaluate(`(() => {
       const field=document.querySelector('#expression');
