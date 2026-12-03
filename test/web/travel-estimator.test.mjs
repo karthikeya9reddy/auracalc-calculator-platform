@@ -48,3 +48,21 @@ test('trip statistics weight elapsed time and exclude pauses and expired interva
   trip.pause();trip.observe(50,10000);trip.observe(50,20000);
   assert.deepEqual(trip.read(),{peak:50,seconds:5,metres:40,average:8});
 });
+test('position-only distance includes the first resolved segment and uses each interval once',()=>{
+  const sample=trace(), trip=createTripSummary();
+  for(const [time,position] of [[0,0],[2000,20],[3000,50],[10000,400],[12000,410]]){
+    const reading=sample(time,position,null);
+    if(reading.speed===null) trip.pause();
+    else trip.observe(reading.speed,time,reading.intervalStart);
+  }
+  assert.ok(Math.abs(trip.read().metres-60)<.01);
+  assert.equal(trip.read().seconds,5);
+  assert.ok(Math.abs(trip.read().average-12)<.01);
+});
+test('mixed readings avoid overlapping periods and never use an interval mean as endpoint speed',()=>{
+  const trip=createTripSummary();
+  trip.observe(10,0);trip.observe(10,1000);
+  trip.observe(20,2000,0);trip.observe(20,2000,0);
+  trip.observe(5,3000);trip.observe(5,4000);
+  assert.deepEqual(trip.read(),{peak:20,seconds:3,metres:35,average:35/3});
+});

@@ -763,7 +763,7 @@ $('#speed-start').addEventListener('click', () => {
       if (reading.speed === null) {
         clearReading(speedMessages[reading.state]);
       } else {
-        trip.observe(reading.speed, position.timestamp);
+        trip.observe(reading.speed, position.timestamp, reading.intervalStart);
         const needsControls = !speedItem;
         speedItem ??= { kind: 'speed', canonicalUnit: 'm/s' };
         Object.assign(speedItem, { canonicalValue: reading.speed, method: speedMessages[reading.state], measuredAt: new Date(position.timestamp).toISOString() });

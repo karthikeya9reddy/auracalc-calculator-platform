@@ -43,7 +43,8 @@ export function createTravelEstimator(lastTimestampBeforeAcquisition = -Infinity
     previous = point;
     if (!anchor) anchor = point;
     const distance = displacement(anchor, point);
-    const elapsed = (time - anchor.time) / 1000;
+    const intervalStart = anchor.time;
+    const elapsed = (time - intervalStart) / 1000;
     const resolved = elapsed >= 1 && distance > anchor.accuracy + point.accuracy;
     const native = deviceSpeed(fix.speed);
     if (resolved && distance / elapsed > 100) return reacquire('outlier');
@@ -71,7 +72,7 @@ export function createTravelEstimator(lastTimestampBeforeAcquisition = -Infinity
       moving = true;
     }
     if (moving && native !== null && (resolved || elapsed <= 3)) return { state: 'device', speed: native };
-    if (resolved) return { state: 'positions', speed: distance / elapsed };
+    if (resolved) return { state: 'positions', speed: distance / elapsed, intervalStart };
     if (elapsed > 12) {
       anchor = point;
       moving = false;
@@ -83,21 +84,31 @@ export function createTravelEstimator(lastTimestampBeforeAcquisition = -Infinity
 export function createTripSummary() {
   let peak = null;
   let seconds = 0;
-  let integratedSpeed = 0;
+  let metres = 0;
+  let lastObservedTime = -Infinity;
   let previous = null;
   return {
-    observe(speed, time) {
+    observe(speed, time, intervalStart) {
       if (!Number.isFinite(speed) || speed < 0 || !Number.isFinite(time)) return;
-      if (previous && time <= previous.time) return;
+      if (time <= lastObservedTime) return;
       peak = peak === null ? speed : Math.max(peak, speed);
-      if (previous && time - previous.time < maxFixAgeMs) {
-        const dt = (time - previous.time) / 1000;
-        integratedSpeed += dt * (previous.speed + speed) / 2;
+      if (Number.isFinite(intervalStart) && intervalStart < time) {
+        // This speed describes the preceding interval. Count its uncovered portion once.
+        const dt = (time - Math.max(intervalStart,lastObservedTime)) / 1000;
+        metres += speed * dt;
         seconds += dt;
+        previous = null;
+      } else {
+        if (previous && time - previous.time < maxFixAgeMs) {
+          const dt = (time - previous.time) / 1000;
+          metres += dt * (previous.speed + speed) / 2;
+          seconds += dt;
+        }
+        previous = {speed,time};
       }
-      previous = {speed,time};
+      lastObservedTime = time;
     },
     pause() { previous = null; },
-    read() { return {peak,seconds,metres:seconds > 0 ? integratedSpeed : null,average:seconds > 0 ? integratedSpeed / seconds : null}; },
+    read() { return {peak,seconds,metres:seconds > 0 ? metres : null,average:seconds > 0 ? metres / seconds : null}; },
   };
 }
