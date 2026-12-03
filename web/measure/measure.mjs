@@ -36,6 +36,58 @@ let locale = 'en-US';
 let visionRequest = null;
 let visionConfig = 'checking';
 let selectedMeasurement = null;
+const photoEdits = [];
+let editIndex = -1;
+
+function resetPhotoEdits() {
+  photoEdits.length = 0;
+  editIndex = -1;
+  selectedMeasurement = null;
+}
+
+function sameEntries(a, b) {
+  return a.length === b.length && a.every((entry, i) => entry === b[i]);
+}
+
+function rememberPhotoEdit() {
+  if (!imageWidth) return;
+  const last = photoEdits[editIndex];
+  if (last && last.mode === mode && last.calibration === calibration &&
+      sameEntries(last.points, points) && sameEntries(last.readings, history)) return;
+  // Individual marks, readings and scale records are immutable once recorded.
+  photoEdits.splice(editIndex + 1);
+  photoEdits.push({mode, points:[...points], calibration, readings:[...history],
+    selectedMeasurement, referenceLength:referenceLength.value, referenceUnit:referenceUnit.value});
+  if (photoEdits.length > 100) photoEdits.shift();
+  editIndex = photoEdits.length - 1;
+}
+
+function restorePhotoEdit(direction) {
+  const next = photoEdits[editIndex + direction];
+  if (!next) return;
+  editIndex += direction;
+  mode = next.mode;
+  points = [...next.points];
+  history = [...next.readings];
+  calibration = next.calibration;
+  selectedMeasurement = next.selectedMeasurement;
+  referenceLength.value = next.referenceLength;
+  referenceUnit.value = next.referenceUnit;
+  if (mode === 'review-width') {
+    $('#span-left').value = points[0].x;
+    $('#span-right').value = points[1].x;
+    $('#accept-width').disabled = false;
+  }
+  const reading = history.find(item => item.id === selectedMeasurement);
+  if (reading) showMeasurement(reading);
+  else {
+    output.hidden = true;
+    handoffList.hidden = true;
+    handoffList.replaceChildren();
+  }
+  renderMeasurements();
+  setStatus(direction < 0 ? 'Measurement edit undone.' : 'Measurement edit restored.');
+}
 
 function visionMessage() {
   if (visionConfig === 'checking') return 'Checking the AI connection…';
@@ -72,6 +124,7 @@ function stopCamera() {
 }
 
 function setImageSource(source, width, height) {
+  resetPhotoEdits();
   visionRequest?.abort();
   $('#vision-answer').hidden = true;
   image.src = source;
@@ -108,7 +161,8 @@ function updateControls() {
   $('#measure-area').disabled = !hasImage;
   $('#measure-angle').disabled = !hasImage;
   $('#finish-area').disabled = mode !== 'area' || points.length < 3;
-  $('#undo-point').disabled = points.length === 0;
+  $('#undo-point').disabled = editIndex <= 0;
+  $('#redo-point').disabled = editIndex + 1 >= photoEdits.length;
   $('#cancel-points').disabled = !mode;
   $('#export-measurements').disabled = history.length === 0;
   $('#scale-record').textContent = calibration ? `Reference: ${format(calibration.length)} ${calibration.unit} · ${format(calibration.pixels)} px` : 'No reference set · length is in pixels';
@@ -118,6 +172,7 @@ function updateControls() {
 }
 
 function renderMeasurements() {
+  rememberPhotoEdit();
   overlay.replaceChildren();
   overlay.style.setProperty('--label-size', `${Math.max(14,imageWidth / 45)}px`);
   const ns = 'http://www.w3.org/2000/svg';
@@ -242,7 +297,7 @@ function renderNotebook(){
     const select=document.createElement('button');select.type='button';select.className='notebook-reading';select.setAttribute('aria-pressed',String(selectedMeasurement===item.id));
     const title=document.createElement('strong');title.textContent=(index+1)+'. '+format(item.value)+' '+item.unit;
     const note=document.createElement('span');note.textContent=item.kind==='angle'?'Image-plane angle':item.reference?'Reference '+format(item.reference.length)+' '+item.reference.unit:'Pixels · no scale';
-    select.append(title,note);select.addEventListener('click',()=>{selectedMeasurement=item.id;showMeasurement(item);renderNotebook();});
+    select.append(title,note);select.addEventListener('click',()=>{selectedMeasurement=item.id;photoEdits[editIndex].selectedMeasurement=item.id;showMeasurement(item);renderNotebook();});
     const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.className='notebook-remove';remove.setAttribute('aria-label','Remove reading '+(index+1));
     remove.addEventListener('click',()=>{history=history.filter(r=>r.id!==item.id);if(selectedMeasurement===item.id){const next=history.at(-1);selectedMeasurement=next?.id;if(next)showMeasurement(next);else{output.hidden=true;handoffList.hidden=true;}}renderMeasurements();});
     row.append(select,remove);list.append(row);
@@ -441,12 +496,8 @@ $('#export-measurements').addEventListener('click',()=>{
   history.forEach((item,i)=>lines.push('',`Reading ${i+1} · ${item.kind}`,`Answer: ${item.value} ${item.unit}`,`Image points: ${item.points.map(p=>`(${p.x}, ${p.y})`).join(' → ')}`,item.reference?`Reference: ${item.reference.length} ${item.reference.unit} across ${item.reference.pixels} pixels · scale ${item.reference.metresPerPixel} m/px`:'No physical scale used.',item.kind==='area'?'Method: simple polygon area × scale²':item.kind==='angle'?'Method: angle between vectors at the middle point (image plane)':'Method: endpoint pixel distance × reference scale (if set).',`Recorded: ${item.at}`));
   const url=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='auracalc-photo-measurements.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 });
-$('#undo-point').addEventListener('click', () => {
-  if (mode === 'review-width') { points=[]; mode='suggest-width'; }
-  else if (points.length) points.pop();
-  else if (history.length) history.pop();
-  renderMeasurements();
-});
+$('#undo-point').addEventListener('click', () => restorePhotoEdit(-1));
+$('#redo-point').addEventListener('click', () => restorePhotoEdit(1));
 $('#clear-marks').addEventListener('click', () => {
   points = [];
   history = [];
@@ -472,12 +523,58 @@ $('#place-coordinate').addEventListener('click', () => {
 });
 
 $('#localeSelect').addEventListener('change', event => { locale = event.target.value; renderMeasurements(); const item=history.find(r=>r.id===selectedMeasurement);if(item)showMeasurement(item);showSpeed(); });
-$('#measure-zoom').addEventListener('input', event => {
-  const zoom = Number(event.target.value);
-  layer.style.width = `${zoom * 100}%`;
-  $('#measure-zoom-value').value = `${format(zoom, 2)}×`;
-});
+const zoomControl = $('#measure-zoom');
+function setPhotoZoom(value) {
+  zoomControl.value = String(value);
+  const zoom = zoomControl.valueAsNumber;
+  layer.style.width = zoom * 100 + '%';
+  $('#measure-zoom-value').value = format(zoom, 2) + '×';
+}
+
+zoomControl.addEventListener('input', () => setPhotoZoom(zoomControl.valueAsNumber));
+
+let pinch = null;
+let suppressPinchClick = false;
+function touchPair(touches) {
+  const [a, b] = touches;
+  return {x:(a.clientX+b.clientX)/2, y:(a.clientY+b.clientY)/2,
+    distance:Math.hypot(a.clientX-b.clientX, a.clientY-b.clientY)};
+}
+
+stage.addEventListener('touchstart', event => {
+  if (event.touches.length === 1) suppressPinchClick = false;
+  if (event.touches.length !== 2 || !imageWidth) { pinch = null; return; }
+  const pair = touchPair(event.touches);
+  const box = layer.getBoundingClientRect();
+  if (!pair.distance || !box.width || !box.height) return;
+  pinch = {zoom:zoomControl.valueAsNumber, distance:pair.distance,
+    x:(pair.x-box.left)/box.width, y:(pair.y-box.top)/box.height};
+  suppressPinchClick = true;
+  event.preventDefault();
+}, {passive:false});
+
+stage.addEventListener('touchmove', event => {
+  if (!pinch || event.touches.length !== 2) return;
+  event.preventDefault();
+  const pair = touchPair(event.touches);
+  setPhotoZoom(pinch.zoom * pair.distance / pinch.distance);
+  const box = layer.getBoundingClientRect();
+  stage.scrollLeft += box.left + pinch.x*box.width - pair.x;
+  stage.scrollTop += box.top + pinch.y*box.height - pair.y;
+}, {passive:false});
+
+for (const type of ['touchend','touchcancel']) {
+  stage.addEventListener(type, () => { pinch = null; }, {passive:true});
+}
+// Some mobile browsers emit a compatibility click when the last finger lifts.
+stage.addEventListener('click', event => {
+  if (suppressPinchClick && event.detail > 0) {
+    event.stopPropagation();
+    suppressPinchClick = false;
+  }
+}, true);
 $('#reset-measurement').addEventListener('click', () => {
+  resetPhotoEdits();
   visionRequest?.abort();
   stopCamera();
   imageInput.value = '';

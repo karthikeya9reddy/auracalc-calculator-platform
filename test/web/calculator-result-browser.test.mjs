@@ -455,6 +455,30 @@ test('browser calculator exposes actions only for the current valid inputs', { s
     assert.equal(reviewed[0], 48);
     assert.equal(reviewed[1], true);
     assert.match(reviewed[2], /42\s*px/);
+    const photoEdits = await evaluate(`(() => {
+      const get = id => document.getElementById(id);
+      const state = () => [get('notebook-count').textContent, get('measurement-output').hidden,
+        get('review-width').hidden, get('redo-point').disabled];
+      const stage = get('measurement-stage');
+      const box = stage.getBoundingClientRect();
+      const finger = x => new Touch({identifier:x, target:stage, clientX:box.left+x, clientY:box.top+15});
+      for (const [type, xs] of [['touchstart',[10,30]],['touchmove',[5,45]],['touchend',[]]]) {
+        stage.dispatchEvent(new TouchEvent(type,{bubbles:true,cancelable:true,touches:xs.map(finger)}));
+      }
+      if (get('measure-zoom').valueAsNumber !== 2 || get('measure-zoom-value').value !== '2×') throw Error('Pinch scale mismatch');
+      get('undo-point').click();
+      const undone = state();
+      get('redo-point').click();
+      const redone = state();
+      get('clear-marks').click();
+      get('undo-point').click();
+      const recovered = get('measurement-value').textContent;
+      get('measure-length').click();
+      const branched = get('redo-point').disabled;
+      get('reset-measurement').click();
+      return [undone, redone, recovered, branched, get('undo-point').disabled, get('redo-point').disabled];
+    })()`);
+    assert.deepEqual(photoEdits, [['0',true,false,false],['1',false,true,true],'42 px',true,true,true]);
     await visit('/measure/speed/', '#speed-start');
     await waitFor(() => evaluate("document.querySelector('[data-measure-panel=speed]').hidden === false"), 'speed panel');
     const speedStates = await evaluate(`(() => {
