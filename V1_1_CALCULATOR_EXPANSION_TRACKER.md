@@ -19,3 +19,7 @@ The current registry contains 313 formula tools and 3,080 converter routes. Of 2
 ### Geometry batch
 
 Four further tools bring the registry to 317 formula calculators (14 of the planned 200 Reforge additions). The public forms for spherical cap volume, conical frustum volume, ellipse eccentricity and circular segment area were submitted in headless Chrome. The Node geometry tests compare solid volumes with independent disk integrations, recover a known eccentricity under unit scaling, check complementary segments against the full disk, and exercise tiny angles. The catalog-wide unit test exposed round-off between equivalent semi-axis lengths. The ellipse tool now explicitly documents and applies its machine-precision equality criterion. The 186 other candidates are pending.
+
+### Triangle, projection and disk geometry
+
+The Reforge catalog now contains 18 new formula tools (321 total). Four new public forms calculate an incircle radius from side lengths, a circumcenter from three vertices, the nearest point on a finite segment, and disk overlap. The tests cover invalid triangles, endpoint clamping, concentric disks, near tangencies and widely separated radius scales. Independent checks compare the overlap against integrated vertical slices and verify the circumcenter against all three vertices. Chrome submitted each form and inspected geometric proportions in the disk-overlap, ellipse and frustum illustrations. The other 182 proposed additions remain candidates.

@@ -15,6 +15,8 @@ function representativeValue(field) {
 }
 
 const auditOverrides = Object.freeze({
+  'triangle-circumcenter': {ax:0,ay:0,bx:4,by:0,cx:0,cy:3},
+  'point-to-segment-distance': {ax:0,ay:0,bx:4,by:0,px:2,py:3},
   'break-even-analysis': { 'selling-price': 2, 'variable-cost': 1 },
   'model-weight-memory': { 'bits-per-parameter': 4 },
   'led-series-resistor': { 'supply-voltage': 5, 'led-voltage': 2 },

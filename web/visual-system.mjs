@@ -1,6 +1,9 @@
 const NS = 'http://www.w3.org/2000/svg';
 
 const PROFILES = {
+  'two-disk-overlap': ['geometry', 'Shared area of the two disks'],
+  'ellipse-eccentricity': ['geometry', 'Ellipse and its two foci'],
+  'conical-frustum-volume': ['geometry', 'Axial section of the tapered solid'],
   'rectangle-area': ['geometry', 'Rectangle dimensions and area'],
   'rectangular-prism-volume': ['geometry', 'Rectangular prism dimensions and volume'],
   'circle-area-circumference': ['geometry', 'Circle radius, circumference, and area'],
@@ -133,10 +136,38 @@ function relativeSketchLengths(values, maximum, minimum = 34) {
   return values.map(value => Math.max(minimum, maximum * Math.abs(Number(value) || 0) / largest));
 }
 
+let diskDiagramCount = 0;
 function renderGeometry(svg, id, definition, result, locale) {
   const common = { fill: 'rgba(236,193,158,.12)', stroke: 'var(--copper, #ecc19e)', 'stroke-width': 2.5 };
   const detail = { stroke: 'var(--glacier, #b2d9d8)', 'stroke-width': 1.5, 'stroke-dasharray': '5 5', fill: 'none' };
-  if (id === 'circle-area-circumference' || id === 'sphere-volume') {
+  if (id === 'two-disk-overlap') {
+    const r = inputMagnitude(result, 'r'), s = inputMagnitude(result, 's'), d = inputMagnitude(result, 'd');
+    const left = Math.min(-r, d-s), right = Math.max(r, d+s);
+    const span = Math.max(right-left, 2*Math.max(r,s), Number.MIN_VALUE);
+    const px = value => (value/span)*126;
+    const cx = 160-px((left+right)/2);
+    const first = {cx,cy:90,r:px(r)}, second = {cx:cx+px(d),cy:90,r:px(s)};
+    const clip = element('clipPath', {id:'disk-clip-'+(++diskDiagramCount)});
+    clip.append(element('circle', first));
+    svg.append(clip, element('circle', {...first,...common}), element('circle', {...second,...common}),
+      element('circle', {...second,fill:'var(--copper, #ecc19e)','clip-path':'url(#'+clip.getAttribute('id')+')'}));
+  } else if (id === 'ellipse-eccentricity') {
+    const longest = Math.max(inputMagnitude(result,'axis1'), inputMagnitude(result,'axis2'));
+    const shortest = Math.min(inputMagnitude(result,'axis1'), inputMagnitude(result,'axis2'));
+    const focalOffset = 63*result.outputs.eccentricity.value;
+    svg.append(element('ellipse', {cx:160,cy:90,rx:63,ry:63*(shortest/longest),...common}));
+    for (const x of new Set([160-focalOffset,160+focalOffset])) {
+      svg.append(element('circle',{cx:x,cy:90,r:3,fill:'currentColor'}));
+    }
+    label(svg, 135, 177, focalOffset ? 'Two foci' : 'Coincident foci');
+  } else if (id === 'conical-frustum-volume') {
+    const bottom = inputMagnitude(result,'base'), top = inputMagnitude(result,'top'), height = inputMagnitude(result,'height');
+    const size = Math.max(2*bottom,2*top,height,Number.MIN_VALUE);
+    const baseHalf = 124*(bottom/size), topHalf = 124*(top/size), halfHeight = 62*(height/size);
+    const low = 90+halfHeight, high = 90-halfHeight;
+    svg.append(element('polygon',{points:[[160-baseHalf,low],[160+baseHalf,low],[160+topHalf,high],[160-topHalf,high]].map(p=>p.join(',')).join(' '),...common}));
+    svg.append(element('path',{d:'M160 '+high+'V'+low,...detail}));
+  } else if (id === 'circle-area-circumference' || id === 'sphere-volume') {
     const radius = scaledSketchExtent(inputMagnitude(result, 'radius'), 34, 68);
     svg.append(element('circle', { cx: 128, cy: 92, r: radius, ...common, class: id === 'sphere-volume' ? 'visual-3d-sphere' : 'visual-geometry-face' }));
     if (id === 'sphere-volume') {

@@ -386,6 +386,10 @@ test('browser calculator exposes actions only for the current valid inputs', { s
       assert.equal(actual,expected,slug);
     }
     for (const [slug, values, expected] of [
+      ['triangle-inradius', {a:3,b:4,c:5}, 1],
+      ['triangle-circumcenter', {ax:-3,ay:0,bx:3,by:0,cx:0,cy:3}, 0],
+      ['point-to-segment-distance', {px:-3,py:4,ax:0,ay:0,bx:5,by:0}, 5],
+      ['two-disk-overlap', {r:3,s:1,d:1}, Math.PI],
       ['spherical-cap-volume', {radius:3,height:3}, 18*Math.PI],
       ['conical-frustum-volume', {base:2,top:2,height:3}, 12*Math.PI],
       ['ellipse-eccentricity', {axis1:4,axis2:5}, 0.6],
@@ -399,6 +403,29 @@ test('browser calculator exposes actions only for the current valid inputs', { s
         return document.querySelector('.result-main strong')?.textContent;
       })()`);
       assert.ok(Math.abs(parseFloat(result)-expected) < 0.001, slug+' returned '+result);
+      if (slug === 'two-disk-overlap') {
+        const clipped = await evaluate(`(() => {
+          const lens=document.querySelector('.calculation-visual circle[clip-path]');
+          const mask=document.querySelector('.calculation-visual clipPath circle');
+          return [lens?.r.baseVal.value,mask?.r.baseVal.value];
+        })()`);
+        assert.ok(clipped[0]>0 && Math.abs(clipped[1]/clipped[0]-3)<1e-5);
+      }
+      if (slug === 'ellipse-eccentricity') {
+        const ratio=await evaluate(`(() => {
+          const shape=document.querySelector('.calculation-visual ellipse');
+          return shape.ry.baseVal.value/shape.rx.baseVal.value;
+        })()`);
+        assert.ok(Math.abs(ratio-0.8)<1e-5);
+      }
+      if (slug === 'conical-frustum-volume') {
+        const sides=await evaluate(`(() => {
+          const vertices=document.querySelector('.calculation-visual polygon').points;
+          return [vertices[1].x-vertices[0].x,vertices[2].x-vertices[3].x,vertices[0].y-vertices[3].y];
+        })()`);
+        assert.equal(sides[0],sides[1]);
+        assert.ok(Math.abs(sides[2]/sides[0]-.75)<1e-5);
+      }
     }
     await visit('/scientific/', '#keys button');
     const scientific = await evaluate(`(() => {
