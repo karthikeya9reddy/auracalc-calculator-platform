@@ -557,6 +557,20 @@ browserCheck('scientific transfers and mobile homepage examples', async ({send,e
       return [answer,document.querySelector('#answer').textContent,document.querySelector('#copy').disabled];
     })()`);
     assert.deepEqual(scientific,['10.5','—',true]);
+    await send('Emulation.setDeviceMetricsOverride',{width:320,height:700,deviceScaleFactor:1,mobile:true});
+    await visit('/scientific/','#keys button');
+    const keypad=await evaluate(`(() => {
+      const buttons=[...document.querySelectorAll('#keys button')];
+      for(const sign of ['7','+','8','=']) {
+        const button=buttons.find(key=>key.textContent===sign);
+        button.dispatchEvent(new PointerEvent('click',{pointerType:'touch',bubbles:true,cancelable:true}));
+      }
+      return [document.querySelector('#answer').textContent,
+        document.activeElement!==document.querySelector('#expression'),
+        document.documentElement.scrollWidth<=innerWidth,
+        buttons.every(button=>button.getBoundingClientRect().height>=44)];
+    })()`);
+    assert.deepEqual(keypad,['15',true,true,true]);
     await send('Emulation.setDeviceMetricsOverride',{width:360,height:780,deviceScaleFactor:1,mobile:true});
     await visit('/','#opening-art');
     await evaluate("import('/eclipse/opening.mjs').then(()=>true)");

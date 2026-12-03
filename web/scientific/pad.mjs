@@ -21,7 +21,6 @@ $('angle').addEventListener('change', invalidate);
 function insert(text, start = field.selectionStart, end = field.selectionEnd) {
   if (field.value.length - (end-start) + text.length > field.maxLength) return;
   field.setRangeText(text, start, end, 'end');
-  field.focus();
   invalidate();
 }
 function calculate(event) {
@@ -49,7 +48,11 @@ function key(group, label, action, accessibleName) {
   b.type = action ? 'button' : 'submit';
   b.textContent = label;
   if (accessibleName) b.setAttribute('aria-label',accessibleName);
-  if (action) b.addEventListener('click',action);
+  if (action) b.addEventListener('click', event => {
+    const previousExpression = field.value;
+    action();
+    if (event.pointerType === 'mouse' && field.value !== previousExpression) field.focus({preventScroll:true});
+  });
   $(group).append(b);
 }
 for (const [label,text] of [['7','7'],['8','8'],['9','9'],['÷','/'],['4','4'],['5','5'],['6','6'],['×','*'],['1','1'],['2','2'],['3','3'],['−','-'],['0','0'],['.','.'],['(','('],['+','+'],[')',')']]) key('keys',label,()=>insert(text));
