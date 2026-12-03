@@ -520,6 +520,8 @@ function renderCalculatorPage(definition, runtime) {
   let pendingMeasurement = null;
   if (restoration?.calculatorId === definition.id) {
     restoredInputs = restoration.inputs;
+    const fromPad=definition.inputs.find(input=>input.id===restoration.fromScientific);
+    if(fromPad) restorationNotice='Filled '+fromPad.label+' from your scientific result. Review or edit it before calculating.';
     if (restoration.methodVersion && restoration.methodVersion !== definition.version) {
       restorationNotice = `Inputs restored from ${restoration.methodVersion}. This is a new run on method ${definition.version}; the saved result remains unchanged in history.`;
     }
@@ -539,7 +541,7 @@ function renderCalculatorPage(definition, runtime) {
       try {
         const carriedValue = convertValue(Number(measurementPayload.value), measurementPayload.unit, inputField.canonicalUnit);
         restoredInputs = { ...(restoredInputs || {}), [inputField.id]: { value: carriedValue, unit: inputField.canonicalUnit } };
-        pendingMeasurement = { source: 'Visual Measurement Lab', method: String(measurementPayload.method || 'Photo-based estimate from a known reference and user-marked points.'), measuredAt: measurementPayload.measuredAt || null };
+        pendingMeasurement = { source: ['Device speedometer','AR image range','AR surface measurement'].includes(measurementPayload.source) ? measurementPayload.source : 'Visual Measurement Lab', method: String(measurementPayload.method || 'Photo-based estimate from a known reference and user-marked points.'), measuredAt: measurementPayload.measuredAt || null };
         workflowContext = { ...(workflowContext || {}), visualMeasurement: pendingMeasurement };
       } catch { /* Ignore invalid or incompatible measurement payloads and keep the calculator usable. */ }
     }
@@ -753,6 +755,17 @@ function renderOutputRow(definition, outputField, result, primary, selectedUnits
     control.append(label, select);
     row.append(control);
   }
+  const pad = node('a','pad-transfer','Use in scientific calculator ↗');
+  pad.href='/scientific/';
+  pad.addEventListener('click',event=>{
+    const unitId=selectedUnits[outputField.id] || preferredUnit;
+    const number=numericOutput(outputField,record,unitId);
+    const label=formatOutput(definition,outputField,record,unitId,currencyCode);
+    if(!safeStorageSet(sessionStorage,'auracalc.pad-input.v1',{number,label,source:definition.title})){
+      event.preventDefault();showToast('This browser could not transfer the answer.');
+    }
+  });
+  row.append(pad);
   return row;
 }
 
@@ -859,7 +872,10 @@ function renderCalculationResult(definition, result, rawInputs, resultCard, hand
   if (primary) {
     const reading = node('div','result-reading');
     primary.before(reading);
-    reading.append(primary,details);
+    reading.append(primary);
+    const more=resultCard.querySelector('.result-subgrid');
+    if(more)reading.append(more);
+    reading.append(details);
   } else {
     resultCard.append(details);
   }

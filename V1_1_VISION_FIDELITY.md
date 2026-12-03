@@ -39,3 +39,9 @@ Subsequent experiment verification covers 313 formula tools, 3,080 converter rou
 
 Code checkpoints: 6ec79f03 (measurement), d552aa2a (feedback relay), 87244448 (catalog and integrated workflows). Main remains at the pre-Reforge base. No production infrastructure was configured.
 The moving-target AR option measures camera-to-print distance from two tracked poses in the same frame. Chrome exercised a 4 m initial reading, camera motion to 3 m, saving the reading, target motion to 5 m and tracking loss. The saved 3 m reading survived. Real-device image tracking and accuracy remain open. Current catalog evidence covers 339 tools, including 36 additions over the 303-tool baseline.
+
+### December 3 owner interface review
+
+At /scientific/, a successful calculation exposes Use result beside the answer. Search for a calculator by name, category or keywords. Choose its input using the displayed numeric value and unit. The destination opens with an editable field and waits for calculation. An expression edit withdraws the current answer. Chrome exercised a rectangle area of 119,025 m², transfer to arithmetic, unmatched and matching searches, Back, and deliberate reassignment of the numeric result to a width. This is numeric reuse with an explicitly selected target unit.
+
+The mobile homepage uses the existing still artwork. Rapid cover changes make only the active artwork and its link eligible for display. Five page families were viewed at 360 and 1280 CSS pixels: homepage, scientific calculator, converters, a research field, and an input guide. The visual check confirmed the guide is readable and the scientific transfer fits the narrow viewport. Physical-device scroll performance still requires measurement.

@@ -457,6 +457,29 @@ test('browser calculator exposes actions only for the current valid inputs', { s
         assert.ok(Math.abs(sides[2]/sides[0]-.75)<1e-5);
       }
     }
+    await visit('/calculators/rectangle-area/');
+    await evaluate(`(() => { const f=document.querySelector('.calculator-form');f.elements.namedItem('length').value=345;f.elements.width.value=345;f.requestSubmit(); })()`);
+    assert.match(await evaluate("document.querySelector('.calculation-visual svg').textContent"),/119,025/);
+    await evaluate("document.querySelector('.pad-transfer').click()");
+    await waitFor(()=>evaluate("location.pathname==='/scientific/' && document.querySelector('#keys')?.children.length>0"),'scientific keypad after transfer');
+    assert.equal(await evaluate("document.querySelector('#expression').value"),'119025',await evaluate("document.querySelector('#origin').textContent"));
+    assert.equal(await evaluate("document.querySelector('#continue').hidden"),true);
+    await evaluate("document.querySelector('#pad').requestSubmit();document.querySelector('#continue').click()");
+    await waitFor(()=>evaluate("document.querySelectorAll('#choices button').length>0"),'calculator destinations');
+    await evaluate(`(() => {
+      const search=document.querySelector('#destination');
+      search.value='no_such_destination';search.dispatchEvent(new Event('input'));
+      if(document.querySelector('#choices button'))throw Error('Unmatched query retained an option');
+      search.value='rectangle';search.dispatchEvent(new Event('input'));
+      const choice=[...document.querySelectorAll('#choices button')].find(b=>b.querySelector('strong').textContent==='Rectangle area and perimeter');
+      choice.click();document.querySelector('#back').click();
+      if(document.activeElement!==search||search.value!=='rectangle')throw Error('Search context lost on Back');
+      document.querySelector('#choices button').click();
+      const width=[...document.querySelectorAll('#target button')].find(b=>b.querySelector('strong').textContent==='Width');
+      if(!width?.textContent.includes('119,025 m'))throw Error('Missing value or unit');
+      width.click();
+    })()`);
+    await waitFor(()=>evaluate("document.querySelector('.calculator-form')?.elements.width?.value.replace(/,/g,'')==='119025'"),'transfer pad result to width');
     await visit('/scientific/', '#keys button');
     const scientific = await evaluate(`(() => {
       const field=document.querySelector('#expression');
@@ -469,6 +492,22 @@ test('browser calculator exposes actions only for the current valid inputs', { s
       return [answer,document.querySelector('#answer').textContent,document.querySelector('#copy').disabled];
     })()`);
     assert.deepEqual(scientific,['10.5','—',true]);
+    await send('Emulation.setDeviceMetricsOverride',{width:360,height:780,deviceScaleFactor:1,mobile:true});
+    await visit('/','#opening-art');
+    await evaluate("import('/eclipse/opening.mjs').then(()=>true)");
+    const mobile=await evaluate(`(() => {
+      const tabs=[...document.querySelectorAll('.cover-switch button')];
+      const steps=[];
+      for(const i of [1,2,1,0]){
+        tabs[i].click();
+        steps.push([...document.querySelectorAll('.art-cover')].filter(c=>getComputedStyle(c).display!=='none').length);
+      }
+      return [steps, getComputedStyle(document.querySelector('.turn-prism')).display,
+        document.querySelector('.art-cover').classList.contains('has-prism'),
+        document.documentElement.scrollWidth<=innerWidth];
+    })()`);
+    assert.deepEqual(mobile,[[1,1,1,1],'none',false,true]);
+    await send('Emulation.clearDeviceMetricsOverride');
     await visit('/calculators/simultaneous-remainders/');
     await evaluate(`(() => {
       const form=document.querySelector('.calculator-form');

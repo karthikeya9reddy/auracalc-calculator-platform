@@ -8,24 +8,22 @@ let turn;
 function selectCover(index) {
   if (index === activeCover) return;
   turn?.cancel();
-  const previous = activeCover;
   activeCover = index;
   scrollPositionDirty = true;
   updatePrism();
   const incoming = covers[index];
   covers.forEach((cover, i) => {
-    cover.hidden = i !== index && i !== previous;
+    cover.hidden = i !== index;
     cover.inert = i !== index;
     cover.classList.toggle('front-cover', i === index);
     switches.children[i].setAttribute('aria-pressed', String(i === index));
   });
-  if (!motion.matches || !incoming.animate) { covers[previous].hidden = true; return; }
-  const direction = index > previous ? 1 : -1;
+  if (!motion.matches || !incoming.animate) return;
   turn = incoming.animate([
-    {clipPath:direction > 0 ? 'polygon(100% 0,100% 0,100% 100%,100% 100%)' : 'polygon(0 0,0 0,0 100%,0 100%)',transform:'scale(1.06)'},
-    {clipPath:'polygon(0 0,100% 0,100% 100%,0 100%)',transform:'scale(1)'}
-  ], {duration:540,easing:'cubic-bezier(.22,.78,.18,1)'});
-  turn.onfinish = () => { covers.forEach((cover,i) => { cover.hidden = i !== activeCover; }); };
+    {opacity:.75,transform:'scale(1.015)'},
+    {opacity:1,transform:'scale(1)'}
+  ], {duration:240,easing:'cubic-bezier(.22,.78,.18,1)'});
+
 }
 switches.hidden = false;
 [...switches.children].forEach((button,i) => button.addEventListener('click', () => selectCover(i)));
@@ -141,8 +139,10 @@ if (!CSS.supports('animation-timeline: view()') && 'IntersectionObserver' in win
 // Each strip joins two cross-sections of the same twisted ribbon. Draw the
 // back facets first so the edges occlude one another as the visitor turns it.
 const surface = stage.querySelector('.prism-surface');
-const pen = surface.getContext('2d', {alpha:false});
+const desktopArt = matchMedia('(min-width: 801px) and (pointer:fine)');
+const pen = desktopArt.matches ? surface.getContext('2d', {alpha:false}) : null;
 const prismButton = stage.querySelector('.turn-prism');
+if (!pen) switches.children[0].textContent='Artwork';
 let angle = -.8;
 let targetAngle = .95;
 let scrollTurn = 0;
@@ -212,7 +212,7 @@ function paintPrism() {
   }
 }
 function updatePrism(){
-  if(!pen || !width || !visible || activeCover || document.hidden){
+  if(!desktopArt.matches || !pen || !width || !visible || activeCover || document.hidden){
     cancelAnimationFrame(prismFrame);prismFrame=previousTime=0;return;
   }
   if(!motion.matches){
@@ -240,6 +240,7 @@ function tickPrism(time){
 if(pen){
   const cover=surface.closest('.art-cover');
   cover.classList.add('has-prism');
+  desktopArt.addEventListener('change',()=>{cover.classList.toggle('has-prism',desktopArt.matches);updatePrism();});
   new ResizeObserver(([entry])=>{
     width=entry.contentRect.width;height=entry.contentRect.height;
     scrollPositionDirty = true;

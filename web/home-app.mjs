@@ -354,13 +354,14 @@ function renderFields() {
   const shown = activeQuery || showAllFields ? visibleFields : visibleFields.filter(name => fieldHighlights.includes(name));
   grid.replaceChildren();
   const mostTools = Math.max(1, ...Array.from(fieldToolMap.values(), tools => tools.length));
-  for (const [index, name] of FIELD_DIRECTORY.entries()) {
+  for (const name of FIELD_DIRECTORY) {
     if (!shown.includes(name)) continue;
     const linked = fieldToolMap.get(name) || [];
     const card = node('a', `field-card${linked.length ? ' has-tools' : ''}`);
     card.href = fieldRoute(name);
     card.setAttribute('aria-label', `Open ${name} field page with ${linked.length} currently released ${linked.length === 1 ? 'calculator' : 'calculators'}`);
-    card.append(node('span', 'field-index', String(index + 1).padStart(2, '0')));
+    const categories=[...new Set(linked.map(tool=>tool.category).filter(Boolean))];
+    if(categories.length) card.append(node('span','field-index',categories.slice(0,2).join(' · ')));
     const copy = node('span', 'field-copy');
     copy.append(node('strong', '', name));
     copy.append(node('small', '', linked.length ? `${linked.length} related general-purpose ${linked.length === 1 ? 'tool' : 'tools'}` : 'Research map · no live tool yet'));

@@ -73,7 +73,7 @@
   .opening-frame { height: clamp(250px,86vw,460px); }
   .opening h1 { font-size: clamp(32px,7.8vw,44px); }
   .opening-foot { grid-template-columns: 1fr auto; font-size: 13px; }
-  .opening-foot a:last-child { display: none; }
+  .opening-foot a:last-child { display:inline-flex;align-items:center;min-height:44px; }
   .opening-header .search-mini { padding: 0 12px; }
   .opening-header .search-mini kbd { display: none; }
   .opening-header .locale-picker { width: 71px; font-size: 12px; }
@@ -82,7 +82,7 @@
   .home-page .opening-header { padding-inline: 10px; }
 }
 @supports(animation-timeline:view()) {
-  @media(prefers-reduced-motion:no-preference) {
+  @media(min-width:801px) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
     .opening-frame { view-timeline-name: --artwork; }
     .opening-frame img { animation: artwork-recede linear both; animation-timeline: --artwork; animation-range: exit 0% exit 90%; }
     @keyframes artwork-recede { to { transform: translateY(7%) scale(1.18); } }
@@ -371,7 +371,7 @@ html:has(.opening-header .nav-links.open){overflow:hidden}
   background:#173549;color:#fff2d9;border:0;border-radius:0;text-decoration:none}
 #field-grid .field-card:nth-child(3n+2){--field-accent:#9dd2c7;background:#193f4e}
 #field-grid .field-card:nth-child(3n){--field-accent:#efa78e;background:#263b50}
-#field-grid .field-index{grid-column:1;padding:0;width:auto;height:auto;background:none;color:var(--field-accent);justify-self:start;font:600 13px var(--mono)}
+#field-grid .field-index{grid-column:1;line-height:1.45;overflow-wrap:anywhere;padding:0;width:auto;height:auto;background:none;color:var(--field-accent);justify-self:start;font:600 13px var(--mono)}
 #field-grid .field-copy{grid-column:1/-1;grid-row:2}
 #field-grid .field-copy strong{font:700 clamp(23px,2.3vw,36px)/1.06 var(--display);color:inherit}
 #field-grid .field-copy small{margin-top:8px;font:500 13px/1.45 var(--sans);color:#d0e1df;text-transform:none}
@@ -387,7 +387,9 @@ html:has(.opening-header .nav-links.open){overflow:hidden}
 @media(prefers-reduced-motion:no-preference){
   #field-grid .field-card{transition:background-color .24s,color .24s}
   #field-grid .field-card::after{transition:transform .32s var(--ease)}
-  #field-grid .field-card:is(:hover,:focus-visible)::after{transform:translate(2px,-3px)}
+  #field-grid .field-card:is(:hover,:focus-visible)::after{transform:translate(4px,-4px)}
+  #field-grid .field-copy{transition:transform .24s var(--ease)}
+  #field-grid .field-card:is(:hover,:focus-visible) .field-copy{transform:translateX(4px)}
   @supports(animation-timeline:view()){
     #fields{view-timeline-name:--field-chapter}
     #fields::before,#fields::after{animation:atlas-tide linear both;animation-timeline:--field-chapter;animation-range:entry 0% exit 100%}

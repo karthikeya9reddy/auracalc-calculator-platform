@@ -1,3 +1,4 @@
+import { formatResultNumber } from './result-number.mjs';
 const NS = 'http://www.w3.org/2000/svg';
 
 const PROFILES = {
@@ -118,7 +119,7 @@ function outputText(definition, result, id, locale) {
   if (!field || !value) return null;
   const isPercent = field.display?.format === 'percent';
   const numeric = isPercent ? value.value * 100 : value.value;
-  const number = new Intl.NumberFormat(locale || 'en-US', { maximumSignificantDigits: 5 }).format(numeric);
+  const number = formatResultNumber(numeric, locale || 'en-US');
   const unit = isPercent ? '%' : field.canonicalUnit === '1' ? '' : field.canonicalUnit;
   return `${field.label}: ${number} ${unit}`.trim();
 }

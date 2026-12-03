@@ -9,6 +9,7 @@ function invalidate() {
   result = null;
   $('answer').textContent = '—';
   $('copy').disabled = true;
+  $('continue').hidden = true;
   $('notice').textContent = '';
 }
 field.addEventListener('input', invalidate);
@@ -29,6 +30,7 @@ function calculate(event) {
     result = evaluateFormulaDetailed(parsed.tree, {}, $('angle').value).value;
     $('answer').textContent = String(result);
     $('copy').disabled = false;
+    $('continue').hidden = false;
     history.unshift(field.value + ' = ' + result + ' (' + $('angle').value + ')');
     history.splice(20);
     $('history').replaceChildren(...history.map(line => Object.assign(document.createElement('li'), {textContent:line})));
@@ -53,7 +55,118 @@ key('keys','Clear',()=>insert('',0,field.value.length));
 key('keys','=',null,'Calculate');
 key('scientific','±',()=>insert('-('+field.value+')',0,field.value.length),'Change sign of expression');
 key('scientific','%',()=>insert('percent('+field.value+')',0,field.value.length),'Percent of expression');
-for(const text of ['^','sqrt(','sin(','cos(','tan(','asin(','acos(','atan(','log(','ln(','exp(','pi()','e()','fact(','perm(','comb(','mod(',',']) key('scientific',text,()=>insert(text));
-key('scientific','MS',()=>{if(result!==null){memory=result;$('notice').textContent='Result stored in memory.';}else $('notice').textContent='Calculate a result first.';},'Store result in memory');
-key('scientific','MR',()=>{if(memory!==null) insert('('+memory+')');else $('notice').textContent='Memory is empty.';},'Recall memory');
-key('scientific','MC',()=>{memory=null;$('notice').textContent='Memory cleared.';},'Clear memory');
+for(const [label,token] of [['xʸ','^'],['√','sqrt('],['π','pi()'],['sin','sin('],['cos','cos('],['tan','tan('],['sin⁻¹','asin('],['cos⁻¹','acos('],['tan⁻¹','atan('],['log','log('],['ln','ln('],['exp','exp('],['e','e()'],['n!','fact('],['mod','mod('],['nPr','perm('],['nCr','comb('],[',',',']]) key(['^','sqrt(','pi()','fact(','ln('].includes(token)?'scientific':'extra-keys',label,()=>insert(token));
+key('extra-keys','MS',()=>{if(result!==null){memory=result;$('notice').textContent='Result stored in memory.';}else $('notice').textContent='Calculate a result first.';},'Store result in memory');
+key('extra-keys','MR',()=>{if(memory!==null) insert('('+memory+')');else $('notice').textContent='Memory is empty.';},'Recall memory');
+key('extra-keys','MC',()=>{memory=null;$('notice').textContent='Memory cleared.';},'Clear memory');
+$('mode').addEventListener('change',()=>{
+  const standard=$('mode').value==='Standard';
+  $('scientific').hidden=standard;
+  $('functions').hidden=standard;
+  $('keypad').classList.toggle('standard',standard);
+});
+try {
+  const incoming=JSON.parse(sessionStorage.getItem('auracalc.pad-input.v1'));
+  sessionStorage.removeItem('auracalc.pad-input.v1');
+  if(incoming && Number.isFinite(incoming.number)){
+    field.value=String(incoming.number);
+    $('origin').textContent=incoming.source+' · '+incoming.label+'. Arithmetic uses the displayed numeric value.';
+    $('origin').hidden=false;
+  }
+} catch { /* The keypad also works without browser storage. */ }
+const dialog = $('send');
+const search = $('destination');
+const choices = $('choices');
+const fields = $('target');
+let catalog;
+let selectedTool;
+let visibleLimit = 8;
+const transferNumber = new Intl.NumberFormat(document.documentElement.lang || 'en', {maximumSignificantDigits:17});
+
+function buttonWithText(title, hint) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  const name = document.createElement('strong');
+  name.textContent = title;
+  const note = document.createElement('small');
+  note.textContent = hint;
+  button.append(name, note);
+  return button;
+}
+function choose(tool) {
+  selectedTool = tool;
+  $('transfer-status').textContent = '';
+  $('browse-step').hidden = true;
+  $('field-step').hidden = false;
+  $('tool-title').textContent = tool.title;
+  fields.replaceChildren();
+  for (const input of tool.inputs) {
+    const unit = input.unitLabel || (input.canonicalUnit === '1' ? '' : input.canonicalUnit);
+    const invalid = (input.integer && !Number.isInteger(result)) ||
+      result < (input.range?.min ?? -Infinity) || result > (input.range?.max ?? Infinity);
+    const preview = transferNumber.format(result) + (unit ? ' ' + unit : '');
+    const button = buttonWithText(input.label, invalid ? preview+' · outside the allowed input range' : preview+' →');
+    button.disabled = invalid;
+    button.addEventListener('click', () => {
+      if (result === null || !dialog.open || selectedTool !== tool) return;
+      try {
+        sessionStorage.setItem('nexora.restore.v1', JSON.stringify({
+          calculatorId:tool.id, fromScientific:input.id,
+          inputs:{[input.id]:{value:result,unit:input.canonicalUnit}}
+        }));
+        location.href='/calculators/'+encodeURIComponent(tool.id)+'/';
+      } catch { $('transfer-status').textContent='This browser could not transfer the value. Copy the result to continue.'; }
+    });
+    fields.append(button);
+  }
+  $('tool-title').focus();
+}
+function draw() {
+  if (!catalog) return;
+  const query = search.value.toLowerCase().trim();
+  const terms = query.split(/\s+/).filter(Boolean);
+  const matches = catalog.filter(item=>terms.every(term=>item.text.includes(term)));
+  if(query) matches.sort((a,b)=>Number(b.title.startsWith(query))-Number(a.title.startsWith(query)));
+  choices.replaceChildren();
+  for(const item of matches.slice(0,visibleLimit)){
+    const button=buttonWithText(item.tool.title,item.tool.category);
+    button.addEventListener('click',()=>choose(item.tool));
+    choices.append(button);
+  }
+  $('more').hidden=matches.length<=visibleLimit;
+  $('transfer-status').textContent=matches.length ? (matches.length===1?'1 matching calculator.':'Showing '+Math.min(visibleLimit,matches.length)+' of '+matches.length+' calculators.') : 'No matches. Try a shorter name or a subject.';
+}
+function browse(){
+  selectedTool=null;
+  $('field-step').hidden=true;
+  $('browse-step').hidden=false;
+  draw();
+  search.focus();
+}
+$('continue').addEventListener('click',async()=>{
+  if(result===null)return;
+  $('transfer-value').textContent=transferNumber.format(result);
+  search.value=''; visibleLimit=8;
+  dialog.showModal();browse();
+  if(!catalog){
+    $('transfer-status').textContent='Loading calculators…';
+    try{
+      const {listPublicCalculators}=await import('../../catalog/public/index.mjs');
+      catalog=listPublicCalculators().filter(tool=>tool.inputs.length).map(tool=>({
+        tool,title:tool.title.toLowerCase(),
+        text:[tool.title,tool.category,...(tool.keywords||[])].join(' ').toLowerCase()
+      }));
+      if(dialog.open)draw();
+    }catch{$('transfer-status').textContent='Unable to load calculators. Close and reopen to retry.';}
+  }
+});
+search.addEventListener('input',()=>{visibleLimit=8;draw();});
+search.addEventListener('keydown',event=>{
+  if(event.key==='ArrowDown'||event.key==='Enter'){
+    event.preventDefault();choices.querySelector('button')?.focus();
+  }
+});
+$('more').addEventListener('click',()=>{const previous=visibleLimit;visibleLimit+=8;draw();choices.children[previous]?.focus();});
+$('back').addEventListener('click',browse);
+$('close-transfer').addEventListener('click',()=>dialog.close());
+dialog.addEventListener('close',()=>{if(result!==null)$('continue').focus();});
