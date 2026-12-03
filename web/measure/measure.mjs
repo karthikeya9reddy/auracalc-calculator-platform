@@ -404,17 +404,11 @@ $('#camera-start').addEventListener('click', async () => {
     $('#camera-start').textContent = 'Close camera';
     stream = acquired;
     video.srcObject = stream;
-    visionRequest?.abort(); imageWidth = 0; imageHeight = 0; calibration = null; points = []; history = []; mode = null; output.hidden = true; handoffList.hidden = true; overlay.replaceChildren(); updateControls();
-    $('#vision-answer').hidden = true; $('#vision-status').textContent = 'Capture a frame before requesting AI analysis.';
     video.hidden = false;
-    image.hidden = true;
-    stage.hidden = false;
-    $('#measure-empty').hidden = true;
-    $('#capture-frame').hidden = false;
     await video.play();
     if (generation !== cameraGeneration) return;
-    if (video.videoWidth && video.videoHeight) layer.style.aspectRatio = `${video.videoWidth} / ${video.videoHeight}`;
-    setStatus('Camera ready. Capture one clear frame, then mark a known length and your measurement points.');
+    $('#capture-frame').hidden = false;
+    setStatus(imageWidth ? 'Camera ready. Capture a frame to replace your current photo and measurements.' : 'Camera ready. Capture a frame to start measuring.');
   } catch (error) {
     if (generation !== cameraGeneration) return;
     stopCamera();

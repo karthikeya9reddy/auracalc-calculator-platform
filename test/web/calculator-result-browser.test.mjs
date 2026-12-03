@@ -602,6 +602,32 @@ browserCheck('scientific pad can reload and calculate offline after a direct fir
   })()`),'28');
 });
 
+browserCheck('closing a live photo preview preserves the calibrated photo',async ({visit,evaluate})=>{
+  await visit('/measure/photo/','#camera-start');
+  await evaluate("import('/measure/measure.mjs').then(()=>true)");
+  await evaluate(`(() => {
+    document.querySelector('#load-demo').click();
+    const canvas=document.createElement('canvas');
+    const ctx=canvas.getContext('2d');
+    const feed=canvas.captureStream(15);
+    window.previewTrack=feed.getVideoTracks()[0];
+    Object.defineProperty(navigator.mediaDevices,'getUserMedia',{value:async()=>feed});
+    document.querySelector('#camera-start').click();
+    window.paint=setInterval(()=>ctx.fillRect(0,0,30,30),60);
+  })()`);
+  await waitFor(()=>evaluate("!document.querySelector('#capture-frame').hidden"),'live preview');
+  const after=await evaluate(`(() => {
+    clearInterval(window.paint);
+    document.querySelector('#camera-start').click();
+    return [window.previewTrack.readyState,document.querySelector('#measurement-image').hidden,
+      document.querySelector('#measurement-overlay .scale-line')!==null,
+      document.querySelector('#scale-record').textContent,document.querySelector('#measure-area').disabled];
+  })()`);
+  assert.deepEqual(after.slice(0,3),['ended',false,true]);
+  assert.match(after[3],/100 cm/);
+  assert.equal(after[4],false);
+});
+
 browserCheck('photo camera releases delayed permission after cancel or backgrounding', async ({visit,evaluate})=>{
   await visit('/measure/photo/','#camera-start');
   await evaluate("import('/measure/measure.mjs').then(()=>true)");
