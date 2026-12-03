@@ -711,6 +711,14 @@ browserCheck('closing a live photo preview preserves the calibrated photo',async
   assert.deepEqual(after.slice(0,3),['ended',false,true]);
   assert.match(after[3],/100 cm/);
   assert.equal(after[4],false);
+  const fallback=await evaluate(`(() => {
+    document.querySelector('[data-measure-mode="ar"]').click();
+    document.querySelector('#ar-photo-fallback').click();
+    return [document.querySelector('[data-measure-panel="photo"]').hidden,
+      document.activeElement.dataset.measureMode,document.querySelector('#scale-record').textContent];
+  })()`);
+  assert.deepEqual(fallback.slice(0,2),[false,'photo']);
+  assert.match(fallback[2],/100 cm/);
 });
 
 browserCheck('photo camera releases delayed permission after cancel or backgrounding', async ({visit,evaluate})=>{

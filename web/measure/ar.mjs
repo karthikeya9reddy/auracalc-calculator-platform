@@ -34,7 +34,7 @@ export function setupAR({ onResult, now = () => performance.now() }) {
   const clearPoint=()=>{clearTimeout(freshnessTimer);freshnessTimer=undefined;first=null;hit=null;markerDistance=null;stabilizer.reset();place.disabled=true;place.textContent=markerMode?'Save current range':'Set first point';value.textContent='';};
   $('#ar-reset-point')?.addEventListener('click',clearPoint);
   $('#ar-check')?.addEventListener('click',async()=>{
-    try{status.textContent=window.isSecureContext&&await navigator.xr?.isSessionSupported('immersive-ar')?'Your browser supports AR sessions. Start to check surface tracking and request permission.':'AR sessions are unavailable on this device or browser. Use Photo + AI to measure a captured image.';}catch{status.textContent='AR support could not be checked. Photo measurement remains available.';}
+    try{status.textContent=window.isSecureContext&&await navigator.xr?.isSessionSupported('immersive-ar')?'Your browser supports AR sessions. Start to check surface tracking and request permission.':'AR sessions are unavailable on this device or browser. Use Photo measurement with a known reference length.';}catch{status.textContent='AR support could not be checked. Photo measurement remains available.';}
   });
   const reset = () => { try { hitSource?.cancel(); } catch {} hitSource = null; session = null; clearPoint(); root.hidden = true; $('#ar-start').disabled = false; target?.setBusy(false); };
   root.addEventListener('beforexrselect', event => event.preventDefault());

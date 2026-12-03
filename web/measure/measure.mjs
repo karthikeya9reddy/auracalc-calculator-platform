@@ -708,6 +708,14 @@ for (const button of document.querySelectorAll('[data-measure-mode]')) button.ad
   if (selected !== 'speed') { stopSpeed(); speedStatus.textContent = 'Stopped. Start again when you need a reading.'; }
 });
 
+$('#ar-photo-fallback').addEventListener('click', event => {
+  if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  const photoTab = $('[data-measure-mode="photo"]');
+  photoTab.click();
+  photoTab.focus();
+});
+
 let speedWatch = null;
 let speedGeneration = 0;
 let speedItem = null;
