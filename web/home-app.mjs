@@ -417,8 +417,7 @@ function setupSearch() {
   const form = document.querySelector('#calculatorSearchForm');
   document.querySelector('.browse-instruments')?.addEventListener('click', event => {
     event.preventDefault();
-    input.focus({ preventScroll: true });
-    scrollToContent(document.querySelector('#explore'));
+    focusCatalogSearch();
   });
   input?.addEventListener('input', () => {
     activeQuery = input.value.trim();
@@ -441,10 +440,7 @@ function setupSearch() {
   });
   document.querySelector('#clear-search')?.addEventListener('click', clearSearch);
   document.querySelector('#reset-search')?.addEventListener('click', clearSearch);
-  document.querySelector('#focus-search')?.addEventListener('click', () => {
-    document.querySelector('#catalog-search')?.focus({ preventScroll: true });
-    scrollToContent(document.querySelector('#explore'));
-  });
+  document.querySelector('#focus-search')?.addEventListener('click', focusCatalogSearch);
   document.querySelector('#favorites-filter')?.addEventListener('click', () => {
     favoritesOnly = !favoritesOnly;
     catalogVisibleLimit = CATALOG_PAGE_SIZE;
@@ -458,8 +454,9 @@ function setupSearch() {
     if (event.key !== '/' && !(event.key.toLowerCase() === 'k' && (event.metaKey || event.ctrlKey))) return;
     const target = event.target;
     if (target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))) return;
+    if (event.defaultPrevented || document.querySelector('dialog[open]')) return;
     event.preventDefault();
-    document.querySelector('#catalog-search')?.focus();
+    focusCatalogSearch();
   });
 }
 
@@ -475,27 +472,39 @@ function clearSearch() {
   input?.focus();
 }
 
+function setMenuExpanded(expanded) {
+  const button = document.querySelector('#mobile-menu-button');
+  const nav = document.querySelector('#main-navigation');
+  button.setAttribute('aria-expanded', String(expanded));
+  button.setAttribute('aria-label', expanded ? 'Close navigation menu' : 'Open navigation menu');
+  nav.classList.toggle('open', expanded);
+  document.querySelector('main').inert = expanded;
+  if (expanded) nav.querySelector('a')?.focus({ preventScroll: true });
+}
+
+function focusCatalogSearch() {
+  if (document.querySelector('dialog[open]')) return;
+  if (document.querySelector('#mobile-menu-button').getAttribute('aria-expanded') === 'true') {
+    setMenuExpanded(false);
+  }
+  document.querySelector('#catalog-search').focus({ preventScroll: true });
+  scrollToContent(document.querySelector('#explore'));
+}
+
 function setupNavigation() {
   const button = document.querySelector('#mobile-menu-button');
   const nav = document.querySelector('#main-navigation');
-  const setExpanded = expanded => {
-    button?.setAttribute('aria-expanded', String(expanded));
-    button?.setAttribute('aria-label', expanded ? 'Close navigation menu' : 'Open navigation menu');
-    nav?.classList.toggle('open', expanded);
-    document.querySelector('main').inert = expanded;
-    if (expanded) nav?.querySelector('a')?.focus({ preventScroll: true });
-  };
-  button?.addEventListener('click', () => setExpanded(button.getAttribute('aria-expanded') !== 'true'));
+  button?.addEventListener('click', () => setMenuExpanded(button.getAttribute('aria-expanded') !== 'true'));
   nav?.addEventListener('click', event => {
-    if (event.target.closest('a')) setExpanded(false);
+    if (event.target.closest('a')) setMenuExpanded(false);
   });
   document.addEventListener('keydown', event => {
     if (event.key !== 'Escape' || button?.getAttribute('aria-expanded') !== 'true') return;
-    setExpanded(false);
+    setMenuExpanded(false);
     button.focus();
   });
   document.addEventListener('pointerdown', event => {
-    if (button?.getAttribute('aria-expanded') === 'true' && !nav.contains(event.target) && !button.contains(event.target)) setExpanded(false);
+    if (button?.getAttribute('aria-expanded') === 'true' && !nav.contains(event.target) && !button.contains(event.target)) setMenuExpanded(false);
   });
   document.querySelector('#toggle-fields')?.addEventListener('click', () => {
     showAllFields = !showAllFields;
