@@ -43,7 +43,7 @@ let imageWidth = 0;
 let imageHeight = 0;
 let locale = 'en-US';
 let visionRequest = null;
-let visionConfig = 'checking';
+let visionConfig = 'unchecked';
 let selectedMeasurement = null;
 const photoEdits = [];
 let editIndex = -1;
@@ -99,23 +99,33 @@ function restorePhotoEdit(direction) {
 }
 
 function visionMessage() {
+  if (visionConfig === 'unchecked') return 'Open AI guidance to check availability.';
   if (visionConfig === 'checking') return 'Checking the AI connection…';
   if (visionConfig === 'unconfigured') return 'Photo AI is not enabled by this site yet. You can still measure locally with a known reference.';
   if (visionConfig === 'unavailable') return 'Photo AI is unavailable right now. Local photo measurement is still available.';
   return imageWidth ? 'AI is configured. Add a question if you like, then choose Analyze.' : 'AI is configured. Choose a photo to begin.';
 }
 async function checkVisionConnection() {
-  visionConfig = 'checking'; $('#vision-status').textContent = visionMessage();
+  if (visionConfig === 'checking') return;
+  const check = $('#vision-check');
+  check.disabled = true;
+  visionConfig = 'checking';
+  $('#vision-status').textContent = visionMessage();
   try {
     const response = await fetch('/api/vision/status', { cache: 'no-store', ...(typeof AbortSignal.timeout === 'function' ? { signal: AbortSignal.timeout(5000) } : {}) });
     if (!response.ok) throw new Error();
     const data = await response.json();
     visionConfig = data.configured === true ? 'ready' : 'unconfigured';
   } catch { visionConfig = 'unavailable'; }
+  check.disabled = false;
   $('#vision-status').textContent = visionMessage();
 }
 $('#vision-check').addEventListener('click', checkVisionConnection);
-checkVisionConnection();
+const visionDetails = $('#vision-check').closest('details');
+visionDetails.addEventListener('toggle', () => {
+  if (visionDetails.open && visionConfig === 'unchecked') checkVisionConnection();
+});
+if (visionDetails.open) checkVisionConnection();
 
 function setStatus(message, kind = 'info') {
   status.textContent = message;
@@ -640,6 +650,8 @@ $('#vision-analyze').addEventListener('click', async () => {
   const question = $('#vision-question').value.trim() || 'Identify the main object and explain how I can measure it.';
   visionRequest?.abort();
   const controller = new AbortController(); visionRequest = controller;
+  let timedOut = false;
+  const timeout = setTimeout(() => { timedOut = true; controller.abort(); }, 50000);
   const button = $('#vision-analyze'); button.disabled = true; $('#vision-answer').hidden = true;
   $('#vision-status').textContent = 'Sending the selected image and your question for analysis…';
   try {
@@ -657,8 +669,18 @@ $('#vision-analyze').addEventListener('click', async () => {
     $('#vision-answer').textContent = result.answer;
     $('#vision-answer').hidden = false;
     $('#vision-status').textContent = 'AI guidance is ready. Confirm the object and set a reference before measuring.';
-  } catch (error) { if (error.name !== 'AbortError') $('#vision-status').textContent = error.message || 'Unable to analyze this image.'; }
-  finally { if (visionRequest === controller) { visionRequest = null; button.disabled = !imageWidth; } }
+  } catch (error) {
+    if (visionRequest === controller && !controller.signal.aborted) {
+      $('#vision-status').textContent = error.message || 'Unable to analyze this image.';
+    }
+  } finally {
+    clearTimeout(timeout);
+    if (visionRequest === controller) {
+      if (timedOut) $('#vision-status').textContent = 'AI guidance timed out. Try again or continue measuring locally.';
+      visionRequest = null;
+      button.disabled = !imageWidth;
+    }
+  }
 });
 
 const arReadings=[];

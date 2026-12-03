@@ -637,6 +637,35 @@ browserCheck('feedback retries use one report ID and preserve edits during deliv
   assert.deepEqual(await evaluate("[window.attempts.length,new Set(window.attempts.map(r=>r.id)).size,document.querySelector('#feedbackMessage').value]"),[3,1,'A second report']);
 });
 
+browserCheck('optional photo AI waits for user interaction and recovers from a stalled request',async ({visit,evaluate})=>{
+  await visit('/measure/photo/','#vision-check');
+  await evaluate("import('/measure/measure.mjs').then(()=>true)");
+  await evaluate(`(() => {
+    const originalFetch=window.fetch.bind(window);
+    window.visionCalls=[];
+    window.fetch=(url,options)=>{
+      if(!String(url).startsWith('/api/vision/'))return originalFetch(url,options);
+      window.visionCalls.push(url);
+      if(url.endsWith('/status'))return Promise.resolve(Response.json({configured:true}));
+      return new Promise((resolve,reject)=>options.signal.addEventListener('abort',()=>reject(options.signal.reason),{once:true}));
+    };
+    document.querySelector('#load-demo').click();
+  })()`);
+  assert.equal(await evaluate("document.querySelector('#vision-status').textContent"),'Open AI guidance to check availability.');
+  await evaluate("document.querySelector('#vision-check').closest('details').open=true");
+  await waitFor(()=>evaluate("document.querySelector('#vision-status').textContent.includes('AI is configured')"),'AI connection');
+  assert.deepEqual(await evaluate('window.visionCalls'),['/api/vision/status']);
+  await waitFor(()=>evaluate("document.querySelector('#measurement-image').naturalWidth>0"),'practice photo');
+  await evaluate(`(() => {
+    const schedule=window.setTimeout;
+    window.setTimeout=(fn,ms,...args)=>schedule(fn,ms===50000?500:ms,...args);
+    try { document.querySelector('#vision-analyze').click(); } finally { window.setTimeout=schedule; }
+  })()`);
+  await waitFor(()=>evaluate("document.querySelector('#vision-status').textContent.includes('timed out') && !document.querySelector('#vision-analyze').disabled"),'AI timeout recovery');
+  assert.deepEqual(await evaluate('window.visionCalls'),['/api/vision/status','/api/vision/analyze']);
+  assert.match(await evaluate("document.querySelector('#scale-record').textContent"),/100 cm/);
+});
+
 browserCheck('invalid replacement uploads preserve the original photo resource',async ({visit,evaluate})=>{
   await visit('/measure/photo/','#photo-file');
   await evaluate("import('/measure/measure.mjs').then(()=>true)");
