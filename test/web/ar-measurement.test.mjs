@@ -49,6 +49,11 @@ test('AR session requires tracking before points can be selected and returns the
     assert.equal(elements.get('#ar-place').textContent, 'Set first point');
     settle({ x: 0, y: 0, z: 0 });
     elements.get('#ar-place').click();
+    time += 60;
+    session.frame(time,{...frame({x:0,y:0,z:0}),getViewerPose:()=>null});
+    assert.equal(elements.get('#ar-place').textContent, 'Set first point');
+    settle({ x: 0, y: 0, z: 0 });
+    elements.get('#ar-place').click();
     settle({ x: 3, y: 4, z: 0 });
     elements.get('#ar-place').click();
     assert.equal(result, 5);
@@ -56,6 +61,16 @@ test('AR session requires tracking before points can be selected and returns the
     assert.equal(elements.get('#ar-place').textContent,'Set first point');
     await elements.get('#ar-exit').click();
     assert.equal(elements.get('#ar-overlay').hidden,true);
+    let allowSession;
+    navigator.xr.requestSession = () => new Promise(resolve => { allowSession = resolve; });
+    const starting = elements.get('#ar-start').click();
+    await elements.get('#ar-exit').click();
+    assert.equal(elements.get('#ar-start').disabled, false);
+    let lateEnd = 0;
+    allowSession({end:async () => { lateEnd++; }});
+    await starting;
+    assert.equal(lateEnd, 1);
+    assert.equal(elements.get('#ar-overlay').hidden, true);
   } finally {
     for (const [key, descriptor] of Object.entries(previous)) descriptor ? Object.defineProperty(globalThis, key, descriptor) : delete globalThis[key];
   }

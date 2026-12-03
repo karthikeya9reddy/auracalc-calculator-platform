@@ -66,8 +66,14 @@ export function setupAR({ onResult, now = () => performance.now() }) {
       active.updateRenderState({ baseLayer: new XRWebGLLayer(active, gl) });
       const space = await active.requestReferenceSpace('local');
       const viewer = useMarker ? null : await active.requestReferenceSpace('viewer');
-      space.addEventListener?.('reset', () => { clearPoint(); live.textContent = 'Tracking changed. Find a surface and set the first point again.'; });
-      active.addEventListener('visibilitychange',()=>{if(active.visibilityState!=='visible')clearPoint();});
+      space.addEventListener?.('reset', () => {
+        if (session !== active) return;
+        clearPoint();
+        live.textContent = 'Tracking changed. Find the target or surface again.';
+      });
+      active.addEventListener('visibilitychange', () => {
+        if (session === active && active.visibilityState !== 'visible') clearPoint();
+      });
       const source = useMarker ? null : await active.requestHitTestSource({ space: viewer });
       if (currentGeneration !== generation || session !== active) { source?.cancel(); return; }
       hitSource = source;
@@ -88,7 +94,11 @@ export function setupAR({ onResult, now = () => performance.now() }) {
           return;
         }
         const pose = frame.getHitTestResults(hitSource)[0]?.getPose(space);
-        const p = pose && !pose.emulatedPosition && active.visibilityState !== 'hidden' && active.visibilityState !== 'visible-blurred' ? pose.transform.position : null;
+        const viewerPose = frame.getViewerPose?.(space);
+        const trackingLost = pose?.emulatedPosition ||
+          (typeof frame.getViewerPose === 'function' && (!viewerPose || viewerPose.emulatedPosition));
+        if (trackingLost && first) clearPoint();
+        const p = pose && !trackingLost && active.visibilityState !== 'hidden' && active.visibilityState !== 'visible-blurred' ? pose.transform.position : null;
         hitReceivedAt = now();
         hit = stabilizer.update(p && {x:p.x,y:p.y,z:p.z},time);
         place.disabled = !hit;
@@ -102,8 +112,14 @@ export function setupAR({ onResult, now = () => performance.now() }) {
       if(currentGeneration!==generation)return;
       const active = session;
       if (active) { try { await active.end(); } catch {} }
+      if(currentGeneration!==generation)return;
       reset(); status.textContent = useMarker ? 'Image tracking could not start on this device. Try measuring two stationary surface points or use photo measurement.' : 'Could not start AR. Your device must support immersive AR, surface hit testing, and on-screen controls; allow camera permission or use photo measurement.';
-    } finally { $('#ar-start').disabled = !!session; target?.setBusy(!!session); }
+    } finally {
+      if (currentGeneration === generation) {
+        $('#ar-start').disabled = !!session;
+        target?.setBusy(!!session);
+      }
+    }
   }
   place.addEventListener('click', () => {
     if (!session || (!hit && markerDistance===null)) return;
@@ -122,7 +138,19 @@ export function setupAR({ onResult, now = () => performance.now() }) {
     onResult(metres);
     clearPoint();live.textContent='Distance saved. Set another first point or finish AR.';
   });
-  const stop = () => { generation++; root.hidden = true; return session?.end().catch(() => {}); };
+  const stop = () => {
+    const currentGeneration = ++generation;
+    const active = session;
+    root.hidden = true;
+    clearPoint();
+    if (!active) {
+      reset();
+      return;
+    }
+    return active.end().catch(() => {}).finally(() => {
+      if (currentGeneration === generation && session === active) reset();
+    });
+  };
   $('#ar-exit').addEventListener('click', stop);
   window.addEventListener('pagehide', () => {stop();target?.release();});
   return { stop };
