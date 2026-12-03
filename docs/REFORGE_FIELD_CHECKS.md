@@ -35,3 +35,9 @@ Surface measurement now requires consecutive steady frames. A frame interval ove
 ### Moving image target
 
 In /measure/ar/, choose the image attached to a rigid, flat moving object and enter the measured width of its print in centimetres. Test on a browser with WebXR image tracking. Measure several known distances from the camera to the print centre. Move the camera alone, the print alone, and both together. Turn or cover the print and confirm the live reading clears. Save a reading and verify it stays fixed as the live distance changes. Record reference distances, errors, device, browser and conditions. The Chrome test supplies synthetic poses and cannot establish phone accuracy.
+
+### Trip distance and measurement transfers
+
+Trip distance integrates adjacent accepted speed samples over their observed time intervals. Pausing, losing a fix or exceeding the freshness window excludes the gap. Compare a continuous trial against independently measured distance and record coverage separately. A 10 m/s synthetic trip lasting one observed second displayed 10 m in Chrome.
+
+A camera-to-marker range and a surface-to-surface reading retain distinct methods when transferred to a calculator. A three-point photo angle carries its image-plane method. The transfer records the time of measurement, including when an earlier notebook entry is selected again.

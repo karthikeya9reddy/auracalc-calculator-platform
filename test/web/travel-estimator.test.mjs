@@ -46,5 +46,5 @@ test('trip statistics weight elapsed time and exclude pauses and expired interva
   const trip=createTripSummary();
   trip.observe(0,0);trip.observe(10,2000);trip.observe(10,5000);
   trip.pause();trip.observe(50,10000);trip.observe(50,20000);
-  assert.deepEqual(trip.read(),{peak:50,seconds:5,average:8});
+  assert.deepEqual(trip.read(),{peak:50,seconds:5,metres:40,average:8});
 });

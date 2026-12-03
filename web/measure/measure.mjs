@@ -364,9 +364,9 @@ function carryToCalculator(definition, field, item) {
       inputId: field.id,
       value: carried,
       unit: targetUnit,
-      source: item.kind === 'speed' ? 'Device speedometer' : item.kind === 'ar-length' ? 'AR surface measurement' : 'Visual Measurement Lab',
-      method: item.kind === 'speed' ? item.method : item.kind === 'ar-length' ? 'Distance between two WebXR tracked surface points; subject to tracking drift.' : 'Known reference length and manually selected image points; planar estimate.',
-      measuredAt: item.measuredAt ?? new Date().toISOString(),
+      source: item.source ?? (item.kind === 'speed' ? 'Device speedometer' : 'Visual Measurement Lab'),
+      method: item.method ?? (item.kind === 'angle' ? 'Image-plane angle through three selected points; perspective affects the apparent angle.' : 'Known reference length and selected image points; planar estimate.'),
+      measuredAt: item.measuredAt ?? item.at,
     }));
     location.href = `/calculators/${encodeURIComponent(definition.id)}/`;
   } catch {
@@ -629,15 +629,20 @@ $('#vision-analyze').addEventListener('click', async () => {
 });
 
 const arReadings=[];
-function showARReading(metres,kind){
+function showARReading(reading){
+  const {metres,kind,measuredAt}=reading;
   $('#ar-result-note').textContent=kind==='marker'?'Saved camera-to-marker centre range. Accuracy depends on tracking and the physical image width.':'Saved distance between two surface points. Tracking can drift.';
   $('#ar-result').hidden = false;
   $('#ar-value').textContent = `About ${format(metres)} m`;
-  renderHandoffs({ kind: 'ar-length', canonicalValue: metres, canonicalUnit: 'm' }, $('#ar-handoffs'));
+  renderHandoffs({kind:'ar-length', canonicalValue:metres, canonicalUnit:'m', measuredAt,
+    source:kind==='marker'?'AR image range':'AR surface measurement',
+    method:kind==='marker'?'Distance from the camera to a tracked image centre using the measured print width.':'Distance between two WebXR tracked surface points; subject to tracking drift.'
+  }, $('#ar-handoffs'));
 }
 const ar = setupAR({ onResult: (metres,kind='surface') => {
-  arReadings.push({metres,kind});if(arReadings.length>20)arReadings.shift();showARReading(metres,kind);
-  $('#ar-notebook').replaceChildren(...arReadings.map(({metres:n,kind},i)=>{const b=document.createElement('button');b.type='button';b.className='measure-button measure-button-secondary';b.textContent=`${i+1} · ${format(n)} m · ${kind==='marker'?'Image range':'Surface distance'}`;b.addEventListener('click',()=>showARReading(n,kind));return b;}));
+  const reading={metres,kind,measuredAt:new Date().toISOString()};
+  arReadings.push(reading);if(arReadings.length>20)arReadings.shift();showARReading(reading);
+  $('#ar-notebook').replaceChildren(...arReadings.map((entry,i)=>{const {metres:n,kind}=entry;const b=document.createElement('button');b.type='button';b.className='measure-button measure-button-secondary';b.textContent=`${i+1} · ${format(n)} m · ${kind==='marker'?'Image range':'Surface distance'}`;b.addEventListener('click',()=>showARReading(entry));return b;}));
 } });
 for (const button of document.querySelectorAll('[data-measure-mode]')) button.addEventListener('click', () => {
   const selected = button.dataset.measureMode;
@@ -700,6 +705,8 @@ function showSpeed() {
   $('#trip-max').textContent = formatSpeed(stats.peak);
   $('#trip-average').textContent = formatSpeed(stats.average);
   $('#trip-time').textContent = format(stats.seconds, 1) + ' s';
+  const distanceUnit = unit === 'mph' ? 'mi' : unit === 'km/h' ? 'km' : 'm';
+  $('#trip-distance').textContent = stats.metres === null ? '—' : format(convertValue(stats.metres, 'm', distanceUnit), 4) + ' ' + distanceUnit;
   const value = speedItem ? convertValue(speedItem.canonicalValue, 'm/s', unit) : null;
   $('#speed-unit-label').textContent = unit;
   $('#speed-value').textContent = value === null ? '—' : format(value, 2);

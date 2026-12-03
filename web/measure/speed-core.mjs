@@ -98,6 +98,6 @@ export function createTripSummary() {
       previous = {speed,time};
     },
     pause() { previous = null; },
-    read() { return {peak,seconds,average:seconds > 0 ? integratedSpeed / seconds : null}; },
+    read() { return {peak,seconds,metres:seconds > 0 ? integratedSpeed : null,average:seconds > 0 ? integratedSpeed / seconds : null}; },
   };
 }

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'auracalc-shell-v25';
+const CACHE_NAME = 'auracalc-shell-v26';
 const RUNTIME_CACHE = 'auracalc-runtime-v12';
 const RUNTIME_LIMIT = 180;
 const APP_SHELL = [

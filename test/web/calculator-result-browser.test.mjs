@@ -536,6 +536,22 @@ test('browser calculator exposes actions only for the current valid inputs', { s
       return [undone, redone, recovered, branched, get('undo-point').disabled, get('redo-point').disabled];
     })()`);
     assert.deepEqual(photoEdits, [['0',true,false,false],['1',false,true,true],'42 px',true,true,true]);
+    await evaluate("document.querySelector('#load-demo').click()");
+    await waitFor(()=>evaluate("!document.querySelector('#measure-angle').disabled"),'practice photo');
+    const carriedAngle=await evaluate(`(() => {
+      const el=id=>document.getElementById(id);
+      el('measure-angle').click();
+      for(const [x,y] of [[10,20],[20,20],[20,30]]) {
+        el('point-x').value=x;el('point-y').value=y;el('place-coordinate').click();
+      }
+      const answer=el('measurement-value').textContent;
+      el('measurement-handoffs').querySelector('button').click();
+      return [answer,JSON.parse(sessionStorage.getItem('auracalc.visual-measurement.v1'))];
+    })()`);
+    assert.match(carriedAngle[0],/90/);
+    assert.match(carriedAngle[1].method,/Image-plane angle/);
+    assert.ok(Number.isFinite(Date.parse(carriedAngle[1].measuredAt)));
+    await waitFor(()=>evaluate("location.pathname.startsWith('/calculators/')"),'transferred photo angle');
     await visit('/measure/ar/', '#ar-target-file');
     await evaluate(`(async()=>{
       await import('/measure/measure.mjs');
@@ -591,6 +607,15 @@ test('browser calculator exposes actions only for the current valid inputs', { s
     assert.deepEqual(markerJourney.slice(0,6),[['image-tracking','dom-overlay'],.12,'About 4.00 m','About 5.00 m',[true,'',1],'About 3 m']);
     assert.match(markerJourney[6],/camera-to-marker/i);
     assert.match(markerJourney[7],/Image range/);
+    const transferred = await evaluate(`(() => {
+      document.querySelector('#ar-notebook button').click();
+      document.querySelector('#ar-handoffs button').click();
+      return JSON.parse(sessionStorage.getItem('auracalc.visual-measurement.v1'));
+    })()`);
+    assert.equal(transferred.source,'AR image range');
+    assert.match(transferred.method,/measured print width/);
+    assert.ok(Number.isFinite(Date.parse(transferred.measuredAt)));
+    await waitFor(()=>evaluate("location.pathname.startsWith('/calculators/')"),'transferred AR measurement');
     await visit('/measure/speed/', '#speed-start');
     await waitFor(() => evaluate("document.querySelector('[data-measure-panel=speed]').hidden === false"), 'speed panel');
     const speedStates = await evaluate(`(() => {
@@ -609,11 +634,13 @@ test('browser calculator exposes actions only for the current valid inputs', { s
       const unit = document.querySelector('#speed-unit');
       unit.value = 'm/s'; unit.dispatchEvent(new Event('change'));
       const inMetres = output();
+      fix(t+2000,0.00018,10);
+      const distance=document.querySelector('#trip-distance').textContent;
       document.querySelector('#speed-stop').click();
       fix(t+2000,0.00018,10);
-      return [initial,moving,inMetres,output(),document.querySelector('#speed-handoffs').hidden];
+      return [initial,moving,inMetres,output(),document.querySelector('#speed-handoffs').hidden,distance];
     })()`);
-    assert.deepEqual(speedStates, ['—','36','10','—',true]);
+    assert.deepEqual(speedStates, ['—','36','10','—',true,'10 m']);
   } finally {
     if (browser && chrome.exitCode === null) {
       const exited = once(chrome, 'exit');
