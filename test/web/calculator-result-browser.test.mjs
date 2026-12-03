@@ -515,6 +515,24 @@ browserCheck('lifetime and percentile calculators handle boundaries and correcti
   assert.ok(Math.abs(recovered[3]-(-3+2*Math.log(3)))<1e-5);
 });
 
+browserCheck('calculator navigation exposes the scientific pad on a phone',async ({send,evaluate,visit})=>{
+  await send('Emulation.setDeviceMetricsOverride',{width:320,height:700,deviceScaleFactor:1,mobile:true});
+  await send('Emulation.setFocusEmulationEnabled',{enabled:true});
+  await visit('/calculators/rectangle-area/');
+  const result=await evaluate(`(() => {
+    const toggle=document.querySelector('#calculatorPageMenu');
+    const menu=document.querySelector('#calculatorPageNavigation');
+    toggle.click();
+    const firstFocused=document.activeElement===menu.querySelector('a');
+    const scientific=menu.querySelector('a[href="/scientific/"]');
+    const visible=!!scientific?.getClientRects().length;
+    scientific.focus();
+    scientific.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+    return [firstFocused,visible,toggle.getAttribute('aria-expanded'),document.activeElement===toggle];
+  })()`);
+  assert.deepEqual(result,[true,true,'false',true]);
+});
+
 browserCheck('scientific transfers and mobile homepage examples', async ({send,evaluate,visit})=>{
     await visit('/calculators/rectangle-area/');
     await evaluate(`(() => { const f=document.querySelector('.calculator-form');f.elements.namedItem('length').value=34500;f.elements.namedItem('length-unit').value='cm';f.elements.width.value=345;f.requestSubmit(); })()`);

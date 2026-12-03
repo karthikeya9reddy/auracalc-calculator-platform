@@ -278,6 +278,11 @@ function setupGeneratedPageMenu() {
   const button = document.querySelector('#calculatorPageMenu');
   const menu = document.querySelector('#calculatorPageNavigation');
   if (!button || !menu) return;
+  if (!menu.querySelector('a[href="/scientific/"]')) {
+    const scientific = node('a', '', 'Scientific calculator');
+    scientific.href = '/scientific/';
+    menu.append(scientific);
+  }
   const closeMenu = () => {
     menu.classList.remove('open');
     button.setAttribute('aria-expanded', 'false');
@@ -292,7 +297,14 @@ function setupGeneratedPageMenu() {
       button.setAttribute('aria-expanded', 'true');
       button.setAttribute('aria-label', 'Close navigation menu');
       button.textContent = '×';
+      menu.querySelector('a')?.focus();
     }
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || button.getAttribute('aria-expanded') !== 'true' ||
+        !(menu.contains(event.target) || event.target === button)) return;
+    closeMenu();
+    button.focus();
   });
   menu.addEventListener('click', event => {
     if (event.target.closest('a')) closeMenu();
