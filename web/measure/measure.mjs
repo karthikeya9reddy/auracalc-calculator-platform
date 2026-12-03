@@ -25,6 +25,7 @@ const handoffList = $('#measurement-handoffs');
 const coordinates = { x: $('#point-x'), y: $('#point-y') };
 let stream = null;
 let cameraGeneration = 0;
+let requestingCamera = false;
 let objectUrl = null;
 let mode = null;
 let points = [];
@@ -115,12 +116,20 @@ function setStatus(message, kind = 'info') {
 
 function stopCamera() {
   cameraGeneration++;
+  requestingCamera = false;
+  $('#camera-start').textContent = 'Open camera';
   stream?.getTracks().forEach(track => track.stop());
   stream = null;
   video.pause();
   video.srcObject = null;
   video.hidden = true;
   $('#capture-frame').hidden = true;
+}
+
+function closePhotoCamera(message) {
+  stopCamera();
+  if (!imageWidth) { stage.hidden = true; $('#measure-empty').hidden = false; }
+  setStatus(message);
 }
 
 function setImageSource(source, width, height) {
@@ -375,15 +384,24 @@ function carryToCalculator(definition, field, item) {
 }
 
 $('#camera-start').addEventListener('click', async () => {
+  if (requestingCamera || stream) {
+    closePhotoCamera('Camera closed. Open it again or choose a photo.');
+    return;
+  }
   if (!navigator.mediaDevices?.getUserMedia) {
     setStatus('Camera access is unavailable here. Open the site on HTTPS or localhost, or choose a photo instead.', 'error');
     return;
   }
   stopCamera();
   const generation = cameraGeneration;
+  requestingCamera = true;
+  $('#camera-start').textContent = 'Cancel camera request';
+  setStatus('Waiting for camera permission.');
   try {
     const acquired = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
     if (generation !== cameraGeneration) { acquired.getTracks().forEach(track => track.stop()); return; }
+    requestingCamera = false;
+    $('#camera-start').textContent = 'Close camera';
     stream = acquired;
     video.srcObject = stream;
     visionRequest?.abort(); imageWidth = 0; imageHeight = 0; calibration = null; points = []; history = []; mode = null; output.hidden = true; handoffList.hidden = true; overlay.replaceChildren(); updateControls();
@@ -792,6 +810,7 @@ $('#trip-reset').addEventListener('click', () => {
   showSpeed();
 });
 document.addEventListener('visibilitychange', () => {
+  if (document.hidden && (requestingCamera || stream)) closePhotoCamera('Camera paused while the page was hidden. Open it again to resume.');
   if (document.hidden && speedWatch !== null) stopSpeed('Paused while the page was hidden. Start again to resume.');
 });
 

@@ -602,6 +602,33 @@ browserCheck('scientific pad can reload and calculate offline after a direct fir
   })()`),'28');
 });
 
+browserCheck('photo camera releases delayed permission after cancel or backgrounding', async ({visit,evaluate})=>{
+  await visit('/measure/photo/','#camera-start');
+  await evaluate("import('/measure/measure.mjs').then(()=>true)");
+  const states=await evaluate(`(async()=>{
+    const start=document.querySelector('#camera-start');
+    const captures=document.querySelector('#capture-frame');
+    let grant,stops=0;
+    Object.defineProperty(navigator.mediaDevices,'getUserMedia',{value:()=>new Promise(resolve=>grant=resolve)});
+    const results=[];
+    for(const cancel of ['button','background']){
+      start.click();
+      results.push(start.textContent);
+      if(cancel==='button') start.click();
+      else {
+        Object.defineProperty(document,'hidden',{configurable:true,value:true});
+        document.dispatchEvent(new Event('visibilitychange'));
+        delete document.hidden;
+      }
+      grant({getTracks:()=>[{stop:()=>stops++}]});
+      await Promise.resolve();
+      results.push(start.textContent,captures.hidden,stops);
+    }
+    return results;
+  })()`);
+  assert.deepEqual(states,['Cancel camera request','Open camera',true,1,'Cancel camera request','Open camera',true,2]);
+});
+
 browserCheck('measurement instruments and calculator handoffs', async ({evaluate,visit,state})=>{
     await visit('/calculators/simultaneous-remainders/');
     await evaluate(`(() => {
