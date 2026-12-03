@@ -17,9 +17,9 @@
 
 ## Current Reforge scope
 
-The experiment registry includes 342 formula calculators. Of the proposed expansion, 39 tools have been added since the 303-tool baseline. The catalog tracker records each cohort. The public build contains 3,080 converter pages and 48 research fields, with 3,476 sitemap entries. Earlier figures below describe earlier checkpoints.
+At the owner's stop point for catalog expansion, the experiment has 344 formula calculators, 41 above the 303-tool baseline. The build includes 3,080 converter pages and 48 research fields. The local regression suite passed all 224 tests with Chrome enabled. The static audit verified 3,478 sitemap URLs, 32 source-matched assets and the existence of every offline shell file. The browser tests exercised the scientific pad, measurement workflows and feedback recovery with simulated device and mail responses. Earlier figures below describe earlier checkpoints.
 
-Real-device GPS error, camera tracking in a measured scene, AR distance accuracy and owner receipt of submitted feedback still need external evidence. The remaining calculator candidates and outstanding product work are independent of those device trials.
+The owner authorized merging the experiment into main after the release checks pass. Real-device GPS error, camera tracking in a measured scene, AR distance accuracy and owner receipt of submitted feedback still need external evidence. [Measurement field checks](docs/REFORGE_FIELD_CHECKS.md)
 
 ## Reforge experiment checkpoints
 

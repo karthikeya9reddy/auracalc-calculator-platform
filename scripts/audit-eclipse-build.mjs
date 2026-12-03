@@ -82,6 +82,8 @@ for (const family of ['calculators', 'converters', 'fields']) {
 assert.deepEqual(verifiedUrls, urls, 'Each sitemap entry must have a corresponding page');
 const assets = (await readdir('web/eclipse')).map(name => 'eclipse/' + name);
 assets.push('vendor/gsap.min.js', 'app.mjs', 'home-app.mjs', 'sw.js', 'aura-theme.css', 'report.css',
+  'offline-registration.mjs', 'scientific/pad.mjs', 'scientific/pad.css',
+  'measure/measure.mjs', 'measure/lab.css', 'measure/speed-core.mjs',
   'google107c576fa62d0500.html', 'BingSiteAuth.xml', 'vendor/LENIS-LICENSE.txt', 'icon.svg', '404.html', '_headers');
 for (const path of assets) {
   assert.deepEqual(await readFile(join(root, path)), await readFile(join('web', path)), path);
@@ -96,6 +98,11 @@ for (const name of ['operators-wide.webp', 'operators-mobile.webp']) {
 assert.equal(deployedHome.replace(/^ *<link rel="canonical" href="[^"]+">\r?\n/m, '').replace(/^ *<meta property="og:url" content="[^"]+">\r?\n/m, '').replaceAll('\r\n', '\n'),
   (await readFile('web/index.html', 'utf8')).replaceAll('\r\n', '\n'));
 const worker = await readFile(join(root,'sw.js'),'utf8');
+const shell = /const APP_SHELL = \[([\s\S]+?)\];/.exec(worker)?.[1];
+assert.ok(shell, 'The service worker must declare its install-time shell');
+for (const [, route] of shell.matchAll(/'(\/[^']*)'/g)) {
+  await readFile(join(root, route.endsWith('/') ? route + 'index.html' : route));
+}
 assert.ok(worker.includes('/eclipse/opening.mjs') && worker.includes('/eclipse/operators-mobile.webp') && worker.includes('const justStored'));
 console.log(JSON.stringify({ generated: counts, verifiedSitemapEntries: urls.size,
   intentionallyExcludedEmptyFields: excluded.sort(), assetsVerified: assets.length,
