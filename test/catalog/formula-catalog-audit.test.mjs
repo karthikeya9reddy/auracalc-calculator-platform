@@ -15,6 +15,7 @@ function representativeValue(field) {
 }
 
 const auditOverrides = Object.freeze({
+  'exponential-waiting-quantile': {q:0.5},
   'triangle-circumcenter': {ax:0,ay:0,bx:4,by:0,cx:0,cy:3},
   'point-to-segment-distance': {ax:0,ay:0,bx:4,by:0,px:2,py:3},
   'break-even-analysis': { 'selling-price': 2, 'variable-cost': 1 },

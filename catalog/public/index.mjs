@@ -46,6 +46,7 @@ import { studentPlanning } from './student-planning.mjs';
 
 import { integerArithmetic } from './integer-arithmetic.mjs';
 
+import { reforgeProbability } from './reforge-probability.mjs';
 import { reforgePlanning } from './reforge-planning.mjs';
 import { reforgeGeometry } from './reforge-geometry.mjs';
 import { numberTheoryExpansion } from './number-theory-expansion.mjs';
@@ -97,6 +98,7 @@ const formulaDefinitions = [
   ...numberTheoryExpansion,
   ...reforgeGeometry,
   ...reforgePlanning,
+  ...reforgeProbability,
 ];
 
 export const publicDefinitions = Object.freeze(formulaDefinitions.map(definition => Object.freeze({

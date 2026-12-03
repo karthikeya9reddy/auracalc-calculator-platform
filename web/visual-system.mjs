@@ -1,6 +1,7 @@
 const NS = 'http://www.w3.org/2000/svg';
 
 const PROFILES = {
+  'two-dice-target-sum': ['process','Distribution of sums for the two dice'],
   'board-cut-yield': ['process', 'Board material allocation'],
   'two-disk-overlap': ['geometry', 'Shared area of the two disks'],
   'ellipse-eccentricity': ['geometry', 'Ellipse and its two foci'],
@@ -413,6 +414,27 @@ function renderGearPair(svg, definition, result, locale) {
 }
 
 function renderProcess(svg, definition, result, locale) {
+  if (definition.id === 'two-dice-target-sum') {
+    const a=inputMagnitude(result,'a'), b=inputMagnitude(result,'b'), target=inputMagnitude(result,'target');
+    const last=a+b, peak=Math.min(a,b), width=360/(last-1);
+    const x=sum=>50+(sum-1.5)*width;
+    const y=pairs=>144-104*pairs/peak;
+    // Pair counts increase by one per sum, plateau, then decrease by one.
+    if(last<=42) {
+      for(let sum=2;sum<=last;sum++){
+        const count=Math.min(sum-1,peak,last+1-sum);
+        svg.append(element('rect',{x:x(sum)-width*.45,y:y(count),width:width*.9,height:144-y(count),
+          fill:sum===target?'var(--copper, #ecc19e)':'var(--glacier, #b2d9d8)','data-dice-sum':sum}));
+      }
+    } else {
+      const knots=[[2,1],[peak+1,peak],[Math.max(a,b)+1,peak],[last,1]];
+      svg.append(element('polyline',{points:knots.map(([sum,n])=>x(sum)+','+y(n)).join(' '),fill:'none',stroke:'currentColor','stroke-width':2}));
+    }
+    if(target>=2 && target<=last) svg.append(element('circle',{cx:x(target),cy:y(result.outputs.pairs.value),r:4,fill:'currentColor'}));
+    label(svg,50,173,'Sum 2');label(svg,325,173,'Sum '+last);
+    label(svg,50,25,result.outputs.pairs.value+' of '+(a*b)+' ordered outcomes match');
+    return;
+  }
   if (definition.id === 'board-cut-yield') {
     const stock = inputMagnitude(result,'stock');
     const finished = result.outputs.pieces.value * inputMagnitude(result,'piece');

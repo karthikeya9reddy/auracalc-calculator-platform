@@ -386,6 +386,16 @@ test('browser calculator exposes actions only for the current valid inputs', { s
       assert.equal(actual,expected,slug);
     }
     for (const [slug, values, expected] of [
+      ['hypergeometric-exact-count',{population:5,marked:3,draws:2,hits:1},.6],
+      ['poisson-arrival-range',{mean:1,low:0,high:0},1/Math.E],
+      ['first-success-by-trial',{p:.5,n:3},.875],
+      ['trials-to-rth-success',{r:2,n:3,p:.5},.25],
+      ['bayes-odds-update',{prior:.25,lr:4},.5],
+      ['birthday-collision-probability',{n:23,d:365},.507297],
+      ['coupon-collector-remaining',{types:2,held:0},3],
+      ['conditional-event-table',{both:2,a:3,b:6,neither:9},.25],
+      ['exponential-waiting-quantile',{mean:1,q:.5},Math.log(2)],
+      ['two-dice-target-sum',{a:6,b:6,target:7},1/6],
       ['equal-stair-riser-layout', {rise:2.8,maximum:.18}, 16],
       ['uniform-box-packing', {width:6,depth:4,height:3,a:1,b:2,c:3}, 12],
       ['board-cut-yield', {stock:10,piece:3,kerf:0.5}, 3],
@@ -411,6 +421,11 @@ test('browser calculator exposes actions only for the current valid inputs', { s
         return document.querySelector('.result-main strong')?.textContent;
       })()`);
       assert.ok(Math.abs(parseFloat(result)-expected) < 0.001, slug+' returned '+result);
+      if (slug === 'two-dice-target-sum') {
+        const heights=await evaluate("Array.from(document.querySelectorAll('[data-dice-sum]'),bar=>bar.height.baseVal.value)");
+        assert.equal(heights.length,11);
+        assert.ok(Math.abs(heights[5]/heights[0]-6)<1e-5);
+      }
       if (slug === 'board-cut-yield') {
         const widths = await evaluate("Array.from(document.querySelectorAll('[data-allocation]'), node=>node.width.baseVal.value)");
         assert.deepEqual(widths,[360,40,0]);
