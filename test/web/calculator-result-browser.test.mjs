@@ -385,6 +385,21 @@ test('browser calculator exposes actions only for the current valid inputs', { s
       })()`);
       assert.equal(actual,expected,slug);
     }
+    for (const [slug, values, expected] of [
+      ['spherical-cap-volume', {radius:3,height:3}, 18*Math.PI],
+      ['conical-frustum-volume', {base:2,top:2,height:3}, 12*Math.PI],
+      ['ellipse-eccentricity', {axis1:4,axis2:5}, 0.6],
+      ['circular-segment-area', {radius:1,angle:Math.PI}, Math.PI/2],
+    ]) {
+      await visit('/calculators/'+slug+'/');
+      const result = await evaluate(`(() => {
+        const form = document.querySelector('.calculator-form');
+        for (const [id,value] of Object.entries(${JSON.stringify(values)})) form.elements[id].value = value;
+        form.requestSubmit();
+        return document.querySelector('.result-main strong')?.textContent;
+      })()`);
+      assert.ok(Math.abs(parseFloat(result)-expected) < 0.001, slug+' returned '+result);
+    }
     await visit('/scientific/', '#keys button');
     const scientific = await evaluate(`(() => {
       const field=document.querySelector('#expression');

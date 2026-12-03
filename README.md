@@ -50,7 +50,7 @@ The checks use Node’s built-in test runner. Scrolling is native. The homepage 
 
 - The approved Eclipse opening, responsive directory, keyboard search, saved tools and reduced-motion support
 - A scientific calculator at `/scientific/` with a keyboard expression editor, degrees and radians, counts, memory and session history.
-- A catalog of 313 published formula calculators, 3,080 separately counted unit-conversion pages, and a currency converter
+- A catalog of 317 published formula calculators, 3,080 separately counted unit-conversion pages, and a currency converter
 - Unit conversion across the current curated physical-unit registry, with dimensional and temperature-role checks
 - A currency converter using dated Frankfurter reference rates, with refresh and device-local history. Repeated requests share a bounded in-memory quote cache; outages explicitly mark a recent fallback as stale. It requires an internet connection; the rate date can precede today and the result excludes transaction fees.
 - Formula Studio with scientific functions, named inputs, worked steps, saved definitions, four-scenario comparison, sampled plots and readable exports. Personal formulas are not part of the public catalog and do not check physical units.
