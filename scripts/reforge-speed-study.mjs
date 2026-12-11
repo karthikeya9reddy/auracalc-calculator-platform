@@ -1,23 +1,9 @@
 import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
+import { rows, number } from './reforge-study-csv.mjs';
 
 const logHeader = 'fix_ms,callback_ms,position_accuracy_m,provider_mps,display_mps,state,callback_to_frame_ms';
 const referenceHeader = 'start_fix_ms,end_fix_ms,reference_mps';
-
-function rows(text, header) {
-  const [first, ...lines] = text.trim().replace(/^\uFEFF/, '').split(/\r?\n/);
-  if (first !== header) throw new Error('Expected CSV header ' + header);
-  return lines.filter(line => line.trim()).map(line => {
-    const cells = line.split(',');
-    if (cells.length !== header.split(',').length) throw new Error('Unexpected CSV column count.');
-    return cells;
-  });
-}
-
-function number(text, label) {
-  if (!text.trim() || !Number.isFinite(Number(text))) throw new Error('Invalid ' + label);
-  return Number(text);
-}
 
 export function analyze(logText, referenceText) {
   const windows = rows(referenceText, referenceHeader).map(([from,to,speed]) => ({

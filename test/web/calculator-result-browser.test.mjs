@@ -1018,7 +1018,9 @@ browserCheck('camera motion lab tracks a calibrated target and suppresses speed 
     const video = $('source'), analysis = $('view').getContext('2d');
     const width = 320, height = 180;
     const corners = [[40,30], [240,30], [240,150], [40,150]];
-    let callback, data, released = false;
+    let callback, data, exported, released = false;
+    URL.createObjectURL = blob => { exported = blob; return 'blob:motion-test'; };
+    HTMLAnchorElement.prototype.click = () => {};
     const track = new EventTarget();
     track.stop = () => { released = true; };
     const fakeStream = { getTracks: () => [track], getVideoTracks: () => [track] };
@@ -1033,7 +1035,7 @@ browserCheck('camera motion lab tracks a calibrated target and suppresses speed 
     video.cancelVideoFrameCallback = () => { callback = null; };
     analysis.drawImage = () => {};
     analysis.getImageData = () => ({ data });
-    const paint = (target, time) => {
+    const paint = (target, time, presentedFrames) => {
       data = new Uint8ClampedArray(4 * width * height);
       for (const [index,[x,y]] of [...corners, target].entries()) {
         for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
@@ -1042,7 +1044,7 @@ browserCheck('camera motion lab tracks a calibrated target and suppresses speed 
           data.set([shade, shade, shade, 255], offset);
         }
       }
-      callback(0, { mediaTime: time });
+      callback(0, { mediaTime: time, presentedFrames });
     };
     const pick = ([x,y]) => { $('x').value = x; $('y').value = y; $('pick').click(); };
     $('mode').value = 'plane';
@@ -1050,21 +1052,31 @@ browserCheck('camera motion lab tracks a calibrated target and suppresses speed 
     $('reference-width').value = '2';
     $('reference-height').value = '1.2';
     $('coplanar').checked = true;
+    $('record-benchmark').checked = true;
     await $('start').onclick();
     const before = $('speed').textContent;
-    paint([233,90], 1);
+    paint([233,90], 1, 1);
     corners.forEach(pick);
     pick([233,90]);
-    paint([238,90], 1.1);
+    paint([238,90], 1.1, 2);
     const tracked = $('speed').textContent;
-    paint([243,90], 1.2);
+    paint([243,90], 1.2, 4);
     const outside = [$('speed').textContent, $('status').textContent];
     $('stop').click();
-    return { before, tracked, outside, released, callbackCancelled: !callback };
+    $('download-benchmark').click();
+    const csv = await exported.text();
+    return { before, tracked, outside, released, callbackCancelled: !callback, csv };
   })()`);
   assert.equal(states.before, '—');
   assert.equal(states.tracked, '0.50 m/s');
   assert.deepEqual(states.outside, ['—', 'Calibration was lost or the target left the rectangle. Select the fixed marks again.']);
   assert.equal(states.released, true);
   assert.equal(states.callbackCancelled, true);
+  assert.match(states.csv, /presented_frames,playback_dropped_frames,processing_ms,unit,state,speed/);
+  const rows = states.csv.trim().split('\n').slice(1).map(row => row.split(','));
+  assert.deepEqual(rows.map(row => [row[2], ...row.slice(5,7)]), [
+    ['1','m/s','selecting'], ['2','m/s','tracking'], ['4','m/s','invalid-calibration'],
+  ]);
+  assert.ok(Math.abs(Number(rows[1][7]) - 0.5) < 1e-10);
+  assert.equal(rows[2][7], '');
 });

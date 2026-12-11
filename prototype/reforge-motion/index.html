@@ -12,4 +12,9 @@
 <label>X in analysis pixels <input type="number" id="x" value="80" min="0"></label> <label>Y <input type="number" id="y" value="60" min="0"></label> <button id="pick">Select point</button> <button id="reset">Choose points again</button>
 <p id="status" role="status">Start the camera to acquire an image.</p><output id="speed" aria-label="Image motion speed">—</output>
 <p>The calibrated mode corrects changing perspective on the measured plane. This experimental lab awaits physical accuracy trials.</p>
+<fieldset><legend>Benchmark log</legend>
+<label><input id="record-benchmark" type="checkbox"> Record the next camera session</label>
+<button id="download-benchmark" type="button" disabled>Download CSV</button>
+<p id="benchmark-status" role="status">The log stays in memory. It contains timing and speed readings. Download it before starting another recorded session or leaving this page.</p>
+</fieldset>
 <a href="/measure/">Back to measurements</a></main></body></html>
