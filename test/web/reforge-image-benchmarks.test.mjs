@@ -20,16 +20,32 @@ test('width suggestion recovers a bounded foreground subject and rejects backgro
   assert.throws(()=>horizontalSpan(testImage(64,64,(x,y)=>x<18&&y<30),8,10));
   assert.throws(()=>horizontalSpan(testImage(64,64,(x,y)=>x===20&&y===20),20,20));
 });
-test('known planar motion is invariant under independent image translation, rotation and uniform zoom',()=>{
-  const transform=(x,y,a,s,dx,dy)=>({x:dx+s*(x*Math.cos(a)-y*Math.sin(a)),y:dy+s*(x*Math.sin(a)+y*Math.cos(a))});
-  const frame=(target,a,s,dx,dy)=>({anchor:transform(0,0,a,s,dx,dy),reference:transform(2,0,a,s,dx,dy),target:transform(...target,a,s,dx,dy)});
-  const previous=frame([.5,.5],0,40,8,10);
-  for(const angle of [0,.1,1,Math.PI]) {
-    const current=frame([.56,.58],angle,60,100,50);
-    assert.ok(Math.abs(planarSpeed(previous,current,2,.1)-1)<1e-10);
-    assert.ok(planarSpeed(previous,frame([.5,.5],angle,60,50,20),2,.1)<1e-10);
-    assert.equal(planarSpeed(previous,current,0,.1),null);
-    assert.equal(planarSpeed(previous,current,2,.4),null);
-  }
-  assert.equal(planarSpeed(previous,frame([1,1],0,4,0,0),2,.1),null);
+const board = [[0, 0], [2, 0], [2, 1.6], [0, 1.6]];
+const imageFrame = (position, [a, b, c, d, e, f, g, h]) => {
+  const project = ([x, y]) => {
+    const w = 1 + g*x + h*y;
+    return { x: (a*x + b*y + c) / w, y: (d*x + e*y + f) / w };
+  };
+  return { corners: board.map(project), target: project(position) };
+};
+const frontal = [80, 0, 40, 0, 80, 18, 0, 0];
+const oblique = [134, -40, 135, 24, 74, 43, 0.23, -0.09];
+
+test('perspective-calibrated motion separates a known planar speed from camera movement', () => {
+  const previous = imageFrame([0.5, 0.5], frontal);
+  const current = imageFrame([0.56, 0.58], oblique);
+  assert.ok(Math.abs(planarSpeed(previous, current, 2, 1.6, 0.1) - 1) < 1e-10);
+  assert.ok(planarSpeed(previous, imageFrame([0.5, 0.5], oblique), 2, 1.6, 0.1) < 1e-10);
+});
+
+test('planar measurements withhold speed after gaps, loss of the calibrated plane or an out-of-bounds target', () => {
+  const previous = imageFrame([0.5, 0.5], frontal);
+  const current = imageFrame([0.56, 0.58], oblique);
+  const [a, b, c, d] = current.corners;
+  assert.equal(planarSpeed(previous, current, 0, 1.6, 0.1), null);
+  assert.equal(planarSpeed(previous, current, 2, 1.6, 0.4), null);
+  assert.equal(planarSpeed(previous, imageFrame([2.01, 0.5], oblique), 2, 1.6, 0.1), null);
+  assert.equal(planarSpeed(previous, { ...current, corners: [a, c, b, d] }, 2, 1.6, 0.1), null);
+  assert.equal(planarSpeed(previous, { ...current, corners: [a, b, c] }, 2, 1.6, 0.1), null);
+  assert.equal(planarSpeed(previous, imageFrame([0.6, 0.7], [60, 0, 0, 0, 4, 0, 0, 0]), 2, 1.6, 0.1), null);
 });

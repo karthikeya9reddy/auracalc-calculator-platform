@@ -1,91 +1,176 @@
-import {lockPatch,follow,relativeSpeed,planarSpeed} from './tracker.mjs';
-const $=id=>document.getElementById(id);
-const video=$('source'), view=$('view'),ctx=view.getContext('2d',{willReadFrequently:true});
-let expiry;
-let stream, frame, anchor, reference, target, lastTime, callback, generation=0;
-const status=text=>{if($('status').textContent!==text) $('status').textContent=text;};
-function reset(message) {
-  clearTimeout(expiry);anchor=reference=target=null;lastTime=null;$('speed').textContent='—';status(message);
-}
-function stop(message='Camera stopped.') {
-  generation++;
-  if(callback!=null) video.cancelVideoFrameCallback?.(callback);
-  stream?.getTracks().forEach(t=>t.stop());
-  stream=null;frame=null;video.srcObject=null;callback=null;
-  ctx.clearRect(0,0,view.width,view.height);
-  $('start').disabled=false;$('stop').disabled=true;reset(message);
-}
-function select(x,y) {
-  if (!frame) return;
-  if(target) reset('Select a fixed landmark first.');
-  const lock=lockPatch(frame,view.width,view.height,x,y);
-  if(!lock) {status('Choose a textured feature farther from the frame edge.');return;}
-  if ($('mode').value==='plane') {
-    if (!$('coplanar').checked || !Number.isFinite($('reference-length').valueAsNumber) || $('reference-length').valueAsNumber<=0) {
-      status('Enter the measured landmark separation and confirm the plane first.');return;
-    }
-    if (!anchor) {anchor=lock;status('Select the second fixed landmark.');return;}
-    if (!reference) {
-      if(Math.hypot(anchor.x-x,anchor.y-y)<24){status('Choose landmarks at least 24 image pixels apart.');return;}
-      reference=lock;status('Select the moving target on the same plane.');return;
-    }
-    if(Math.hypot(reference.x-x,reference.y-y)<=10){status('Choose a target distinct from the second landmark.');return;}
-  }
-  if (!anchor) {anchor=lock;status('Now select the moving target.');}
-  else if(Math.hypot(x-anchor.x,y-anchor.y)>10) {target=lock;lastTime=null;status('Tracking target relative to landmark.');}
-  else status('Choose a target distinct from the landmark.');
-}
-$('pick').onclick=()=>{const x=$('x').valueAsNumber,y=$('y').valueAsNumber;if(Number.isFinite(x)&&Number.isFinite(y))select(x,y);};
-view.onclick=e=>{const box=view.getBoundingClientRect();select((e.clientX-box.left)*view.width/box.width,(e.clientY-box.top)*view.height/box.height);};
-$('reset').onclick=()=>reset('Select a fixed landmark first.');
-$('stop').onclick=()=>stop();
-$('start').onclick=async()=>{
-  stop(); const token=generation;
-  if(!window.isSecureContext || !navigator.mediaDevices?.getUserMedia || !video.requestVideoFrameCallback) {
-    status('Camera tracking requires a secure connection and browser support for video frame timestamps.');return;
-  }
-  $('start').disabled=true;$('stop').disabled=false;status('Requesting the camera…');
-  try {
-    const acquired=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
-    if(token!==generation){acquired.getTracks().forEach(t=>t.stop());return;}
-    stream=acquired;video.srcObject=stream;await video.play();if(token!==generation)return;
-    view.width=320;view.height=Math.max(1,Math.round(320*video.videoHeight/video.videoWidth));
-    status('Select a textured fixed landmark.');
-    const draw=(_,meta)=>{
-      if(token!==generation)return;
-      ctx.drawImage(video,0,0,view.width,view.height);
-      const rgba=ctx.getImageData(0,0,view.width,view.height).data;
-      frame=new Uint8Array(view.width*view.height);
-      for(let i=0;i<frame.length;i++)frame[i]=(rgba[4*i]+2*rgba[4*i+1]+rgba[4*i+2])/4;
-      if(anchor){
-        const previous={anchor,reference,target};
-        anchor=follow(frame,view.width,view.height,anchor);
-        if(reference)reference=follow(frame,view.width,view.height,reference);
-        if(target)target=follow(frame,view.width,view.height,target);
-        if(!anchor || (previous.reference && !reference) || (previous.target && !target))reset('Tracking lost. Select the landmark and target again.');
-        else if(target && lastTime!==null){
-          const dt=meta.mediaTime-lastTime;
-          const speed=reference ? planarSpeed(previous,{anchor,reference,target},$('reference-length').valueAsNumber,dt)
-                                : relativeSpeed(previous,{anchor,target},dt);
-          if(speed===null)reset('Frame gap. Select points again.');
-          else $('speed').textContent=speed.toFixed(reference?2:1)+(reference?' m/s':' px/s');
-        }
-        for(const [point,color] of [[anchor,'#fff'],[reference,'#83e4ff'],[target,'#ffc34a']])if(point){
-          ctx.strokeStyle=color;ctx.strokeRect(point.x-5,point.y-5,10,10);
-        }
-      }
-      clearTimeout(expiry);
-      if(target) expiry=setTimeout(()=>reset('Camera frames paused. Select landmarks again.'),350);
-      lastTime=meta.mediaTime;
-      callback=video.requestVideoFrameCallback(draw);
-    };
-    callback=video.requestVideoFrameCallback(draw);
-  }catch{if(token===generation)stop('Camera unavailable. Check permission and device support.');}
-};
-window.addEventListener('pagehide',()=>stop());
-document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
+import { lockPatch, follow, relativeSpeed, rectangleProjector, planarSpeed } from './tracker.mjs';
 
-for(const id of ['mode','reference-length','coplanar']) $(id).addEventListener('input',()=>{
-  $('calibration').hidden=$('mode').value!=='plane';
-  reset('Settings changed. Select the first landmark again.');
-});
+const $ = id => document.getElementById(id);
+const video = $('source'), view = $('view');
+const ctx = view.getContext('2d', { willReadFrequently: true });
+const cornerNames = ['upper-left', 'upper-right', 'lower-right', 'lower-left'];
+const planar = () => $('mode').value === 'plane';
+const status = text => { if ($('status').textContent !== text) $('status').textContent = text; };
+let expiry, stream, frame, target, lastTime, callback, lastFrameAt;
+let landmarks = [];
+let generation = 0;
+
+function reset(message) {
+  clearTimeout(expiry);
+  landmarks = [];
+  target = null;
+  lastTime = null;
+  $('speed').textContent = '—';
+  status(message);
+}
+
+function stop(message = 'Camera stopped.') {
+  generation++;
+  if (callback != null) video.cancelVideoFrameCallback?.(callback);
+  stream?.getTracks().forEach(track => track.stop());
+  stream = frame = callback = null;
+  video.srcObject = null;
+  ctx.clearRect(0, 0, view.width, view.height);
+  $('start').disabled = false;
+  $('stop').disabled = true;
+  reset(message);
+}
+
+function select(x, y) {
+  if (!frame || performance.now() - lastFrameAt > 350) return;
+  if (target) reset('Choose the first fixed mark.');
+  const lock = lockPatch(frame, view.width, view.height, x, y);
+  if (!lock) {
+    status('Choose a textured mark farther from the frame edge.');
+    return;
+  }
+  const isPlanar = planar();
+  const required = isPlanar ? 4 : 1;
+  if (isPlanar && (!$('coplanar').checked || ![$('reference-width'), $('reference-height')].every(
+    field => Number.isFinite(field.valueAsNumber) && field.valueAsNumber > 0))) {
+    status('Enter the measured rectangle dimensions and confirm the shared plane.');
+    return;
+  }
+  if (landmarks.some(mark => Math.hypot(mark.x - lock.x, mark.y - lock.y) <= 10)) {
+    status('Choose a mark distinct from the previous marks.');
+    return;
+  }
+  if (landmarks.length < required) {
+    const candidate = [...landmarks, lock];
+    if (isPlanar && candidate.length === required && !rectangleProjector(candidate)) {
+      reset('Calibration corners are too close, too flat or out of order. Select the four corners clockwise from the upper-left.');
+      return;
+    }
+    landmarks = candidate;
+    status(landmarks.length === required ? 'Select the textured moving target.' :
+      'Select the ' + cornerNames[landmarks.length] + ' corner.');
+    return;
+  }
+  if (isPlanar && !rectangleProjector(landmarks)?.(lock)) {
+    status('Select a target inside the calibration rectangle, on the same plane.');
+    return;
+  }
+  target = lock;
+  status(isPlanar ? 'Tracking the target inside the calibrated plane.' : 'Tracking target relative to landmark.');
+}
+
+function drawMarks() {
+  ctx.strokeStyle = '#83e4ff';
+  if (planar() && landmarks.length === 4) {
+    ctx.beginPath();
+    ctx.moveTo(landmarks[0].x, landmarks[0].y);
+    landmarks.slice(1).forEach(mark => ctx.lineTo(mark.x, mark.y));
+    ctx.closePath();
+    ctx.stroke();
+  }
+  landmarks.forEach(mark => ctx.strokeRect(mark.x - 5, mark.y - 5, 10, 10));
+  if (target) {
+    ctx.strokeStyle = '#ffc34a';
+    ctx.strokeRect(target.x - 5, target.y - 5, 10, 10);
+  }
+}
+
+function processFrame(mediaTime) {
+  ctx.drawImage(video, 0, 0, view.width, view.height);
+  const rgba = ctx.getImageData(0, 0, view.width, view.height).data;
+  frame ??= new Uint8Array(view.width * view.height);
+  for (let i = 0; i < frame.length; i++) frame[i] = (rgba[4*i] + 2*rgba[4*i+1] + rgba[4*i+2]) / 4;
+  if (landmarks.length) {
+    const previous = { corners: landmarks, target };
+    landmarks = landmarks.map(mark => follow(frame, view.width, view.height, mark));
+    if (target) target = follow(frame, view.width, view.height, target);
+    const dt = mediaTime - lastTime;
+    if (landmarks.some(mark => !mark) || (previous.target && !target)) {
+      reset('Tracking lost. Select the fixed marks and target again.');
+    } else if (lastTime !== null && (!Number.isFinite(dt) || dt <= 0 || dt > 0.25)) {
+      reset('Camera frame gap. Select the fixed marks again.');
+    } else if (target && lastTime !== null) {
+      const isPlanar = planar();
+      const speed = isPlanar
+        ? planarSpeed(previous, { corners: landmarks, target }, $('reference-width').valueAsNumber, $('reference-height').valueAsNumber, dt)
+        : relativeSpeed({ anchor: previous.corners[0], target: previous.target }, { anchor: landmarks[0], target }, dt);
+      if (speed === null) reset('Calibration was lost or the target left the rectangle. Select the fixed marks again.');
+      else $('speed').textContent = speed.toFixed(isPlanar ? 2 : 1) + (isPlanar ? ' m/s' : ' px/s');
+    }
+    drawMarks();
+  }
+  clearTimeout(expiry);
+  if (landmarks.length) expiry = setTimeout(() => reset('Camera frames paused. Select the fixed marks again.'), 350);
+  lastTime = mediaTime;
+  lastFrameAt = performance.now();
+}
+
+$('pick').onclick = () => {
+  const x = $('x').valueAsNumber, y = $('y').valueAsNumber;
+  if (Number.isFinite(x) && Number.isFinite(y)) select(x, y);
+};
+view.onclick = event => {
+  const box = view.getBoundingClientRect();
+  select((event.clientX-box.left)*view.width/box.width, (event.clientY-box.top)*view.height/box.height);
+};
+$('reset').onclick = () => reset('Choose the first fixed mark.');
+$('stop').onclick = () => stop();
+$('start').onclick = async () => {
+  stop();
+  const token = generation;
+  if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia || !video.requestVideoFrameCallback) {
+    status('Camera tracking requires a secure connection and browser support for video frame timestamps.');
+    return;
+  }
+  $('start').disabled = true;
+  $('stop').disabled = false;
+  status('Requesting the camera…');
+  try {
+    const acquired = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+    if (token !== generation) {
+      acquired.getTracks().forEach(track => track.stop());
+      return;
+    }
+    stream = acquired;
+    acquired.getVideoTracks().forEach(track => track.addEventListener('ended', () => {
+      if (token === generation) stop('The camera stopped providing frames.');
+    }, { once: true }));
+    video.srcObject = stream;
+    await video.play();
+    if (token !== generation) return;
+    view.width = 320;
+    view.height = Math.max(1, Math.round(320 * video.videoHeight / video.videoWidth));
+    status(planar() ? 'Choose the upper-left calibration corner.' : 'Choose a textured fixed landmark.');
+    const draw = (_, meta) => {
+      if (token !== generation) return;
+      try {
+        processFrame(meta.mediaTime);
+        callback = video.requestVideoFrameCallback(draw);
+      } catch {
+        stop('Could not read the camera frame. Restart the camera to try again.');
+      }
+    };
+    callback = video.requestVideoFrameCallback(draw);
+  } catch {
+    if (token === generation) stop('Camera unavailable. Check permission and device support.');
+  }
+};
+window.addEventListener('pagehide', () => stop());
+document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
+
+for (const id of ['mode', 'reference-width', 'reference-height', 'coplanar']) {
+  $(id).addEventListener('input', () => {
+    $('calibration').hidden = !planar();
+    reset('Settings changed. Choose the first fixed mark again.');
+  });
+}

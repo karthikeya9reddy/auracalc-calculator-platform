@@ -1009,3 +1009,62 @@ browserCheck('measurement instruments and calculator handoffs', async ({evaluate
     })()`);
     assert.deepEqual(speedStates, ['—','36','10','—',true,'10 m',['—','—','10','10 m']]);
 });
+
+browserCheck('camera motion lab tracks a calibrated target and suppresses speed outside the board', async ({visit,evaluate}) => {
+  await visit('/prototype/reforge-motion/', '#start');
+  await waitFor(() => evaluate("typeof document.querySelector('#start').onclick === 'function'"), 'camera lab controls');
+  const states = await evaluate(`(async () => {
+    const $ = id => document.getElementById(id);
+    const video = $('source'), analysis = $('view').getContext('2d');
+    const width = 320, height = 180;
+    const corners = [[40,30], [240,30], [240,150], [40,150]];
+    let callback, data, released = false;
+    const track = new EventTarget();
+    track.stop = () => { released = true; };
+    const fakeStream = { getTracks: () => [track], getVideoTracks: () => [track] };
+    Object.defineProperty(navigator.mediaDevices, 'getUserMedia', { value: async () => fakeStream });
+    Object.defineProperties(video, {
+      srcObject: { value: null, writable: true },
+      videoWidth: { value: width },
+      videoHeight: { value: height }
+    });
+    video.play = async () => {};
+    video.requestVideoFrameCallback = handler => { callback = handler; return 1; };
+    video.cancelVideoFrameCallback = () => { callback = null; };
+    analysis.drawImage = () => {};
+    analysis.getImageData = () => ({ data });
+    const paint = (target, time) => {
+      data = new Uint8ClampedArray(4 * width * height);
+      for (const [index,[x,y]] of [...corners, target].entries()) {
+        for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
+          const cell = (dy+4)*9+dx+4, offset = 4*((y+dy)*width+x+dx);
+          const shade = ((cell+1)*(cell+index*19+7)*23 + index*17) % 256;
+          data.set([shade, shade, shade, 255], offset);
+        }
+      }
+      callback(0, { mediaTime: time });
+    };
+    const pick = ([x,y]) => { $('x').value = x; $('y').value = y; $('pick').click(); };
+    $('mode').value = 'plane';
+    $('mode').dispatchEvent(new Event('input'));
+    $('reference-width').value = '2';
+    $('reference-height').value = '1.2';
+    $('coplanar').checked = true;
+    await $('start').onclick();
+    const before = $('speed').textContent;
+    paint([233,90], 1);
+    corners.forEach(pick);
+    pick([233,90]);
+    paint([238,90], 1.1);
+    const tracked = $('speed').textContent;
+    paint([243,90], 1.2);
+    const outside = [$('speed').textContent, $('status').textContent];
+    $('stop').click();
+    return { before, tracked, outside, released, callbackCancelled: !callback };
+  })()`);
+  assert.equal(states.before, '—');
+  assert.equal(states.tracked, '0.50 m/s');
+  assert.deepEqual(states.outside, ['—', 'Calibration was lost or the target left the rectangle. Select the fixed marks again.']);
+  assert.equal(states.released, true);
+  assert.equal(states.callbackCancelled, true);
+});
