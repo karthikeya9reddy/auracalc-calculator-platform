@@ -546,10 +546,14 @@ browserCheck('scientific transfers and mobile homepage examples', async ({send,e
     assert.equal(await evaluate("document.querySelector('#choices button small').textContent"),'Return to your inputs');
     await evaluate(`(() => {
       const search=document.querySelector('#destination');
+      if(document.querySelector('#transfer-title').textContent!=='Continue with 119,025')throw Error('Transfer dialog title omitted the result');
       search.value='no_such_destination';search.dispatchEvent(new Event('input'));
       if(document.querySelector('#choices button'))throw Error('Unmatched query retained an option');
       search.value='How many tiles do I need for my room?';search.dispatchEvent(new Event('input'));
       if(document.querySelector('#choices strong')?.textContent!=='Tile quantity estimate')throw Error('Natural-language destination did not rank first');
+      document.querySelector('#choices button').click();
+      if(!document.querySelector('#target button')?.textContent.includes('119,025 m²'))throw Error('Transfer picker did not use the display unit symbol');
+      document.querySelector('#back').click();
       search.value='rectangel area';search.dispatchEvent(new Event('input'));
       if(document.querySelector('#choices strong')?.textContent!=='Rectangle area and perimeter')throw Error('Misspelled destination was not found');
       search.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));

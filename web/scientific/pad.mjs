@@ -1,6 +1,7 @@
 import { parseFormula, evaluateFormulaDetailed } from '../builder-core.mjs';
 import { registerServiceWorker } from '../offline-registration.mjs';
 import { makeSearchIndex, searchIndex } from '../unified-search.mjs';
+import { getUnit } from '../../src/calculation-core/units.mjs';
 
 registerServiceWorker();
 const $ = id => document.getElementById(id);
@@ -134,7 +135,7 @@ function choose(tool) {
   $('tool-title').textContent = tool.title;
   fields.replaceChildren();
   for (const input of tool.inputs) {
-    const unit = input.unitLabel || (input.canonicalUnit === '1' ? '' : input.canonicalUnit);
+    const unit = input.unitLabel || (input.canonicalUnit === '1' ? '' : getUnit(input.canonicalUnit).symbol);
     const invalid = (input.integer && !Number.isInteger(result)) ||
       result < (input.range?.min ?? -Infinity) || result > (input.range?.max ?? Infinity);
     const preview = transferNumber.format(result) + (unit ? ' ' + unit : '');
