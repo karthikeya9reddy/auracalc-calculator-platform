@@ -17,7 +17,7 @@ async function writeGenerated(file, content) {
   await writeFile(file, content, 'utf8');
 }
 
-function escapeHtml(value) {
+export function escapeHtml(value) {
   return String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
 }
 

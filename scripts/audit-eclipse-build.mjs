@@ -27,9 +27,12 @@ assert.deepEqual(urls,new Set(expectedRoutes.map(route=>origin+route)),'Sitemap 
 const expectedFieldListings=new Map([...createFieldToolIndex(publicDefinitions)].map(([name,tools])=>
   [fieldRoute(name),new Set(tools.map(tool=>'/calculators/'+encodeURIComponent(tool.id)+'/'))]));
 const verifiedUrls = new Set();
+const internalLinks = new Map();
 const localScripts = new Set();
 const localStyles = new Set();
 function auditPageMarkup(html, route) {
+  const links = [...html.matchAll(/<a\b[^>]*\bhref="([^"]+)"/g)].map(([, href]) => new URL(href, origin + route));
+  internalLinks.set(route, links.filter(link => link.origin === origin).map(link => link.pathname));
   assert.equal((html.match(/<h1\b/g) || []).length, 1, route + ' needs one page title');
   const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map(match => match[1]);
   assert.equal(new Set(ids).size, ids.length, route + ' has duplicate IDs');
@@ -86,6 +89,14 @@ for (const family of ['calculators', 'converters', 'fields']) {
   }
 }
 assert.deepEqual(verifiedUrls, urls, 'Each sitemap entry must have a corresponding page');
+const reachable = new Set(['/']);
+for (const route of reachable) {
+  for (const link of internalLinks.get(route) || []) {
+    if (internalLinks.has(link)) reachable.add(link);
+  }
+}
+const unlinked = expectedRoutes.filter(route => !reachable.has(route));
+assert.equal(unlinked.length, 0, 'Sitemap pages unreachable through HTML links: ' + unlinked.slice(0, 12).join(', '));
 const assets = (await readdir('web/eclipse')).map(name => 'eclipse/' + name);
 assets.push('vendor/gsap.min.js', 'app.mjs', 'home-app.mjs', 'sw.js', 'aura-theme.css', 'report.css',
   'offline-registration.mjs', 'scientific/pad.mjs', 'scientific/pad.css',
@@ -112,6 +123,7 @@ for (const [, route] of shell.matchAll(/'(\/[^']*)'/g)) {
 assert.ok(worker.includes('/eclipse/opening.mjs') && worker.includes('/eclipse/operators-mobile.webp') && worker.includes('const justStored'));
 console.log(JSON.stringify({ generated: counts, verifiedSitemapEntries: urls.size,
   intentionallyExcludedEmptyFields: excluded.sort(), assetsVerified: assets.length,
+  htmlLinkedSitemapEntries: expectedRoutes.length - unlinked.length,
   sharedPageScripts: localScripts.size, sharedPageStyles: localStyles.size, titlesAndIdsVerified: true,
   verificationFilesMatch: true, indexedCanonicalsAndThemeVerified: true }, null, 2));
 

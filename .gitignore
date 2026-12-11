@@ -1,4 +1,5 @@
 /dist/
+/web/conversion-directory/
 /.auracalc-build-*/
 /node_modules/
 .env

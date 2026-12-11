@@ -21,6 +21,12 @@ At the owner's stop point for catalog expansion, the experiment has 344 formula 
 
 The owner authorized merging the experiment into main after the release checks pass. Real-device GPS error, camera tracking in a measured scene, AR distance accuracy and owner receipt of submitted feedback still need external evidence. [Measurement field checks](docs/REFORGE_FIELD_CHECKS.md)
 
+### Search discovery check, December 11, 2026
+
+Google Search Console reported that the production homepage was unknown to its index. Its live test fetched the homepage and found it eligible for indexing. The public sitemap returned HTTP 200 and contained 3,394 URLs. Search Console accepted a fresh submission of the canonical sitemap, but its report still showed a fetch error and zero discovered pages during this session. The separate homepage indexing request hit the daily quota.
+
+The Reforge build gives every unit conversion a static path through the measurement-type directory. Currency Converter, Live AR and Device Speedometer now have direct links. The build audit followed internal HTML links from the homepage and reached all 3,514 sitemap URLs. The prior application checkpoint at `6c6e37a2` passed 227 tests. The current build also passed the measurement page test and an HTTP smoke check for the new directory pages and measurement links.
+
 ## Reforge experiment checkpoints
 
 | Visitor journey | Local implementation and evidence | Outstanding evidence |
