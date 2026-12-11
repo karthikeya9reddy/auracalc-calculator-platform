@@ -15,19 +15,23 @@
 - Run `npm test` and `npm run build` at integration checkpoints. Set `AURACALC_CHROME_PATH` to a Chrome executable to enable the browser regression. Use `AURACALC_ENFORCE_CSP=1` for isolated policy enforcement tests.
 - Apply the release checks in [deployment and maintenance](deployment-and-maintenance.md) before a separately authorized deployment.
 
-## Current Reforge scope
+## Current Reforge release evidence
 
-At the owner's stop point for catalog expansion, the experiment has 344 formula calculators, 41 above the 303-tool baseline. The build includes 3,080 converter pages and 48 research fields. At commit `970c531e`, all 225 tests passed with Chrome enabled and zero skipped. The rebuilt static site audit verified 3,478 sitemap URLs, 32 source-matched assets and every offline shell file. It also checked 10 page scripts and eight stylesheets referenced by the audited pages. The browser tests exercised the scientific pad, measurement workflows and feedback recovery with simulated device and mail responses. Earlier figures below describe earlier checkpoints.
+The owner stopped catalog expansion at 344 formula calculators. The release candidate at `1f4e98c4` contains 3,080 converter pages and 48 research fields. All 227 automated tests passed locally, including the Chrome regressions, with zero skipped. GitHub's Verify AuraCalc workflow passed on the same commit.
 
-The owner authorized merging the experiment into main after the release checks pass. Real-device GPS error, camera tracking in a measured scene, AR distance accuracy and owner receipt of submitted feedback still need external evidence. [Measurement field checks](docs/REFORGE_FIELD_CHECKS.md)
+| Release check | Evidence and status |
+| --- | --- |
+| Preview feedback | Passed on December 11, 2026. The visitor form at [the configured preview](https://739ab342.auracalc-calculator-platform.pages.dev/#feedback) returned report `47a952b5-4139-4ab1-8ed9-aae7f17879e7`. The same report ID appeared in the owner's Gmail inbox. Preview configuration is separate from production. |
+| Crawlable Reforge routes | Passed. The static build audit matched all 3,514 canonical sitemap URLs to the public route registry and reached each through HTML links from the homepage. Every unit conversion has a static path through the measurement-type directory. Currency Converter, Live AR and Device Speedometer have direct links. The hosted preview retains its noindex response header. |
+| Production sitemap | Pending Google processing. The canonical XML returned HTTP 200 with 3,394 unique same-origin entries to both a standard client and an HTTP request using the Googlebot user-agent string. Search Console's live inspection fetched the sitemap successfully and the robots report showed a successful fetch. Its separate Sitemaps report still showed “Couldn't fetch” and zero discovered pages after the December 11 resubmission. The production homepage remained unknown to Google and its indexing request reached the daily quota. |
+| Physical measurement | Pending. GPS and photo checks require actual phone readings with independently measured references. AR accuracy and tracking interruption checks require supported hardware. The camera-motion prototype is excluded from the public build while its physical benchmarks remain open. [Measurement field checks](docs/REFORGE_FIELD_CHECKS.md) |
+| Independent Sentinel release review | Pending. The engineering tests and preview smoke checks are available as evidence for the independent pre-publication review. |
 
-### Search discovery check, December 11, 2026
-
-Google Search Console reported that the production homepage was unknown to its index. Its live test fetched the homepage and found it eligible for indexing. The public sitemap returned HTTP 200 and contained 3,394 URLs. Search Console accepted a fresh submission of the canonical sitemap, but its report still showed a fetch error and zero discovered pages during this session. The separate homepage indexing request hit the daily quota.
-
-The Reforge build gives every unit conversion a static path through the measurement-type directory. Currency Converter, Live AR and Device Speedometer now have direct links. The build audit followed internal HTML links from the homepage and reached all 3,514 sitemap URLs. The prior application checkpoint at `6c6e37a2` passed 227 tests. The current build also passed the measurement page test and an HTTP smoke check for the new directory pages and measurement links.
+The owner authorized a production merge once the release checks pass. The tested preview comes from the `aura-v1.1` branch.
 
 ## Reforge experiment checkpoints
+
+The entries below record earlier build and verification states. The current status is listed above.
 
 | Visitor journey | Local implementation and evidence | Outstanding evidence |
 | --- | --- | --- |
