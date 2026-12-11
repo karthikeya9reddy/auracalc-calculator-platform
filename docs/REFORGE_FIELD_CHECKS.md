@@ -60,6 +60,14 @@ In Photo Measurement, expand **Calibrate an angled photo**. Enter the measured w
 
 Synthetic geometry and Chrome tests verify the perspective correction, rejection of points outside the rectangle, and preservation of the reference in undo, reports and calculator transfers. Real device trials still need to establish accuracy under different camera angles, resolutions and lens distortion.
 
+### Photo outline suggestions
+
+Use **Suggest outline** on a distinct flat subject with a fairly uniform colour and a contrasting background. Select a point inside it. The tool examines a local thumbnail of up to 320 pixels on the longer side, selects the connected colour region, and traces the pixel boundary. It withholds outlines for clipped subjects, holes, touching boundaries or shapes with more than 200 turns. No model or external image service is required for this operation. [Connected regions and contours](https://legacy-docs.opencv.org/4.x/d3/dc0/group__imgproc__shape.html)
+
+Inspect the proposed boundary. Choose a numbered point and select **Move point** to correct it before using the outline. The area is measured in square pixels until a physical reference has been set. Use a ruler for a straight-on image or the four-corner reference for an angled image. The notebook and report record that the outline was suggested and reviewed.
+
+Synthetic tests cover exact concave area, separate objects of the same colour, holes, clipped subjects and a uniform background. The Chrome check verifies editing, undo and redo, square-pixel area, and a calibrated transfer. For actual photos, compare the suggested outline with a manually annotated or independently measured reference. Include even and uneven lighting, several subject and background colours, repeated patterns, and partial occlusion. Record when the tool declines and when it proposes the wrong boundary.
+
 ### AR tracking interruptions
 
 Surface measurement now requires consecutive steady frames. A frame interval over 250 ms restarts acquisition. An emulated position is ineligible. A separate timer clears the live distance and disables point placement when frames stop arriving. The save action checks freshness again. Synthetic session tests exercise a pause, an emulated pose, reference-space reset, and a recovered 3–4–5 metre measurement. The 250 ms cutoff is a freshness rule, not a hardware performance or accuracy claim. On supported hardware, interrupt and restore tracking between the two marks and verify that a stale endpoint cannot be saved.

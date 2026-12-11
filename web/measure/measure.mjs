@@ -1,9 +1,9 @@
-import { pixelDistance, scaleFromReference, scaledArea, scaledDistance, angleAt, createRectangleReference, rectifyPhotoPoints } from '../measurement-core.mjs';
+import { pixelDistance, scaleFromReference, scaledArea, scaledDistance, polygonPixelArea, angleAt, createRectangleReference, rectifyPhotoPoints } from '../measurement-core.mjs';
 import { listPublicCalculators } from '../../catalog/public/index.mjs';
 import { convertValue, dimensionsEqual, getUnit } from '../../src/calculation-core/index.mjs';
 import { createTravelEstimator, createTripSummary, maxFixAgeMs } from './speed-core.mjs';
 import { setupAR } from './ar.mjs';
-import { suggestImageSpan } from './color-span.mjs';
+import { suggestImageSpan, suggestImageOutline } from './color-span.mjs';
 import { measurementMode } from '../measurement-search.mjs';
 
 const $ = selector => document.querySelector(selector);
@@ -48,6 +48,8 @@ let locale = 'en-US';
 let visionRequest = null;
 let visionConfig = 'unchecked';
 let selectedMeasurement = null;
+let outlineVertex = 0;
+let movingOutlineVertex = false;
 const photoEdits = [];
 let editIndex = -1;
 
@@ -70,7 +72,7 @@ function rememberPhotoEdit() {
   photoEdits.splice(editIndex + 1);
   photoEdits.push({mode, points:[...points], calibration, readings:[...history],
     selectedMeasurement, referenceLength:referenceLength.value, referenceUnit:referenceUnit.value,
-    referenceWidth:referenceWidth.value, referenceHeight:referenceHeight.value});
+    referenceWidth:referenceWidth.value, referenceHeight:referenceHeight.value, outlineVertex});
   if (photoEdits.length > 100) photoEdits.shift();
   editIndex = photoEdits.length - 1;
 }
@@ -83,6 +85,8 @@ function restorePhotoEdit(direction) {
   points = [...next.points];
   history = [...next.readings];
   calibration = next.calibration;
+  outlineVertex = next.outlineVertex;
+  movingOutlineVertex = false;
   selectedMeasurement = next.selectedMeasurement;
   referenceLength.value = next.referenceLength;
   referenceUnit.value = next.referenceUnit;
@@ -190,6 +194,8 @@ function setImageSource(source, width, height) {
 function updateControls() {
   const hasImage = imageWidth > 0 && imageHeight > 0;
   $('#suggest-width').disabled = !hasImage;
+  $('#suggest-outline').disabled = !hasImage;
+  updateOutlineControls();
   $('#review-width').hidden = mode !== 'review-width';
   $('#set-scale').disabled = !hasImage;
   $('#set-rectangle-scale').disabled = !hasImage;
@@ -206,7 +212,25 @@ function updateControls() {
   const controls = { 'set-scale': 'scale', 'set-rectangle-scale': 'rectangle-scale', 'measure-length': 'length', 'measure-area': 'area', 'measure-angle': 'angle' };
   for (const [id, activeMode] of Object.entries(controls)) $('#'+id).setAttribute('aria-pressed', String(mode === activeMode));
   $('#clear-marks').disabled = points.length === 0 && history.length === 0 && !calibration;
-  $('#place-coordinate').disabled = !mode;
+  $('#place-coordinate').disabled = !mode || mode === 'review-width' || (mode === 'review-outline' && !movingOutlineVertex);
+}
+
+function updateOutlineControls() {
+  const reviewing = mode === 'review-outline';
+  $('#review-outline').hidden = !reviewing;
+  if (!reviewing) {
+    movingOutlineVertex = false;
+    return;
+  }
+  const select = $('#outline-vertex');
+  if (select.options.length !== points.length) {
+    select.replaceChildren(...points.map((_, index) => new Option('Point ' + (index+1), String(index))));
+  }
+  select.value = String(outlineVertex);
+  const move = $('#move-outline-vertex');
+  move.setAttribute('aria-pressed', String(movingOutlineVertex));
+  move.textContent = movingOutlineVertex ? 'Cancel move' : 'Move point';
+  $('#accept-outline').disabled = movingOutlineVertex;
 }
 
 function renderMeasurements() {
@@ -250,11 +274,15 @@ function renderMeasurements() {
   if (mode === 'length' && points.length) {
     overlay.append(make('circle', { cx: points[0].x, cy: points[0].y, r: Math.max(5, imageWidth * 0.006), class: 'measure-point' }));
     if (points[1]) overlay.append(make('line', { x1: points[0].x, y1: points[0].y, x2: points[1].x, y2: points[1].y, class: 'measure-line measure-line-active' }));
-  } else if ((mode === 'area' || mode === 'angle' || mode === 'rectangle-scale') && points.length) {
-    overlay.append(make(mode==='area'?'polygon':'polyline', { points: points.map(point => `${point.x},${point.y}`).join(' '), class: mode === 'rectangle-scale' ? 'scale-line' : 'measure-polygon measure-polygon-active', ...(mode === 'rectangle-scale' ? { fill: 'none' } : {}) }));
+  } else if ((mode === 'area' || mode === 'angle' || mode === 'rectangle-scale' || mode === 'review-outline') && points.length) {
+    overlay.append(make(mode==='area' || mode==='review-outline' ? 'polygon' : 'polyline', { points: points.map(point => `${point.x},${point.y}`).join(' '), class: mode === 'rectangle-scale' ? 'scale-line' : 'measure-polygon measure-polygon-active', ...(mode === 'rectangle-scale' ? { fill: 'none' } : {}) }));
   }
   points.forEach((point, index) => {
     const radius = Math.max(5, imageWidth * .006);
+    if (mode === 'review-outline' && index !== outlineVertex) {
+      overlay.append(make('circle', { cx: point.x, cy: point.y, r: radius*.55, class: 'measure-point' }));
+      return;
+    }
     const nextEndpoint = mode === 'scale' && points.length === 1;
     const alignLeft = point.x > imageWidth / 2;
     if (nextEndpoint) overlay.append(make('circle', {cx:point.x,cy:point.y,r:radius*2.2,class:'endpoint-ring'}));
@@ -282,6 +310,30 @@ function pickPoint(event) {
 
 function addPoint(point) {
   if (!mode || mode === 'review-width') return;
+  if (mode === 'review-outline') {
+    if (!movingOutlineVertex) return;
+    const revised = points.map((mark, index) => index === outlineVertex ? point : mark);
+    try {
+      polygonPixelArea(revised);
+      points = revised;
+      movingOutlineVertex = false;
+      setStatus('Point updated. Review the outline or measure its area.');
+      renderMeasurements();
+    } catch (error) { setStatus(error.message, 'error'); }
+    return;
+  }
+  if (mode === 'suggest-outline') {
+    try {
+      const outline = suggestImageOutline(image, point);
+      polygonPixelArea(outline);
+      points = outline;
+      outlineVertex = 0;
+      mode = 'review-outline';
+      setStatus('Outline suggested. Check the boundary before measuring.');
+      renderMeasurements();
+    } catch (error) { setStatus(error.message, 'error'); }
+    return;
+  }
   if (mode === 'suggest-width') {
     try {
       points=suggestImageSpan(image,point);
@@ -313,10 +365,7 @@ function addPoint(point) {
       calibration={points:[...points],pixels,length,unit:referenceUnit.value,metresPerPixel:scaleFromReference(pixels,length,referenceUnit.value)};
       points=[];mode=null;setStatus('Scale set. Keep measured points on the same plane as this reference.','success');
     } else if(mode==='length' && points.length===2) {
-      const pixels=pixelDistance(...points);
-      if(!pixels)throw new Error('Choose two distinct endpoints.');
-      const measured=calibration?scaledDistance(...measurementPoints(),measurementScale(),calibration.unit):null;
-      saveMeasurement({kind:measured?'length':'pixel-length',points:[...points],pixels,value:measured?measured.value:pixels,unit:measured?measured.unit:'px',canonicalValue:measured?measured.metres:null,canonicalUnit:measured?'m':null});
+      savePhotoLength(points);
     } else if(mode==='angle' && points.length===3) {
       const value=angleAt(...measurementPoints());saveMeasurement({kind:'angle',points:[...points],value,unit:'°',canonicalValue:value,canonicalUnit:'deg'});
     } else setStatus(mode==='area'?points.length+' boundary points. Trace in order, then finish the area.':mode==='angle'?(points.length===1?'Mark the corner (the vertex).':'Mark the end of the second arm.'):'Mark the second endpoint.');
@@ -331,19 +380,36 @@ function describeReference(reference) {
   return reference.kind === 'rectangle' ? 'Reference rectangle: ' + rectangleDimensions(reference) :
     'Reference: ' + format(reference.length) + ' ' + reference.unit + ' · ' + format(reference.pixels) + ' px';
 }
-function measurementPoints() {
-  return calibration?.kind === 'rectangle' ? rectifyPhotoPoints(points, calibration) : points;
+function measurementPoints(marks = points) {
+  return calibration?.kind === 'rectangle' ? rectifyPhotoPoints(marks, calibration) : marks;
+}
+function savePhotoLength(marks) {
+  const pixels = pixelDistance(...marks);
+  if (!pixels) throw new Error('Choose two distinct endpoints.');
+  const measured = calibration ? scaledDistance(...measurementPoints(marks), measurementScale(), calibration.unit) : null;
+  saveMeasurement({
+    kind: measured ? 'length' : 'pixel-length',
+    points: [...marks], pixels, value: measured?.value ?? pixels, unit: measured?.unit ?? 'px',
+    canonicalValue: measured?.metres ?? null, canonicalUnit: measured ? 'm' : null,
+  });
 }
 function measurementScale() {
   return calibration.kind === 'rectangle' ? 1 : calibration.metresPerPixel;
 }
 function finishArea() {
-  if(mode!=='area'||points.length<3)return;
+  if ((mode !== 'area' && mode !== 'review-outline') || points.length < 3 || movingOutlineVertex) return;
   try {
-    if(!calibration)throw new Error('Set a reference on the same plane first.');
-    const measured=scaledArea(measurementPoints(),measurementScale(),calibration.unit);
-    saveMeasurement({kind:'area',points:[...points],value:measured.value,unit:measured.unit,canonicalValue:measured.squareMetres,canonicalUnit:'m2'});
-  }catch(error){setStatus(error.message,'error');}
+    const measured = calibration ? scaledArea(measurementPoints(), measurementScale(), calibration.unit) : null;
+    const assisted = mode === 'review-outline';
+    const outlineMethod = 'Area of a reviewed outline suggested by local colour selection.';
+    const lineMethod = calibration && calibration.kind !== 'rectangle' ? ' The area uses the known reference scale.' : '';
+    saveMeasurement({
+      kind: measured ? 'area' : 'pixel-area',
+      points: [...points], value: measured?.value ?? polygonPixelArea(points), unit: measured?.unit ?? 'px²',
+      canonicalValue: measured?.squareMetres ?? null, canonicalUnit: measured ? 'm2' : null,
+      method: assisted ? outlineMethod + lineMethod : undefined,
+    });
+  } catch (error) { setStatus(error.message, 'error'); }
 }
 function saveMeasurement(item) {
   if(history.length>=40)throw new Error('This photo has 40 readings. Remove a reading before adding another.');
@@ -351,16 +417,17 @@ function saveMeasurement(item) {
   item.reference = calibration && (item.kind !== 'angle' || calibration.kind === 'rectangle') ? structuredClone(calibration) : null;
   item.at = new Date().toISOString();
   if (item.reference?.kind === 'rectangle') {
-    item.method = 'Perspective-corrected estimate on the same plane, using a measured four-corner reference rectangle.';
+    const referenceMethod = 'Perspective-corrected estimate on the same plane, using a measured four-corner reference rectangle.';
+    item.method = item.method ? item.method + ' ' + referenceMethod : referenceMethod;
   }
   history.push(item);selectedMeasurement=item.id;points=[];mode=null;renderMeasurements();showMeasurement(item);
-  setStatus('Reading saved. Keep measuring or continue in a calculator.','success');
+  setStatus(item.canonicalUnit ? 'Reading saved. Keep measuring or continue in a calculator.' : 'Image reading saved. Set a reference to measure in physical units.', 'success');
 }
 function showMeasurement(item){
   output.hidden=false;outputValue.textContent=format(item.value)+' '+item.unit;
   if (item.reference?.kind === 'rectangle') {
     outputNote.textContent = 'Perspective-corrected estimate · ' + describeReference(item.reference) + '.';
-  } else outputNote.textContent=item.kind==='pixel-length'?'Pixels only. Set a known reference for physical dimensions.':item.kind==='angle'?'Angle in the image plane. Perspective can change the apparent angle.': 'Image estimate · recorded reference '+format(item.reference.length)+' '+item.reference.unit+' across '+format(item.reference.pixels)+' px. This reading keeps its original scale.';
+  } else outputNote.textContent=item.canonicalValue == null?'Pixels only. Set a known reference for physical dimensions.':item.kind==='angle'?'Angle in the image plane. Perspective can change the apparent angle.': 'Image estimate · recorded reference '+format(item.reference.length)+' '+item.reference.unit+' across '+format(item.reference.pixels)+' px. This reading keeps its original scale.';
   renderHandoffs(item);
 }
 function renderNotebook(){
@@ -552,15 +619,29 @@ $('#measure-length').addEventListener('click', () => {
 });
 
 $('#measure-area').addEventListener('click', () => {
-  if (!calibration) {
-    setStatus('Set a known same-plane reference before calculating real-world area.', 'error');
-    return;
-  }
   mode = 'area';
   points = [];
   renderMeasurements();
-  setStatus('Tap around the boundary in order. Use at least three points, then finish the area.');
+  setStatus(calibration ? 'Tap around the boundary in order, then finish the area.' : 'Tap around the boundary to measure square pixels. Set a reference for physical area.');
 });
+
+$('#suggest-outline').addEventListener('click', () => {
+  points = [];
+  mode = 'suggest-outline';
+  renderMeasurements();
+  setStatus('Select a point inside a single-colour subject with a contrasting background.');
+});
+$('#outline-vertex').addEventListener('change', event => {
+  outlineVertex = Number(event.target.value);
+  movingOutlineVertex = false;
+  renderMeasurements();
+});
+$('#move-outline-vertex').addEventListener('click', () => {
+  movingOutlineVertex = !movingOutlineVertex;
+  renderMeasurements();
+  setStatus(movingOutlineVertex ? 'Choose a new position for point ' + (outlineVertex+1) + '.' : 'Point move cancelled. The outline is unchanged.');
+});
+$('#accept-outline').addEventListener('click', finishArea);
 
 $('#suggest-width').addEventListener('click',()=>{
   points=[];mode='suggest-width';renderMeasurements();
@@ -580,8 +661,8 @@ $('#accept-width').addEventListener('click',()=>{
   if(mode!=='review-width')return;
   const span=proposedSpan();
   if(!span)return;
-  const [a,b]=span;
-  mode='length';points=[a];addPoint(b);
+  try { savePhotoLength(span); }
+  catch(error) { setStatus(error.message, 'error'); }
 });
 $('#finish-area').addEventListener('click', finishArea);
 $('#measure-angle').addEventListener('click',()=>{mode='angle';points=[];renderMeasurements();setStatus(calibration?.kind === 'rectangle' ? 'Inside the rectangle, mark the first arm, corner, then second arm.' : 'Mark three points: first arm, corner, then second arm. This measures the angle in the image plane.');});
@@ -619,6 +700,7 @@ $('#export-measurements').addEventListener('click',()=>{
       lines.push('Reference: ' + length + ' ' + unit + ' across ' + pixels + ' pixels · scale ' + metresPerPixel + ' m/px');
     } else lines.push('No physical scale used.');
     const method = item.method ?? (item.kind === 'area' ? 'Simple polygon area × scale².' :
+      item.kind === 'pixel-area' ? 'Area of the marked image polygon in square pixels.' :
       item.kind === 'angle' ? 'Angle between vectors at the middle point (image plane).' :
       'Endpoint pixel distance × reference scale (if set).');
     lines.push('Method: ' + method, 'Recorded: ' + item.at);

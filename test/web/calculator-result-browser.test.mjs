@@ -1145,3 +1145,72 @@ browserCheck('angled photo calibration rectifies measurements and preserves thei
   assert.match(result.carried.method, /Perspective-corrected/);
   assert.equal(result.carried.value, 90);
 });
+
+browserCheck('suggested photo outlines support correction, undo and safe area handoffs', async ({visit, evaluate, send}) => {
+  await send('Emulation.setDeviceMetricsOverride', {width:390,height:844,deviceScaleFactor:1,mobile:true});
+  await visit('/measure/photo/', '#suggest-outline');
+  await evaluate("import('/measure/measure.mjs').then(()=>true)");
+  await evaluate(`(async () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 128;
+    canvas.height = 80;
+    const context = canvas.getContext('2d');
+    context.fillStyle = '#222';
+    context.fillRect(0,0,128,80);
+    context.fillStyle = '#eee';
+    context.fillRect(28,12,40,10);
+    context.fillRect(28,22,20,20);
+    context.fillRect(95,25,20,20);
+    const image = await new Promise(resolve => canvas.toBlob(resolve));
+    const transfer = new DataTransfer();
+    transfer.items.add(new File([image], 'known-outline.png', {type:'image/png'}));
+    const input = document.querySelector('#photo-file');
+    input.files = transfer.files;
+    input.dispatchEvent(new Event('change'));
+  })()`);
+  await waitFor(() => evaluate("!document.querySelector('#suggest-outline').disabled"), 'photo outline suggestion');
+
+  const result = await evaluate(`(() => {
+    const el = id => document.getElementById(id);
+    const pick = (x,y) => {
+      el('point-x').value = x/128*100;
+      el('point-y').value = y/80*100;
+      el('place-coordinate').click();
+    };
+    el('suggest-outline').click();
+    pick(50,18);
+    const outline = () => el('measurement-overlay').querySelector('polygon.measure-polygon-active').getAttribute('points');
+    const initial = outline();
+    const [x,y] = initial.split(' ')[0].split(',').map(Number);
+    el('move-outline-vertex').click();
+    pick(x+1,y);
+    const changed = outline();
+    el('undo-point').click();
+    const restored = outline();
+    el('redo-point').click();
+    const redone = outline();
+    el('undo-point').click();
+    el('accept-outline').click();
+    const pixelResult = [el('measurement-value').textContent,el('measurement-handoffs').hidden];
+    el('reference-length').value = '10';
+    el('set-scale').click();
+    pick(20,60);
+    pick(70,60);
+    el('suggest-outline').click();
+    pick(50,18);
+    el('accept-outline').click();
+    const metric = el('measurement-value').textContent;
+    const fits = document.documentElement.scrollWidth <= 390;
+    el('measurement-handoffs').querySelector('button').click();
+    return { initial, changed, restored, redone, pixelResult, metric, fits,
+      carry:JSON.parse(sessionStorage.getItem('auracalc.visual-measurement.v1')) };
+  })()`);
+  assert.notEqual(result.changed, result.initial);
+  assert.equal(result.restored, result.initial);
+  assert.equal(result.redone, result.changed);
+  assert.deepEqual(result.pixelResult, ['800 px²', true]);
+  assert.equal(result.metric, '32 cm²');
+  assert.equal(result.fits, true);
+  assert.match(result.carry.method, /reviewed outline.*known reference scale/);
+  assert.ok(Math.abs(result.carry.value - 0.0032) < 1e-12);
+});

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {horizontalSpan} from '../../web/measure/color-span.mjs';
+import { polygonPixelArea } from '../../web/measurement-core.mjs';
+import {horizontalSpan,colourOutline} from '../../web/measure/color-span.mjs';
 import {planarSpeed} from '../../prototype/reforge-motion/tracker.mjs';
 
 function testImage(width,height,object) {
@@ -48,4 +49,22 @@ test('planar measurements withhold speed after gaps, loss of the calibrated plan
   assert.equal(planarSpeed(previous, { ...current, corners: [a, c, b, d] }, 2, 1.6, 0.1), null);
   assert.equal(planarSpeed(previous, { ...current, corners: [a, b, c] }, 2, 1.6, 0.1), null);
   assert.equal(planarSpeed(previous, imageFrame([0.6, 0.7], [60, 0, 0, 0, 4, 0, 0, 0]), 2, 1.6, 0.1), null);
+});
+
+test('colour outlines retain concave boundaries and select one of multiple objects', () => {
+  const lShape = (x,y) => x >= 28 && y >= 12 && ((x < 68 && y < 22) || (x < 48 && y < 42));
+  const second = (x,y) => x >= 95 && x < 115 && y >= 25 && y < 45;
+  const image = testImage(128,80,(x,y)=>lShape(x,y) || second(x,y));
+  const boundary = colourOutline(image,50,18);
+  assert.equal(boundary.length,6);
+  assert.equal(polygonPixelArea(boundary),800);
+  assert.equal(polygonPixelArea(colourOutline(image,100,30)),400);
+});
+
+test('colour outlines decline holes, clipped subjects and an indistinct background', () => {
+  const ring = testImage(128,80,(x,y)=>x>=20&&x<85&&y>=10&&y<60 && !(x>=35&&x<45&&y>=20&&y<30));
+  assert.throws(()=>colourOutline(ring,25,25), /trace the boundary manually/i);
+  const clipped = testImage(64,64,(x,y)=>x<20&&y<30);
+  assert.throws(()=>colourOutline(clipped,8,10), /frame edge/i);
+  assert.throws(()=>colourOutline(testImage(64,64,()=>true),32,32), /frame edge/i);
 });
