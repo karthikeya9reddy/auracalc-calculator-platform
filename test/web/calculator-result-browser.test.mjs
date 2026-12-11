@@ -548,10 +548,14 @@ browserCheck('scientific transfers and mobile homepage examples', async ({send,e
       const search=document.querySelector('#destination');
       search.value='no_such_destination';search.dispatchEvent(new Event('input'));
       if(document.querySelector('#choices button'))throw Error('Unmatched query retained an option');
-      search.value='rectangle';search.dispatchEvent(new Event('input'));
-      const choice=[...document.querySelectorAll('#choices button')].find(b=>b.querySelector('strong').textContent==='Rectangle area and perimeter');
-      choice.click();document.querySelector('#back').click();
-      if(document.activeElement!==search||search.value!=='rectangle')throw Error('Search context lost on Back');
+      search.value='How many tiles do I need for my room?';search.dispatchEvent(new Event('input'));
+      if(document.querySelector('#choices strong')?.textContent!=='Tile quantity estimate')throw Error('Natural-language destination did not rank first');
+      search.value='rectangel area';search.dispatchEvent(new Event('input'));
+      if(document.querySelector('#choices strong')?.textContent!=='Rectangle area and perimeter')throw Error('Misspelled destination was not found');
+      search.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
+      if(document.querySelector('#tool-title').textContent!=='Rectangle area and perimeter')throw Error('Enter did not choose the single match');
+      document.querySelector('#back').click();
+      if(document.activeElement!==search||search.value!=='rectangel area')throw Error('Search context lost on Back');
       document.querySelector('#choices button').click();
       const width=[...document.querySelectorAll('#target button')].find(b=>b.querySelector('strong').textContent==='Width');
       if(!width?.textContent.includes('119,025 m'))throw Error('Missing value or unit');

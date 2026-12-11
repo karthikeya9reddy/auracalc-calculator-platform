@@ -1,5 +1,6 @@
 import { parseFormula, evaluateFormulaDetailed } from '../builder-core.mjs';
 import { registerServiceWorker } from '../offline-registration.mjs';
+import { makeSearchIndex, searchIndex } from '../unified-search.mjs';
 
 registerServiceWorker();
 const $ = id => document.getElementById(id);
@@ -110,7 +111,7 @@ const dialog = $('send');
 const search = $('destination');
 const choices = $('choices');
 const fields = $('target');
-let catalog;
+let destinations;
 let selectedTool;
 let visibleLimit = 8;
 const transferNumber = new Intl.NumberFormat(document.documentElement.lang || 'en', {maximumSignificantDigits:17});
@@ -156,16 +157,15 @@ function choose(tool) {
   $('tool-title').focus();
 }
 function draw() {
-  if (!catalog) return;
-  const query = search.value.toLowerCase().trim();
-  const terms = query.split(/\s+/).filter(Boolean);
-  const matches = catalog.filter(item=>terms.every(term=>item.text.includes(term)));
-  if(!query && returnTo) matches.sort((a,b)=>Number(b.tool.id===returnTo.calculatorId)-Number(a.tool.id===returnTo.calculatorId));
-  if(query) matches.sort((a,b)=>Number(b.title.startsWith(query))-Number(a.title.startsWith(query)));
+  if (!destinations) return;
+  const query = search.value.trim();
+  const { tools, index } = destinations;
+  const matches = query ? searchIndex(index, query, tools.length) : tools;
   choices.replaceChildren();
-  for(const item of matches.slice(0,visibleLimit)){
-    const button=buttonWithText(item.tool.title,item.tool.id===returnTo?.calculatorId && item.tool.version===returnTo.version ? 'Return to your inputs' : item.tool.category);
-    button.addEventListener('click',()=>choose(item.tool));
+  for (const tool of matches.slice(0, visibleLimit)) {
+    const isSource = tool.id === returnTo?.calculatorId && tool.version === returnTo.version;
+    const button = buttonWithText(tool.title, isSource ? 'Return to your inputs' : tool.category);
+    button.addEventListener('click', () => choose(tool));
     choices.append(button);
   }
   $('more').hidden=matches.length<=visibleLimit;
@@ -183,23 +183,25 @@ $('continue').addEventListener('click',async()=>{
   $('transfer-value').textContent=transferNumber.format(result);
   search.value=''; visibleLimit=8;
   dialog.showModal();browse();
-  if(!catalog){
-    $('transfer-status').textContent='Loading calculators…';
-    try{
-      const {listPublicCalculators}=await import('../../catalog/public/index.mjs');
-      catalog=listPublicCalculators().filter(tool=>tool.inputs.length).map(tool=>({
-        tool,title:tool.title.toLowerCase(),
-        text:[tool.title,tool.category,...(tool.keywords||[])].join(' ').toLowerCase()
-      }));
-      if(dialog.open)draw();
+  if (!destinations) {
+    $('transfer-status').textContent = 'Loading calculators…';
+    try {
+      const { listPublicCalculators } = await import('../../catalog/public/index.mjs');
+      const tools = listPublicCalculators().filter(tool => tool.inputs.length);
+      const source = tools.findIndex(tool => tool.id === returnTo?.calculatorId && tool.version === returnTo.version);
+      if (source > 0) tools.unshift(...tools.splice(source, 1));
+      destinations = { tools, index: makeSearchIndex(tools) };
+      if (dialog.open) draw();
     }catch{$('transfer-status').textContent='Unable to load calculators. Close and reopen to retry.';}
   }
 });
 search.addEventListener('input',()=>{visibleLimit=8;draw();});
-search.addEventListener('keydown',event=>{
-  if(event.key==='ArrowDown'||event.key==='Enter'){
-    event.preventDefault();choices.querySelector('button')?.focus();
-  }
+search.addEventListener('keydown', event => {
+  if (event.isComposing || (event.key !== 'ArrowDown' && event.key !== 'Enter')) return;
+  event.preventDefault();
+  const first = choices.firstElementChild;
+  if (event.key === 'Enter' && choices.childElementCount === 1) first.click();
+  else first?.focus();
 });
 $('more').addEventListener('click',()=>{const previous=visibleLimit;visibleLimit+=8;draw();choices.children[previous]?.focus();});
 $('back').addEventListener('click',browse);
