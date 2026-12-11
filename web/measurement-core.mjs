@@ -1,3 +1,5 @@
+import { rectangleProjector } from '../src/calculation-core/rectangle-projection.mjs';
+
 const UNIT_TO_METRE = Object.freeze({mm:.001,cm:.01,m:1,in:.0254,ft:.3048});
 function finite(value, name) {if (!Number.isFinite(value)) throw new RangeError(name+' is outside the supported numeric range.'); return value;}
 function positive(value,name) {const n=Number(value);if(!Number.isFinite(n)||n<=0)throw new RangeError(name+' must be a finite value greater than zero.');return n;}
@@ -28,3 +30,25 @@ export function angleAt(a,vertex,b) {
   return Math.acos(Math.max(-1,Math.min(1,cosine)))*180/Math.PI;
 }
 export function supportedMeasurementUnits(){return Object.freeze(Object.keys(UNIT_TO_METRE));}
+
+export function createRectangleReference(corners, width, height, unit) {
+  width = positive(width, 'Rectangle width');
+  height = positive(height, 'Rectangle height');
+  const factor = unitFactor(unit);
+  const widthMetres = positive(width * factor, 'Rectangle width');
+  const heightMetres = positive(height * factor, 'Rectangle height');
+  if (!rectangleProjector(corners)) {
+    throw new RangeError('Mark four distinct corners in order around a visible rectangle. Start across the measured width.');
+  }
+  return { kind: 'rectangle', points: [...corners], width, height, unit, widthMetres, heightMetres };
+}
+
+export function rectifyPhotoPoints(points, reference) {
+  const project = rectangleProjector(reference.points);
+  if (!project) throw new RangeError('The calibration rectangle is invalid. Mark its corners again.');
+  return points.map(imagePoint => {
+    const projected = project(point(imagePoint));
+    if (!projected) throw new RangeError('Keep measurement points inside the calibration rectangle, on the same surface.');
+    return { x: projected.x * reference.widthMetres, y: projected.y * reference.heightMetres };
+  });
+}

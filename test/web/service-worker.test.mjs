@@ -14,6 +14,7 @@ test('offline cache installs a small shell, bypasses APIs and bounds visited res
   let done;events.get('install')({waitUntil:p=>done=p});await done;
   assert.ok(downloaded.length<100,`Installed ${downloaded.length} resources`);
   assert.ok(downloaded.includes('/builder/studio.mjs'));
+  assert.ok(downloaded.includes('/src/calculation-core/rectangle-projection.mjs'));
   assert.ok(!downloaded.some(r=>r.startsWith('/calculators/')||r.startsWith('/converters/')&&r!=='/converters/'));
   let intercepted=false;
   events.get('fetch')({request:{url:'https://test.local/api/vision/status',method:'GET'},respondWith:()=>intercepted=true});assert.equal(intercepted,false);

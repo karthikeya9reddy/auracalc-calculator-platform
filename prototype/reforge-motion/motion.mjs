@@ -1,4 +1,5 @@
-import { lockPatch, follow, relativeSpeed, rectangleProjector, planarSpeed } from './tracker.mjs';
+import { lockPatch, follow, relativeSpeed, planarSpeed } from './tracker.mjs';
+import { rectangleProjector } from '../../src/calculation-core/rectangle-projection.mjs';
 import { createMotionLog } from './motion-log.mjs';
 
 const $ = id => document.getElementById(id);

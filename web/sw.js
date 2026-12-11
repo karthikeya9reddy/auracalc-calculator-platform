@@ -1,4 +1,4 @@
-const CACHE_NAME = 'auracalc-shell-v28';
+const CACHE_NAME = 'auracalc-shell-v29';
 const RUNTIME_CACHE = 'auracalc-runtime-v12';
 const RUNTIME_LIMIT = 180;
 const APP_SHELL = [
@@ -8,7 +8,7 @@ const APP_SHELL = [
   '/catalog/public/percentage-change.mjs', '/catalog/public/rectangle-area.mjs',
   '/catalog/public/rectangular-prism-volume.mjs', '/catalog/public/average-speed.mjs',
   '/src/calculation-core/index.mjs', '/src/calculation-core/errors.mjs', '/src/calculation-core/dimensions.mjs',
-  '/src/calculation-core/units.mjs', '/src/calculation-core/number-input.mjs', '/src/calculation-core/quantity.mjs',
+  '/src/calculation-core/units.mjs', '/src/calculation-core/rectangle-projection.mjs', '/src/calculation-core/number-input.mjs', '/src/calculation-core/quantity.mjs',
   '/src/calculation-core/definition.mjs', '/src/calculation-core/registry.mjs', '/src/calculation-core/engine.mjs',
   '/src/calculation-core/workflow.mjs',
   '/experience.css', '/report.css', '/builder/studio.mjs', '/builder/studio.css', '/measure/lab.css', '/measure/demo.svg', '/offline.html',

@@ -54,6 +54,12 @@ The report counts observed fixes without a displayed speed separately, and exclu
 
 Photo editing now retains up to 100 states per image. Undo and redo restore points, the calibration, reviewed edges, readings and their selection together. A new edit discards the overwritten redo path. Starting over or replacing the photo clears its edit history. Chrome verified a revised 42-pixel reading through undo, redo, clear, recovery, branching, and reset. Synthetic touch events doubled the image zoom. Physical two-finger ergonomics and camera accuracy still require a device trial.
 
+### Angled photo calibration
+
+In Photo Measurement, expand **Calibrate an angled photo**. Enter the measured width and height of a flat reference rectangle in the selected length unit. Mark its corners clockwise from the top-left, starting across the measured width. Measure two independently known lengths, a polygon area and a known angle inside the rectangle. Repeat with the same setup photographed straight on and obliquely. Record the reference values, error, device, lens and lighting. Keep marks on the same physical plane.
+
+Synthetic geometry and Chrome tests verify the perspective correction, rejection of points outside the rectangle, and preservation of the reference in undo, reports and calculator transfers. Real device trials still need to establish accuracy under different camera angles, resolutions and lens distortion.
+
 ### AR tracking interruptions
 
 Surface measurement now requires consecutive steady frames. A frame interval over 250 ms restarts acquisition. An emulated position is ineligible. A separate timer clears the live distance and disables point placement when frames stop arriving. The save action checks freshness again. Synthetic session tests exercise a pause, an emulated pose, reference-space reset, and a recovered 3–4–5 metre measurement. The 250 ms cutoff is a freshness rule, not a hardware performance or accuracy claim. On supported hardware, interrupt and restore tracking between the two marks and verify that a stale endpoint cannot be saved.

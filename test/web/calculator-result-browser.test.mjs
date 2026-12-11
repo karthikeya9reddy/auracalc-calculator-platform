@@ -1080,3 +1080,68 @@ browserCheck('camera motion lab tracks a calibrated target and suppresses speed 
   assert.ok(Math.abs(Number(rows[1][7]) - 0.5) < 1e-10);
   assert.equal(rows[2][7], '');
 });
+
+browserCheck('angled photo calibration rectifies measurements and preserves their reference', async ({visit, evaluate, send}) => {
+  await send('Emulation.setDeviceMetricsOverride', {width:390,height:844,deviceScaleFactor:1,mobile:true});
+  await visit('/measure/photo/', '#load-demo');
+  await waitFor(() => evaluate("typeof document.querySelector('#set-rectangle-scale').getAttribute('aria-pressed') === 'string'"), 'photo controls');
+  const result = await evaluate(`(async () => {
+    const el = id => document.getElementById(id);
+    el('load-demo').click();
+    el('rectangle-calibration').open = true;
+    el('reference-rectangle-width').value = '200';
+    el('reference-rectangle-height').value = '100';
+    el('set-rectangle-scale').click();
+    const pick = ([x,y]) => {
+      el('point-x').value = x;
+      el('point-y').value = y;
+      el('place-coordinate').click();
+    };
+    const corners = [[20,25],[80,25],[60,75],[40,75]];
+    corners.forEach(pick);
+    const reference = el('scale-record').textContent;
+    const hasOutline = !!el('measurement-overlay').querySelector('polygon.scale-line');
+    el('measure-length').click();
+    pick([10,10]);
+    const outside = el('measure-status').textContent;
+    corners.slice(0,2).forEach(pick);
+    const length = el('measurement-value').textContent;
+    el('measure-area').click();
+    corners.forEach(pick);
+    el('finish-area').click();
+    const area = el('measurement-value').textContent;
+    el('measure-angle').click();
+    pick(corners[1]); pick(corners[0]); pick(corners[3]);
+    const angle = el('measurement-value').textContent;
+    let file;
+    URL.createObjectURL = blob => { file = blob; return 'blob:photo-export-test'; };
+    HTMLAnchorElement.prototype.click = () => {};
+    el('export-measurements').click();
+    const report = await file.text();
+    const width = el('reference-rectangle-width');
+    width.value = '300';
+    width.dispatchEvent(new Event('input'));
+    const invalidated = el('scale-record').textContent;
+    const savedNote = el('measurement-note').textContent;
+    el('undo-point').click();
+    const restored = [el('scale-record').textContent, width.value];
+    const fits = document.documentElement.scrollWidth <= 390;
+    el('measurement-handoffs').querySelector('button').click();
+    return { reference, hasOutline, outside, length, area, angle, report, invalidated, savedNote,
+      restored, fits, carried: JSON.parse(sessionStorage.getItem('auracalc.visual-measurement.v1')) };
+  })()`);
+  assert.equal(result.reference, 'Reference rectangle: 200 × 100 cm');
+  assert.equal(result.hasOutline, true);
+  assert.match(result.outside, /inside the calibration rectangle/);
+  assert.equal(result.length, '200 cm');
+  assert.equal(result.area, '20,000 cm²');
+  assert.equal(result.angle, '90 °');
+  assert.match(result.report, /Reference corners:.*→.*→.*→/);
+  assert.match(result.report, /Perspective-corrected estimate/);
+  assert.match(result.invalidated, /No reference set/);
+  assert.match(result.savedNote, /200 × 100 cm/);
+  assert.deepEqual(result.restored, [result.reference, '200']);
+  assert.equal(result.fits, true);
+  assert.match(result.carried.method, /Perspective-corrected/);
+  assert.equal(result.carried.value, 90);
+});
