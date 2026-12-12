@@ -25,6 +25,44 @@ function insert(text, start = field.selectionStart, end = field.selectionEnd) {
   field.setRangeText(text, start, end, 'end');
   invalidate();
 }
+const functionsWithTwoArguments = new Set(['mod(', 'perm(', 'comb(']);
+function continueWithToken(token) {
+  if (result === null || field.selectionStart !== field.value.length || field.selectionEnd !== field.value.length) return false;
+  let text;
+  if (/^[+\-*/^%]$/.test(token)) text = '(' + result + ')' + token;
+  else if (/^[a-z]+\($/.test(token)) text = token + result + (functionsWithTwoArguments.has(token) ? ',' : ')');
+  else if (/^[\d.a-z]$/i.test(token) || token.startsWith('(') || token === 'pi()' || token === 'e()') text = token;
+  else return false;
+  insert(text, 0, field.value.length);
+  return true;
+}
+function enterToken(token) {
+  if (!continueWithToken(token)) insert(token);
+}
+field.addEventListener('beforeinput', event => {
+  if (!event.cancelable || event.isComposing || event.inputType !== 'insertText' || event.data?.length !== 1) return;
+  if (continueWithToken(event.data)) event.preventDefault();
+});
+
+$('clear-entry').addEventListener('click', event => {
+  const { value, selectionStart, selectionEnd } = field;
+  if (selectionStart !== selectionEnd) insert('');
+  else if (result !== null && selectionStart === value.length) insert('', 0, value.length);
+  else {
+    const caret = value.slice(0, selectionStart).trimEnd().length;
+    const entries = /(?:^|[+\-*/^(,\s])((?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d*)?)(?=$|[+\-*/^%,)\s])/g;
+    for (const match of value.matchAll(entries)) {
+      const end = match.index + match[0].length;
+      const start = end - match[1].length;
+      if (start < caret && caret <= end) {
+        insert('', start, end);
+        break;
+      }
+    }
+  }
+  if (event.pointerType === 'mouse' && value !== field.value) field.focus({preventScroll:true});
+});
+
 function calculate(event) {
   event.preventDefault();
   invalidate();
@@ -70,15 +108,15 @@ function key(group, label, action, accessibleName) {
   });
   $(group).append(b);
 }
-for (const [label,text] of [['7','7'],['8','8'],['9','9'],['÷','/'],['4','4'],['5','5'],['6','6'],['×','*'],['1','1'],['2','2'],['3','3'],['−','-'],['0','0'],['.','.'],['(','('],['+','+'],[')',')']]) key('keys',label,()=>insert(text));
+for (const [label,text] of [['7','7'],['8','8'],['9','9'],['÷','/'],['4','4'],['5','5'],['6','6'],['×','*'],['1','1'],['2','2'],['3','3'],['−','-'],['0','0'],['.','.'],['(','('],['+','+'],[')',')']]) key('keys',label,()=>enterToken(text));
 key('keys','⌫',()=>insert('',field.selectionStart===field.selectionEnd?Math.max(0,field.selectionStart-1):field.selectionStart), 'Backspace');
 key('keys','Clear',()=>insert('',0,field.value.length));
 key('keys','=',null,'Calculate');
-key('scientific','±',()=>insert('-('+field.value+')',0,field.value.length),'Change sign of expression');
-key('scientific','%',()=>insert('percent('+field.value+')',0,field.value.length),'Percent of expression');
-for(const [label,token] of [['xʸ','^'],['√','sqrt('],['π','pi()'],['sin','sin('],['cos','cos('],['tan','tan('],['sin⁻¹','asin('],['cos⁻¹','acos('],['tan⁻¹','atan('],['log','log('],['ln','ln('],['exp','exp('],['e','e()'],['n!','fact('],['mod','mod('],['nPr','perm('],['nCr','comb('],[',',',']]) key(['^','sqrt(','pi()','fact(','ln('].includes(token)?'scientific':'extra-keys',label,()=>insert(token));
+key('scientific','±',()=>insert(result === null ? (field.value ? '-('+field.value+')' : '-') : String(-result),0,field.value.length),'Change sign of expression');
+key('scientific','%',()=>{if (field.value && !continueWithToken('%')) insert('percent('+field.value+')',0,field.value.length);},'Percent of expression');
+for(const [label,token] of [['xʸ','^'],['√','sqrt('],['π','pi()'],['sin','sin('],['cos','cos('],['tan','tan('],['sin⁻¹','asin('],['cos⁻¹','acos('],['tan⁻¹','atan('],['log','log('],['ln','ln('],['exp','exp('],['e','e()'],['n!','fact('],['mod','mod('],['nPr','perm('],['nCr','comb('],[',',',']]) key(['^','sqrt(','pi()','fact(','ln('].includes(token)?'scientific':'extra-keys',label,()=>enterToken(token));
 key('extra-keys','MS',()=>{if(result!==null){memory=result;$('notice').textContent='Result stored in memory.';}else $('notice').textContent='Calculate a result first.';},'Store result in memory');
-key('extra-keys','MR',()=>{if(memory!==null) insert('('+memory+')');else $('notice').textContent='Memory is empty.';},'Recall memory');
+key('extra-keys','MR',()=>{if(memory!==null) enterToken('('+memory+')');else $('notice').textContent='Memory is empty.';},'Recall memory');
 key('extra-keys','MC',()=>{memory=null;$('notice').textContent='Memory cleared.';},'Clear memory');
 $('mode').addEventListener('change',()=>{
   const standard=$('mode').value==='Standard';

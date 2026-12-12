@@ -649,6 +649,75 @@ browserCheck('scientific transfers and mobile homepage examples', async ({send,e
     await send('Emulation.clearDeviceMetricsOverride');
 });
 
+browserCheck('scientific pad continues the evaluated answer and edits one entry', async ({send, visit, evaluate, enter}) => {
+  await send('Emulation.setDeviceMetricsOverride', {width:320,height:740,deviceScaleFactor:1,mobile:true});
+  await visit('/scientific/', '#keys button');
+  const initial = await evaluate(`(() => {
+    const field = document.querySelector('#expression');
+    const form = document.querySelector('#pad');
+    const output = document.querySelector('#answer');
+    const press = label => [...document.querySelectorAll('#keys button')].find(button => button.textContent === label).click();
+    field.value = '2+3';
+    form.requestSubmit();
+    const first = output.textContent;
+    press('×');
+    const staleTransferHidden = document.querySelector('#continue').hidden;
+    press('4');
+    form.requestSubmit();
+    return [first, output.textContent, staleTransferHidden, document.documentElement.scrollWidth <= innerWidth];
+  })()`);
+  assert.deepEqual(initial, ['5', '20', true, true]);
+
+  await evaluate("document.querySelector('#expression').focus()");
+  await send('Input.insertText', {text:'/'});
+  await send('Input.insertText', {text:'3'});
+  await enter();
+  const divided = await evaluate("Number(document.querySelector('#answer').textContent)");
+  assert.ok(Math.abs(divided - 20/3) < 1e-13);
+  await send('Input.insertText', {text:'*'});
+  assert.equal(await evaluate("document.querySelector('#expression').value"), '(' + 20/3 + ')*');
+  await send('Input.insertText', {text:'3'});
+  await enter();
+  assert.equal(await evaluate("document.querySelector('#answer').textContent"),'20');
+
+  await send('Input.insertText', {text:'7'});
+  assert.equal(await evaluate("document.querySelector('#expression').value"),'7');
+  const corrected = await evaluate(`(() => {
+    const field = document.querySelector('#expression');
+    field.value = '12+3.7e-2';
+    field.dispatchEvent(new Event('input'));
+    field.setSelectionRange(field.value.length, field.value.length);
+    document.querySelector('#clear-entry').click();
+    return [field.value, document.querySelector('#answer').textContent];
+  })()`);
+  assert.deepEqual(corrected, ['12+', '—']);
+  await evaluate("document.querySelector('#expression').focus()");
+  await send('Input.insertText',{text:'6'});
+  await enter();
+  assert.equal(await evaluate("document.querySelector('#answer').textContent"),'18');
+  await evaluate("document.querySelector('#expression').setSelectionRange(0,2)");
+  await send('Input.insertText',{text:'5'});
+  await enter();
+  assert.equal(await evaluate("document.querySelector('#answer').textContent"),'11');
+
+  const powersAndRoots = await evaluate(`(() => {
+    const field = document.querySelector('#expression');
+    const form = document.querySelector('#pad');
+    const output = document.querySelector('#answer');
+    const press = label => [...document.querySelectorAll('#keypad button')].find(button => button.textContent === label).click();
+    field.value = '1-3';
+    form.requestSubmit();
+    press('xʸ');
+    press('2');
+    form.requestSubmit();
+    const squared = output.textContent;
+    press('√');
+    form.requestSubmit();
+    return [squared, output.textContent];
+  })()`);
+  assert.deepEqual(powersAndRoots, ['4', '2']);
+});
+
 browserCheck('scientific pad can reload and calculate offline after a direct first visit', async ({send,visit,evaluate})=>{
   await send('Network.setBypassServiceWorker',{bypass:false});
   await visit('/scientific/','#keys button');

@@ -1,13 +1,15 @@
 #main{width:min(100% - 2rem,44rem);margin:auto;padding-block:clamp(1.5rem,4vw,3rem);color:#163848}
 #main h1{font-size:clamp(2rem,6vw,3.6rem);line-height:1.05;margin:0 0 1rem}
 #pad{padding:clamp(.8rem,3vw,1.6rem);border:1px solid #7898a0;border-radius:1.25rem;background:#edf3f3;box-shadow:0 12px 32px #123c4a15}
-.pad-bar,.readout{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap}.pad-bar{margin-bottom:1.25rem}.pad-bar label,#pad>label{font-size:.84rem;font-weight:650}
+.pad-bar,.readout{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap}.pad-bar{margin-bottom:1.25rem}.pad-bar label,.expression-heading label{font-size:.84rem;font-weight:650}
+.expression-heading{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-bottom:.35rem}
 #expression{display:block;width:100%;box-sizing:border-box;min-height:48px;padding:.75rem;font:1.2rem monospace;color:#123745;background:#fff;border:1px solid #7898a0;border-radius:.45rem}
 .readout{background:#173c4b;color:#fff6df;border-radius:.6rem;justify-content:space-between;margin:.6rem 0;padding:1rem}
 #answer{font-size:clamp(1.8rem,5vw,3.2rem);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 #keypad{display:grid;grid-template-columns:1fr 4fr;gap:.6rem}.keys{display:grid;gap:.3rem;align-content:start;grid-template-columns:repeat(4,minmax(0,1fr))}#scientific{grid-template-columns:1fr}#extra-keys{grid-template-columns:repeat(5,minmax(0,1fr));margin-block:.5rem}#keypad{margin-top:.6rem}
 #keypad.standard{grid-template-columns:1fr}#scientific[hidden],#notice:empty{display:none}
 #main button,#main select{min-width:0;min-height:44px;max-width:100%;font:inherit;border:1px solid #9bb3bb;border-radius:.45rem;background:#fff;color:#163848;cursor:pointer}
+#main #clear-entry{padding-inline:.75rem;background:transparent;font-size:.84rem}#main #clear-entry:is(:hover,:focus-visible){background:#ddecdf}
 #scientific button{background:#dae9eb}.keys button{font-variant-numeric:tabular-nums}.keys button:active{transform:translateY(1px)}#main button:focus-visible,#main select:focus-visible{outline:3px solid #a65229;outline-offset:1px}
 #main button[type=submit],#apply{background:#16546a;color:white}#main button:disabled{opacity:.55}
 #main details{margin-top:.85rem}#main summary{cursor:pointer;padding:.65rem 0}#send label{display:grid;margin:.55rem 0}
