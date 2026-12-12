@@ -882,7 +882,7 @@ html {scrollbar-gutter:stable}
   border-block:2px solid #34251b;
   overflow:clip;
   background:#d7ab53;
-  font:700 clamp(2.3rem,15vw,16rem)/.89 var(--display);
+  font:700 clamp(2.3rem,18.65vw,22rem)/.84 var(--display);
   text-transform:uppercase;
 }
 .print-register-stage {
@@ -892,7 +892,7 @@ html {scrollbar-gutter:stable}
   place-items:center;
   min-height:clamp(190px,48svh,550px);
   padding:clamp(1rem,3.25vw,3rem) var(--gutter);
-  color:#922d22;
+  color:#942c20;
 }
 .print-register-stage::before {
   content:"";
@@ -906,9 +906,9 @@ html {scrollbar-gutter:stable}
   max-width:100%;
   text-align:center;
   letter-spacing:-.025em;
-  -webkit-text-stroke:clamp(1px,.16vw,3px) #39241b;
+  -webkit-text-stroke:clamp(2px,.25vw,5px) #39241b;
   paint-order:stroke fill;
-  text-shadow:0 .026em #39241b;
+  text-shadow:0 .02em #39241b;
 }
 .home-page .workspace-shelf {width:auto;padding-inline:var(--gutter);background:#8c3023;color:#fff0c2}
 .home-page .workspace-spread {background:transparent;border-color:#dba25e;align-items:start}

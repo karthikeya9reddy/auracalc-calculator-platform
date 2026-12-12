@@ -3,7 +3,7 @@
 .measure-page * { box-sizing:border-box; }
 .measure-skip { position:absolute; top:-100px; left:16px; z-index:10; padding:10px 14px; color:#071000; background:#b8ff3d; }
 .measure-skip:focus { top:12px; }
-.measure-header { position:sticky; top:0; z-index:5; display:flex; align-items:center; justify-content:space-between; gap:24px; min-height:72px; padding:12px clamp(18px,5vw,72px); border-bottom:1px solid #252d2f; background:rgba(8,11,12,.94); backdrop-filter:blur(16px); }
+.measure-header { position:sticky; top:0; z-index:5; display:flex; align-items:center; justify-content:space-between; gap:24px; min-height:72px; padding:12px clamp(18px,5vw,72px); border-bottom:1px solid #252d2f; background:#080b0c; }
 .measure-brand { display:flex; align-items:center; gap:10px; color:#f1f4f2; text-decoration:none; font-size:14px; letter-spacing:.15em; }
 .measure-brand span { display:grid; width:34px; height:34px; place-items:center; border-radius:50%; color:#0c1105; background:#b8ff3d; font-weight:800; }
 .measure-header nav { display:flex; gap:clamp(14px,3vw,38px); }
