@@ -53,7 +53,7 @@ if (grid && cards.length) {
     panel.replaceChildren();
     if (!card) return;
     card.classList.add('field-selected');
-    catalog ??= import('/catalog/public/index.mjs').then(module => module.listPublicCalculators());
+    catalog ??= import('/catalog/public/formula-registry.mjs').then(module => module.listPublicCalculators());
     const definitions = await catalog;
     if (card !== selected) return;
     const tools = definitions.filter(tool => tool.fields.some(field => field.toLowerCase() === card.dataset.fieldName));

@@ -1,5 +1,5 @@
 import { pixelDistance, scaleFromReference, scaledArea, scaledDistance, polygonPixelArea, angleAt, createRectangleReference, rectifyPhotoPoints } from '../measurement-core.mjs';
-import { listPublicCalculators } from '../../catalog/public/index.mjs';
+import { listPublicCalculators } from '../../catalog/public/formula-registry.mjs';
 import { convertValue } from '../../src/calculation-core/index.mjs';
 import { createTravelEstimator, createTripSummary, maxFixAgeMs } from './speed-core.mjs';
 import { setupAR } from './ar.mjs';

@@ -11,6 +11,7 @@
   --lime:var(--copper);--cyan:var(--glacier);--violet:#554b78;--orange:var(--copper);--pink:#833347;
   --stroke:var(--rule);--ink-soft:var(--fog);--surface-soft:var(--raised);--stroke-strong:#876c47;
   --sans:'DM Sans','Segoe UI',sans-serif;--display:'Barlow Condensed','Arial Narrow',var(--sans);--numbers:'Cascadia Mono',Consolas,monospace;
+  --shape-fold:24px 7px 24px 7px;--shape-label:12px 4px 12px 4px;--shape-capsule:999px;
   --ease:cubic-bezier(.2,.8,.2,1);--gutter:clamp(18px,5vw,84px);
   font-family:var(--sans);background:var(--ground);color:var(--ink);scroll-padding-top:88px;
 }
@@ -555,7 +556,7 @@ body :is(.button-primary,.run-button,.measure-button-primary,.search-mini):not(:
  .unit-converter-form .swap-units:active{transform:rotate(12deg)}
 }
 .converter-directory .directory-group{padding:clamp(16px,2vw,28px)}
-.converter-directory .directory-links a{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;color:#4d291c;border-radius:3px}
+.converter-directory .directory-links a{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;color:#4d291c;border-radius:var(--shape-label)}
 .converter-directory .directory-links a::after{content:"↗";font-size:17px;color:#86472c;opacity:0}
 .converter-directory .directory-links a:is(:hover,:focus-visible){background:#f5d981;color:#402819;text-decoration:none;box-shadow:inset 3px 0 #b46742}
 .converter-directory .directory-links a:is(:hover,:focus-visible)::after{opacity:1}
@@ -602,7 +603,7 @@ body :is(.button-primary,.run-button,.measure-button-primary,.search-mini):not(:
     color:var(--ink);
   }
   :is(.tool-page, .studio-page, .measure-page) :is(.result-card, .studio-result, .unit-result, .measure-output) {
-    border-radius:3px;
+    border-radius:var(--shape-fold);
   }
 }
 
@@ -627,6 +628,7 @@ body :is(.button-primary,.run-button,.measure-button-primary,.search-mini):not(:
     color:#fff1c6;
   }
   :is(.tool-page-heading,.studio-hero,.field-directory-hero,.field-page-hero,.measure-intro) {
+    border-radius:7px 24px 7px 24px;
     background:
       repeating-linear-gradient(90deg,#ffd66a88 0 1px,transparent 1px 14px) left bottom / 100% 7px no-repeat,
       linear-gradient(145deg,#852d20,#5e2118 74%);
@@ -637,9 +639,6 @@ body :is(.button-primary,.run-button,.measure-button-primary,.search-mini):not(:
     color:#fff2c5;
   }
   :is(.studio-hero,.field-directory-hero,.field-page-hero,.measure-intro) h1 span {color:#ffcf63}
-  :is(.calculator-form-card,.unit-converter-card,.studio-editor,.measure-panel,.result-card,.converter-directory,.tool-method-info) {
-    border-radius:0;
-  }
 }
 
 /* Shared press treatment for actions and navigation across the tool families. */
@@ -652,10 +651,11 @@ body :is(.button-primary,.run-button,.measure-button-primary,.search-mini):not(:
     --action-press:#7f3023;
     --press-ease:cubic-bezier(.21,.78,.18,1);
   }
-  :is(.button,.run-button,.measure-button,.measure-mode,.converter-quick-category,
-      .icon-action,.mobile-menu-button,.studio-text-button,.inspect-tool) {
-    border-radius:2px;
+  :is(.button,.run-button,.measure-button,.converter-quick-category,.inspect-tool) {
+    border-radius:var(--shape-capsule);
   }
+  :is(.measure-mode,.studio-text-button) {border-radius:var(--shape-label)}
+  :is(.icon-action,.mobile-menu-button) {border-radius:50%}
   :is(.button,.run-button,.measure-button):not(.icon-action) {
     font-weight:750;
     letter-spacing:.005em;
@@ -691,7 +691,7 @@ body :is(.button-primary,.run-button,.measure-button-primary,.search-mini):not(:
       .tool-method-info,.converter-directory,.measure-panel,.measure-how,.app-dialog,
       .tool-dialog,.input-assistant-dialog) {
     border-color:var(--action-rule);
-    border-radius:2px;
+    border-radius:var(--shape-fold);
   }
   :is(.tool-method-info,.measure-how,.converter-directory,.studio-library) h2,
   :is(.studio-editor,.calculator-form-card,.unit-converter-card,.measure-panel) :is(h2,h3),
@@ -704,7 +704,7 @@ body :is(.button-primary,.run-button,.measure-button-primary,.search-mini):not(:
       .currency-card,.feedback-form) :is(input:not([type=range]):not([type=checkbox]),select,textarea) {
     background:var(--action-paper);
     border-color:var(--action-rule);
-    border-radius:2px;
+    border-radius:var(--shape-label);
   }
   :is(.quantity-control,.dimension,.studio-editor,.measure-panel,.unit-converter-form,
       .currency-card,.feedback-form) :is(input,select,textarea):focus-visible {

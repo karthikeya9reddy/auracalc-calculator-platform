@@ -1,4 +1,4 @@
-import { listPublicCalculators, listPublicConverters } from '/catalog/public/index.mjs';
+import { listPublicCalculators } from '/catalog/public/formula-registry.mjs';
 import { FIELD_DIRECTORY } from '/catalog/field-directory.mjs';
 import { createFieldToolIndex } from '/catalog/field-tool-index.mjs';
 import { fieldRoute } from '/catalog/field-route.mjs';
@@ -12,6 +12,7 @@ import { makeToolSpecimen } from './eclipse/tool-specimen.mjs';
 const calculators = listPublicCalculators();
 const catalogTopicIndex = catalogTopics(calculators);
 let converters;
+let converterCatalogTask;
 let converterLookup;
 let converterSearchIndex;
 let converterIndexTask;
@@ -254,10 +255,6 @@ function renderCatalog() {
   renderCategories();
   const query = activeQuery.trim();
   const searching = Boolean(query) && !favoritesOnly;
-  if (searching && !converters) {
-    converters = listPublicConverters();
-    converterLookup = makeConverterLookup(converters);
-  }
   const pair = searching ? parseConversionPair(query) : null;
   const conversion = pair ? converterLookup?.(pair) : null;
   const items = matchingCalculators(conversion);
@@ -286,7 +283,19 @@ function renderCatalog() {
         for (const field of matchingFields) { const link = node('a', '', field); link.href = fieldRoute(field); links.append(link); }
         section.append(links); additions.append(section); extraMatches += matchingFields.length;
       }
-      if (conversion || converterSearchIndex) {
+      if (!converters) {
+        converterResultsPending = true;
+        const pending = node('p', 'search-result-group', 'Opening the unit converter index…');
+        pending.setAttribute('role', 'status');
+        additions.append(pending);
+        converterCatalogTask ??= import('/catalog/public/converter-registry.mjs')
+          .then(module => {
+            converters = module.listPublicConverters();
+            converterLookup = makeConverterLookup(converters);
+          })
+          .catch(() => { converters = []; })
+          .then(() => { if (activeQuery) renderCatalog(); });
+      } else if (conversion || converterSearchIndex) {
         const matches = conversion?.matches ?? searchIndex(converterSearchIndex, query, 8);
         extraMatches += renderConverterSuggestions(additions, query, conversion, matches);
       } else {
@@ -540,7 +549,14 @@ function setupSearch() {
   });
   form?.addEventListener('submit', async event => {
     event.preventDefault();
-    if (activeQuery && !document.querySelector('#auraCalculatorGrid .calc-card')) {
+    const submittedQuery = activeQuery;
+    if (converterResultsPending && !converters && parseConversionPair(submittedQuery)) {
+      await converterCatalogTask;
+      if (activeQuery !== submittedQuery) return;
+    }
+    if (submittedQuery && !document.querySelector('#auraCalculatorGrid .calc-card')) {
+      if (converterResultsPending && !converters) await converterCatalogTask;
+      if (activeQuery !== submittedQuery) return;
       if (converterResultsPending) {
         const revision = catalogRevision;
         await converterIndexTask;

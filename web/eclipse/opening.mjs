@@ -46,8 +46,8 @@ if ('IntersectionObserver' in window && typeof Element.prototype.animate === 'fu
       chapters.get('#' + target.id).forEach((selector, index) => {
         const element = target.querySelector(selector);
         const animation = element.animate([
-          { transform: index ? 'translateY(16px)' : 'translateX(-.45em)', opacity: index ? .55 : .72 },
-          { transform: 'none', opacity: 1 },
+          { transform: index ? 'translateY(16px)' : 'translateX(-.45em)' },
+          { transform: 'none' },
         ], { duration: index ? 520 : 680, delay: index * 90, easing: 'cubic-bezier(.18,.82,.22,1)', fill: 'backwards' });
         running.add(animation);
         animation.onfinish = animation.oncancel = () => running.delete(animation);
@@ -123,7 +123,7 @@ function showWorkspace(row) {
     artwork.getAnimations().forEach(animation => animation.cancel());
     artwork.animate([
       { transform: 'translateX(8%) rotateY(-22deg)', opacity: .56 },
-      { transform: 'none', opacity: 1 },
+      { transform: 'none' },
     ], { duration: 410, easing: 'cubic-bezier(.22,.78,.18,1)' });
   }
 }

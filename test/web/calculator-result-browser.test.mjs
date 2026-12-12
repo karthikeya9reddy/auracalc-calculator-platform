@@ -915,7 +915,7 @@ browserCheck('converter remains interactive offline after a direct visit with no
       .filter(url => url.origin === location.origin && !url.search && url.pathname.endsWith('.mjs'))
       .map(url => url.href))];
     const entries = await Promise.all(urls.map(url => caches.match(url)));
-    return urls.includes(location.origin + '/catalog/public/index.mjs') && entries.every(Boolean);
+    return urls.includes(location.origin + '/catalog/public/converter-registry.mjs') && entries.every(Boolean);
   })()`);
   await waitFor(allAssetsCached, 'converter module graph in Cache Storage');
   await evaluate('window.beforeOfflineReload=true');
@@ -1075,6 +1075,7 @@ browserCheck('directed unit search opens the right converter with the original i
     input.dispatchEvent(new Event('input', {bubbles:true}));
   })()`);
   await search('#catalog-search', '20 mW to W');
+  await waitFor(() => evaluate("document.querySelector('#unified-search-additions p')?.textContent.includes('No converter matches this unit pair')"), 'directed converter index');
   const mismatch = await evaluate(`(() => {
     return [
       document.querySelector('#unified-search-additions p')?.textContent,
@@ -1757,4 +1758,29 @@ browserCheck('measurements find relevant destinations and convert with the origi
   assert.equal(conversion.value,1);
   assert.equal(conversion.unit,'m');
   await waitFor(() => evaluate("location.pathname==='/converters/' && !!document.querySelector('.converter-carried')"),'measurement conversion handoff');
+});
+
+browserCheck('desktop wheel momentum stays lazy and stops for reduced motion', async ({send, evaluate, visit}) => {
+  await send('Emulation.setDeviceMetricsOverride', { width: 1200, height: 840, deviceScaleFactor: 1, mobile: false });
+  await visit('/', '#auraCalculatorGrid .calc-card');
+  assert.equal(await evaluate("performance.getEntriesByType('resource').some(entry => entry.name.includes('converter-registry.mjs'))"), false);
+  assert.equal(await evaluate("document.documentElement.classList.contains('lenis')"), false);
+  await evaluate("window.dispatchEvent(new PointerEvent('pointermove', { pointerType: 'mouse' }))");
+  await waitFor(() => evaluate("document.documentElement.classList.contains('lenis')"), 'desktop wheel enhancement');
+  const result = await evaluate(`new Promise(resolve => {
+    const start = scrollY;
+    let intermediate = false;
+    let ticks = 0;
+    dispatchEvent(new WheelEvent('wheel', { deltaY: 220, cancelable: true }));
+    requestAnimationFrame(function sample() {
+      const delta = scrollY - start;
+      intermediate ||= delta > 0 && delta < 215;
+      if (delta >= 215 || ++ticks > 100) resolve({ delta, intermediate });
+      else requestAnimationFrame(sample);
+    });
+  })`);
+  assert.ok(result.intermediate && result.delta >= 215, JSON.stringify(result));
+  await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  await waitFor(() => evaluate("!document.documentElement.classList.contains('lenis')"), 'native reduced-motion scrolling');
+  assert.equal(await evaluate("dispatchEvent(new WheelEvent('wheel', { deltaY: 220, cancelable: true }))"), true);
 });

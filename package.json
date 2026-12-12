@@ -11,8 +11,5 @@
     "dev": "node scripts/start-local.mjs",
     "build": "node scripts/build-static.mjs",
     "preview": "node scripts/dev-server.mjs dist"
-  },
-  "dependencies": {
-    "gsap": "3.13.0"
   }
 }

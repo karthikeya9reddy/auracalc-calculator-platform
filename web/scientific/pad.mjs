@@ -225,7 +225,7 @@ $('continue').addEventListener('click',async()=>{
   if (!destinations) {
     $('transfer-status').textContent = 'Loading calculators…';
     try {
-      const { listPublicCalculators } = await import('../../catalog/public/index.mjs');
+      const { listPublicCalculators } = await import('../../catalog/public/formula-registry.mjs');
       const tools = listPublicCalculators().filter(tool => tool.inputs.length);
       const source = tools.findIndex(tool => tool.id === returnTo?.calculatorId && tool.version === returnTo.version);
       if (source > 0) tools.unshift(...tools.splice(source, 1));

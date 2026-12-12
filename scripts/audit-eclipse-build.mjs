@@ -98,7 +98,7 @@ for (const route of reachable) {
 const unlinked = expectedRoutes.filter(route => !reachable.has(route));
 assert.equal(unlinked.length, 0, 'Sitemap pages unreachable through HTML links: ' + unlinked.slice(0, 12).join(', '));
 const assets = (await readdir('web/eclipse')).map(name => 'eclipse/' + name);
-assets.push('vendor/gsap.min.js', 'vendor/ScrollTrigger.min.js', 'app.mjs', 'home-app.mjs', 'sw.js', 'aura-theme.css', 'report.css',
+assets.push('vendor/lenis.mjs', 'scroll.mjs', 'lenis.css', 'app.mjs', 'home-app.mjs', 'sw.js', 'aura-theme.css', 'report.css',
   'offline-registration.mjs', 'scientific/pad.mjs', 'scientific/pad.css',
   'measure/measure.mjs', 'measure/lab.css', 'measure/speed-core.mjs',
   'google107c576fa62d0500.html', 'BingSiteAuth.xml', 'vendor/LENIS-LICENSE.txt', 'icon.svg', '404.html', '_headers');
