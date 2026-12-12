@@ -31,14 +31,14 @@ const localeSupported = new Set(['en-US', 'en-GB', 'de-DE', 'fr-FR', 'hi-IN']);
 const favoriteKey = 'auracalc.favorites.v1';
 const CATALOG_PAGE_SIZE = 10;
 let catalogSpecimen;
-const fieldHighlights = [
-  'Everyday conversions, cooking, and household projects',
-  'Mathematics and arithmetic',
-  'Personal and corporate finance',
-  'Education, assessment, and learning',
-  'Civil engineering',
-  'Physics, astronomy, astrophysics, and cosmology',
-];
+const fieldPlates = new Map([
+  ['Mathematics and arithmetic', 'geometry'],
+  ['Physics, astronomy, astrophysics, and cosmology', 'orbit'],
+  ['Education, assessment, and learning', 'steps'],
+  ['Civil engineering', 'truss'],
+  ['Personal and corporate finance', 'growth'],
+  ['Everyday conversions, cooking, and household projects', 'scale'],
+]);
 const iconMarkupByName = {
   percent: '<circle cx="9" cy="9" r="3.5"/><circle cx="39" cy="39" r="3.5"/><path d="M39 9 9 39"/>',
   rectangle: '<rect x="7" y="10" width="34" height="28" rx="1"/><path d="M15 17h18M15 24h18M15 31h10"/>',
@@ -436,7 +436,9 @@ function renderFields() {
     const text = normalize(`${name} ${toolWords}`);
     return matchesSearchText(text, query);
   });
-  const shown = activeQuery || showAllFields ? visibleFields : visibleFields.filter(name => fieldHighlights.includes(name));
+  const showHighlights = !activeQuery && !showAllFields;
+  const shown = showHighlights ? visibleFields.filter(name => fieldPlates.has(name)) : visibleFields;
+  grid.dataset.layout = showHighlights ? 'plates' : 'index';
   grid.replaceChildren();
   const mostTools = Math.max(1, ...Array.from(fieldToolMap.values(), tools => tools.length));
   for (const name of FIELD_DIRECTORY) {
@@ -444,20 +446,32 @@ function renderFields() {
     const linked = fieldToolMap.get(name) || [];
     const card = node('a', `field-card${linked.length ? ' has-tools' : ''}`);
     card.href = fieldRoute(name);
-    const categories=[...new Set(linked.map(tool=>tool.category).filter(Boolean))];
-    if(categories.length) card.append(node('span','field-index',categories.slice(0,2).join(' · ')));
+    if (showHighlights) {
+      const plate = node('span', 'field-plate');
+      plate.dataset.figure = fieldPlates.get(name);
+      plate.setAttribute('aria-hidden', 'true');
+      card.append(plate);
+    }
     const copy = node('span', 'field-copy');
     copy.append(node('strong', '', name));
-    copy.append(node('small', '', linked.length ? `${linked.length} related general-purpose ${linked.length === 1 ? 'tool' : 'tools'}` : 'Research map · no live tool yet'));
+    const count = node('span', 'field-count');
+    if (linked.length) {
+      count.append(node('b', '', String(linked.length)),
+        node('span', '', linked.length === 1 ? 'related tool' : 'related tools'));
+    } else {
+      count.textContent = 'Research mapped · no live tools';
+    }
     const scale = node('span', 'field-scale');
     scale.setAttribute('aria-hidden', 'true');
     scale.style.setProperty('--coverage', String(linked.length / mostTools));
-    card.append(copy, scale);
+    const arrow = node('span', 'field-arrow', '↗');
+    arrow.setAttribute('aria-hidden', 'true');
+    card.append(copy, count, scale, arrow);
     grid.append(card);
   }
   if (status) status.textContent = activeQuery
     ? `${visibleFields.length} research ${visibleFields.length === 1 ? 'field' : 'fields'} match this search.`
-    : showAllFields ? `Showing all ${FIELD_DIRECTORY.length} research field groups.` : 'Showing six highlighted research groups.';
+    : showAllFields ? `Showing all ${FIELD_DIRECTORY.length} research field groups.` : 'Six fields to explore';
   if (toggle) {
     toggle.hidden = Boolean(activeQuery);
     toggle.setAttribute('aria-expanded', String(showAllFields));
