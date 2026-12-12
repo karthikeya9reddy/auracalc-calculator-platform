@@ -15,3 +15,7 @@ The review covers the December 12, 2026 production release at `5c9a78a` and the 
 A public search found a similarly named calculator app, AuraCalc Minimalist, in the Google Play store. Its listing is evidence of name use in a related category. The review did not establish priority, territory, registrability or a likelihood-of-confusion finding. Record the intended markets and obtain a register and common-law clearance review before claiming exclusivity or registering the name. [App listing](https://play.google.com/store/apps/details?id=com.aistudio.calc.aurapx) · [USPTO clearance guidance](https://www.uspto.gov/trademarks/search/comprehensive-clearance-search-similar-trademarks)
 
 No ownership terms or license choices were changed. The unresolved artwork records and jurisdictional decisions are in the [media register](MEDIA_RIGHTS_REGISTER.md) and [readiness review](RELEASE_READINESS_V1_1.md).
+
+## Experiment cleanup checkpoint
+
+The candidate distributes the previously audited Lenis 1.3.27 module and stylesheet with their MIT notice. The unused GSAP core, ScrollTrigger and two older operator images were removed from this artifact. The npm lockfile has no packages beyond the project itself. This changes the candidate inventory. The production audit above remains historical. See [third-party notices](../../THIRD_PARTY_NOTICES.md) and the [media register](MEDIA_RIGHTS_REGISTER.md).

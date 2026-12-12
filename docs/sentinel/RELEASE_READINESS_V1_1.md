@@ -102,3 +102,29 @@ The gallery now rotates three arched plates around one three-dimensional axis. T
 Native scroll timelines handle the opening and shared background in supporting browsers. Desktop GSAP loads near the reel and word passage. The layer animations are static when reduced motion is selected. Real-time wheel input, fragment links and calculator behavior remain unchanged.
 
 In a single local Chrome test of 100 scripted scroll frames per case after warm-up, the 1,440 px homepage's 95th-percentile frame interval was 66.8 ms on the preceding commit and 13.5 ms on the revised candidate. The final desktop rectangle and converter route samples also measured 13.5 ms at the 95th percentile, with five converter frames above 25 ms. These observations are specific to the test browser and hardware. They do not establish 90 fps or field performance.
+
+## Lightweight candidate and follow-up verification
+
+This local candidate restores the giant desktop Workspaces passage. Its first frame anchors the W at the reading edge. A small complete chapter label stays visible while the text moves. The hamburger uses the production sweep timing with the current print palette and viewport-sized panels. The shape system distinguishes capsule actions, circular controls and asymmetric paper surfaces.
+
+The cold mobile browser sample transferred 1,248,286 encoded bytes for local scripts, styles, fonts and WebP resources on the preceding preview and 1,223,213 on the candidate, a reduction of 25,073 bytes. Both samples had 103 resources. The candidate deferred converter definition construction and avoided loading the wheel library before desktop pointer input. Removing two unused WebPs, GSAP and ScrollTrigger, then restoring the previously audited Lenis module, reduced the shipped motion and art inventory by 171,068 bytes. These are local observations rather than real-user timing or a frame-rate claim.
+
+| Domain | Follow-up evidence | Status |
+| --- | --- | --- |
+| Discovery and offline | The directed query test confirms incompatible pairs show a clear message and exact temperatures and data units preserve the original input. The offline converter test confirmed its new dependency graph is cached with the HTTP cache disabled and that conversion still worked after server shutdown. | Pass for these paths |
+| Mathematics and existing functionality | The reference browser test exercised 36 calculator routes and passed in isolation. The full first run exercised 262 tests, including registry, reports, feedback, safeguarding and all-converter round trips. The follow-up validation below records the initial failures and their rechecks. | See final validation |
+| Visual and accessibility | Chromium exercised the motion and keyboard states from 390 to 1,440 pixels. A transient low-contrast catalog caption was corrected by keeping the text opaque during its entrance. Focus, touch and native reduced-motion checks are included. | Partial. Manual assistive technology and owner review remain open |
+| Performance | Chrome observed intermediate wheel positions and a settled position. The enhancement has no idle animation loop and turns off with reduced motion. | Partial. Sustained 90 FPS, hardware cadence and field Web Vitals remain open |
+| Security and privacy | Bundled software inventory is smaller. Existing local defensive API and feedback contract tests remain the applicable checks. This follow-up made no external submissions or production setting changes. | Partial. Hosted CSP and retention decisions remain open |
+| Licensing | The current artifact excludes the two unused operator images and the unused GSAP files. Lenis license and active font notices are included. | Partial. Historical trademark, artwork provenance and legal review requirements remain open |
+| Discovery and release | Static audit verified the 3,514 sitemap targets and matched them to the existing public route catalog and canonical metadata. The live robots endpoint was unavailable through the external browse tool in this follow-up. | Partial. Search Console indexing and account checks were not revalidated |
+
+**Release verdict:** Keep the candidate on the experiment branch. Physical GPS and AR measurements, production refresh and indexing, ownership and legal clearance, field performance, and owner acceptance remain open. See [vision fidelity](../V1_1_VISION_FIDELITY.md) and the preceding certification matrix for the production boundary.
+
+
+### Final local validation
+
+- Generated layout audit examined 3,472 calculator, converter and field pages at 390 and 1,440 pixels. It reported zero issues across 6,944 layouts.
+- The initial browser suite exposed a stale offline dependency probe, an assertion that read the converter loading state too early, a multi-route timeout and an image-readiness race. The offline probe now checks the actual converter registry. The directed search test waits for the result and verifies the original value carries through. The reference forms passed in isolation.
+- The new browser regression verifies lazy wheel loading, intermediate scroll positions and the return to native behavior when reduced motion is enabled. Scoped WCAG A/AA scans on the homepage reported zero violations at 390 and 1,017 pixels after the catalog caption change. These were automated scans.
+- The photo width and outline controls share the same readiness gate for decoded pixels. The measurement handoff and photo outline browser tests both passed after this correction. Hosted AI and independent physical measurements still require their separate checks.
