@@ -821,6 +821,64 @@ browserCheck('photo camera releases delayed permission after cancel or backgroun
   assert.deepEqual(states,['Cancel camera request','Open camera',true,1,'Cancel camera request','Open camera',true,2]);
 });
 
+browserCheck('photo camera switching releases each stream and keeps the calibrated photo', async ({visit,evaluate})=>{
+  await visit('/measure/photo/','#camera-start');
+  await evaluate(`(async () => {
+    await import('/measure/measure.mjs');
+    document.querySelector('#load-demo').click();
+    const camera = { requests: [], tracks: [], failRear: false };
+    window.switchingCamera = camera;
+    Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {value: async ({video, audio}) => {
+      const facing = video.facingMode.exact ?? video.facingMode.ideal;
+      camera.requests.push([facing, video.facingMode.exact !== undefined, audio,
+        camera.tracks.at(-1)?.readyState ?? null]);
+      if (camera.failRear && facing === 'environment') {
+        camera.failRear = false;
+        throw new DOMException('Test camera unavailable', 'NotReadableError');
+      }
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      const feed = canvas.captureStream(15);
+      const track = feed.getVideoTracks()[0];
+      track.getSettings = () => ({facingMode: facing});
+      camera.tracks.push(track);
+      const paint = setInterval(() => {
+        if (track.readyState === 'ended') clearInterval(paint);
+        else ctx.fillRect(0, 0, 32, 32);
+      }, 60);
+      return feed;
+    }});
+    document.querySelector('#camera-start').click();
+  })()`);
+  await waitFor(() => evaluate("!document.querySelector('#camera-switch').hidden"), 'rear preview');
+  assert.equal(await evaluate("document.querySelector('#camera-switch').textContent"), 'Switch to front camera');
+  await evaluate("document.querySelector('#camera-switch').click()");
+  await waitFor(() => evaluate("!document.querySelector('#camera-switch').hidden && document.querySelector('#camera-switch').textContent === 'Switch to rear camera'"), 'front preview');
+  await evaluate(`(() => {
+    window.switchingCamera.failRear = true;
+    document.querySelector('#camera-switch').click();
+  })()`);
+  await waitFor(() => evaluate("document.querySelector('#measure-status').textContent.includes('previous camera has reopened')"), 'camera recovery');
+  const result = await evaluate(`(() => {
+    document.querySelector('#camera-start').click();
+    return {
+      requests: window.switchingCamera.requests,
+      tracks: window.switchingCamera.tracks.map(track => track.readyState),
+      photoHidden: document.querySelector('#measurement-image').hidden,
+      scale: document.querySelector('#scale-record').textContent
+    };
+  })()`);
+  assert.deepEqual(result.requests, [
+    ['environment', false, false, null],
+    ['user', true, false, 'ended'],
+    ['environment', true, false, 'ended'],
+    ['user', true, false, 'ended'],
+  ]);
+  assert.deepEqual(result.tracks, ['ended', 'ended', 'ended']);
+  assert.equal(result.photoHidden, false);
+  assert.match(result.scale, /100 cm/);
+});
+
 browserCheck('measurement instruments and calculator handoffs', async ({evaluate,visit,state})=>{
     await visit('/calculators/simultaneous-remainders/');
     await evaluate(`(() => {

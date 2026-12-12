@@ -32,6 +32,10 @@ const coordinates = { x: $('#point-x'), y: $('#point-y') };
 let stream = null;
 let cameraGeneration = 0;
 let requestingCamera = false;
+let cameraFacing = null;
+const startCameraButton = $('#camera-start');
+const switchCameraButton = $('#camera-switch');
+const captureFrameButton = $('#capture-frame');
 let pendingPhotoUrl = null;
 
 function discardPendingPhoto() {
@@ -150,13 +154,18 @@ function stopCamera() {
   discardPendingPhoto();
   cameraGeneration++;
   requestingCamera = false;
-  $('#camera-start').textContent = 'Open camera';
+  cameraFacing = null;
+  startCameraButton.textContent = 'Open camera';
+  if (document.activeElement === switchCameraButton || document.activeElement === captureFrameButton) {
+    startCameraButton.focus();
+  }
+  switchCameraButton.hidden = true;
   stream?.getTracks().forEach(track => track.stop());
   stream = null;
   video.pause();
   video.srcObject = null;
   video.hidden = true;
-  $('#capture-frame').hidden = true;
+  captureFrameButton.hidden = true;
 }
 
 function closePhotoCamera(message) {
@@ -564,7 +573,50 @@ function carryToCalculator(definition, field, item, feedback) {
   }, '/calculators/' + encodeURIComponent(definition.id) + '/', feedback);
 }
 
-$('#camera-start').addEventListener('click', async () => {
+async function requestPhotoCamera(facing = 'environment', previous = null, notice = '') {
+  stopCamera();
+  const generation = cameraGeneration;
+  requestingCamera = true;
+  startCameraButton.textContent = 'Cancel camera request';
+  setStatus(previous ? 'Switching cameras…' : 'Waiting for camera permission.');
+  let acquired;
+  try {
+    const facingMode = previous || notice ? { exact: facing } : { ideal: facing };
+    acquired = await navigator.mediaDevices.getUserMedia({ video: { facingMode }, audio: false });
+    if (generation !== cameraGeneration) {
+      acquired.getTracks().forEach(track => track.stop());
+      return;
+    }
+    stream = acquired;
+    const track = stream.getVideoTracks()[0];
+    track.addEventListener('ended', () => {
+      if (generation === cameraGeneration) closePhotoCamera('Camera disconnected. Open it again or choose a photo.');
+    }, { once: true });
+    const reportedFacing = track.getSettings().facingMode;
+    cameraFacing = ['user', 'environment'].includes(reportedFacing) ? reportedFacing : previous ? facing : null;
+    video.srcObject = stream;
+    video.hidden = false;
+    await video.play();
+    if (generation !== cameraGeneration) return;
+    requestingCamera = false;
+    startCameraButton.textContent = 'Close camera';
+    switchCameraButton.hidden = !cameraFacing || Boolean(notice);
+    switchCameraButton.textContent = cameraFacing === 'user' ? 'Switch to rear camera' : 'Switch to front camera';
+    captureFrameButton.hidden = false;
+    const captureHint = imageWidth ? 'Capturing a frame replaces your current photo and measurements.' : 'Capture a frame to start measuring.';
+    setStatus(`${notice || 'Camera ready.'} ${captureHint}`);
+  } catch (error) {
+    if (generation !== cameraGeneration) return;
+    if (!acquired && previous && ['NotFoundError', 'OverconstrainedError', 'NotReadableError'].includes(error.name)) {
+      await requestPhotoCamera(previous, null, 'The other camera is unavailable. The previous camera has reopened.');
+      return;
+    }
+    stopCamera();
+    setStatus(error.name === 'NotAllowedError' ? 'Camera permission was denied. Choose a photo instead or allow camera access in your browser.' : 'The camera could not start on this device. Choose a photo instead.', 'error');
+  }
+}
+
+startCameraButton.addEventListener('click', () => {
   if (requestingCamera || stream) {
     closePhotoCamera('Camera closed. Open it again or choose a photo.');
     return;
@@ -573,31 +625,16 @@ $('#camera-start').addEventListener('click', async () => {
     setStatus('Camera access is unavailable here. Open the site on HTTPS or localhost, or choose a photo instead.', 'error');
     return;
   }
-  stopCamera();
-  const generation = cameraGeneration;
-  requestingCamera = true;
-  $('#camera-start').textContent = 'Cancel camera request';
-  setStatus('Waiting for camera permission.');
-  try {
-    const acquired = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
-    if (generation !== cameraGeneration) { acquired.getTracks().forEach(track => track.stop()); return; }
-    requestingCamera = false;
-    $('#camera-start').textContent = 'Close camera';
-    stream = acquired;
-    video.srcObject = stream;
-    video.hidden = false;
-    await video.play();
-    if (generation !== cameraGeneration) return;
-    $('#capture-frame').hidden = false;
-    setStatus(imageWidth ? 'Camera ready. Capture a frame to replace your current photo and measurements.' : 'Camera ready. Capture a frame to start measuring.');
-  } catch (error) {
-    if (generation !== cameraGeneration) return;
-    stopCamera();
-    setStatus(error.name === 'NotAllowedError' ? 'Camera permission was denied. Choose a photo instead or allow camera access in your browser.' : 'The camera could not start on this device. Choose a photo instead.', 'error');
+  void requestPhotoCamera();
+});
+
+switchCameraButton.addEventListener('click', () => {
+  if (cameraFacing && stream && !requestingCamera) {
+    void requestPhotoCamera(cameraFacing === 'environment' ? 'user' : 'environment', cameraFacing);
   }
 });
 
-$('#capture-frame').addEventListener('click', () => {
+captureFrameButton.addEventListener('click', () => {
   if (!video.videoWidth || !video.videoHeight) return;
   canvas.width = video.videoWidth;
   canvas.height = video.videoHeight;

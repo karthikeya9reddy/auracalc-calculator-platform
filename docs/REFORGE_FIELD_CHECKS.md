@@ -9,7 +9,7 @@ Use the same experiment build throughout a test session. Record its Git commit, 
 | Check | Evidence to capture |
 | --- | --- |
 | GPS on Poco X6 Pro | Desk and walking observations, plus a comparison against an independent speed reference when available. Record withheld readings and gaps alongside errors. |
-| Photo measurement | Measure known lengths in a real photograph. Include a reference and target on the same plane, plus an oblique or poorly lit scene to document limitations. Verify that canceling the camera preview and selecting an unreadable replacement preserve the original calibration. |
+| Photo measurement | Measure known lengths in a real photograph. Include a reference and target on the same plane, plus an oblique or poorly lit scene to document limitations. Switch between the rear and front cameras in both orientations, then close the preview and confirm the original calibration is still available. Also select an unreadable replacement and verify that it preserves the calibration. |
 | Live AR | On supported hardware, compare surface distances and camera-to-marker ranges with measured references. Interrupt tracking between marks and verify the first point resets when position tracking is lost. On unsupported hardware, verify the Photo Measurement fallback preserves an existing photo. |
 | Moving object tracking | Compare the local prototype against timed travel over known distances on the calibrated plane. Record the effect of poor texture, occlusion and out-of-plane motion. |
 
