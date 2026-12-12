@@ -1214,3 +1214,42 @@ browserCheck('suggested photo outlines support correction, undo and safe area ha
   assert.match(result.carry.method, /reviewed outline.*known reference scale/);
   assert.ok(Math.abs(result.carry.value - 0.0032) < 1e-12);
 });
+
+browserCheck('measurements find relevant destinations and convert with the original unit', async ({visit, evaluate}) => {
+  await visit('/measure/photo/', '#load-demo');
+  await evaluate("import('/measure/measure.mjs').then(()=>true)");
+  const carried = await evaluate(`(() => {
+    const el = id => document.getElementById(id);
+    const pick = (x,y) => { el('point-x').value=x; el('point-y').value=y; el('place-coordinate').click(); };
+    el('load-demo').click();
+    el('measure-area').click();
+    for (const [x,y] of [[25,30],[75,30],[75,70],[25,70]]) pick(x,y);
+    el('finish-area').click();
+    const target = el('measurement-handoffs');
+    const first = target.querySelector('select').options[0].textContent;
+    const search = target.querySelector('input');
+    search.value = 'How many tiles do I need for my room?';
+    search.dispatchEvent(new Event('input'));
+    const matches = target.querySelector('select').options.length;
+    search.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
+    return { first,matches,transfer:JSON.parse(sessionStorage.getItem('auracalc.visual-measurement.v1')) };
+  })()`);
+  assert.match(carried.first,/Tile quantity estimate.*Floor area/);
+  assert.equal(carried.matches,1);
+  assert.equal(carried.transfer.calculatorId,'tile-quantity-estimate');
+  assert.equal(carried.transfer.inputId,'floor-area');
+  await waitFor(() => evaluate("location.pathname==='/calculators/tile-quantity-estimate/'"),'tile estimate handoff');
+  await visit('/measure/photo/', '#load-demo');
+  await evaluate("import('/measure/measure.mjs').then(()=>true)");
+  const conversion = await evaluate(`(() => {
+    const el = id => document.getElementById(id);
+    el('load-demo').click();
+    el('measure-length').click();
+    for (const x of [25,75]) { el('point-x').value=x; el('point-y').value=40; el('place-coordinate').click(); }
+    [...el('measurement-handoffs').querySelectorAll('button')].find(button => /Convert measurement/.test(button.textContent)).click();
+    return JSON.parse(sessionStorage.getItem('auracalc.convert-output.v1'));
+  })()`);
+  assert.equal(conversion.value,1);
+  assert.equal(conversion.unit,'m');
+  await waitFor(() => evaluate("location.pathname==='/converters/' && !!document.querySelector('.converter-carried')"),'measurement conversion handoff');
+});

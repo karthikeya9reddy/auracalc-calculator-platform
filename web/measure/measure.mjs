@@ -1,10 +1,13 @@
 import { pixelDistance, scaleFromReference, scaledArea, scaledDistance, polygonPixelArea, angleAt, createRectangleReference, rectifyPhotoPoints } from '../measurement-core.mjs';
 import { listPublicCalculators } from '../../catalog/public/index.mjs';
-import { convertValue, dimensionsEqual, getUnit } from '../../src/calculation-core/index.mjs';
+import { convertValue } from '../../src/calculation-core/index.mjs';
 import { createTravelEstimator, createTripSummary, maxFixAgeMs } from './speed-core.mjs';
 import { setupAR } from './ar.mjs';
 import { suggestImageSpan, suggestImageOutline } from './color-span.mjs';
 import { measurementMode } from '../measurement-search.mjs';
+import { measurementInputValue, measurementTargets } from '../measurement-handoff.mjs';
+import { outputConversionPayload } from '../conversion-handoff.mjs';
+import { makeSearchIndex, matchesSearchText, searchIndex } from '../unified-search.mjs';
 
 const $ = selector => document.querySelector(selector);
 const units = { mm: 0.001, cm: 0.01, m: 1, in: 0.0254, ft: 0.3048 };
@@ -446,73 +449,119 @@ function renderNotebook(){
 }
 function renderHandoffs(item, target = handoffList) {
   target.replaceChildren();
-  if (item.canonicalValue == null || !getUnit(item.canonicalUnit)) {
-    target.hidden = true;
-    return;
-  }
-  const dimension = getUnit(item.canonicalUnit).dimension;
-  const candidates = listPublicCalculators().flatMap(definition => definition.inputs
-    .filter(field => Object.entries(dimension).every(([key, exponent]) => Number(field.dimension?.[key] || 0) === exponent)
-      && Object.entries(field.dimension || {}).every(([key, exponent]) => Number(dimension[key] || 0) === exponent))
-    .filter(field => {
-      try {
-        const value=convertValue(item.canonicalValue,item.canonicalUnit,field.canonicalUnit);
-        return Number.isFinite(value) && (field.range?.min == null || value >= field.range.min) && (field.range?.max == null || value <= field.range.max);
-      } catch { return false; }
-    })
-    .map(field => ({ definition, field })));
-  const unique = candidates.filter((candidate, index) => candidates.findIndex(item => item.definition.id === candidate.definition.id && item.field.id === candidate.field.id) === index);
-  if (!unique.length) {
-    target.hidden = true;
-    return;
-  }
-  target.hidden = false;
+  const candidates = measurementTargets(item, listPublicCalculators());
+  const conversion = measurementConversion(item);
+  target.hidden = !candidates.length && !conversion;
+  if (target.hidden) return;
+
   const heading = document.createElement('h3');
   heading.textContent = 'Continue with this measurement';
-  target.append(heading);
   const help = document.createElement('p');
-  help.textContent = 'Choose an input whose meaning matches what you measured. Matching units alone do not establish that relationship. The value stays editable.';
-  target.append(help);
-  const search = document.createElement('input');search.type='search';search.placeholder='Find a calculator for this reading';search.setAttribute('aria-label','Search measurement destinations');
-  const select = document.createElement('select');
-  select.setAttribute('aria-label', 'Choose a compatible calculator and input');
-  const populate=()=>{const words=search.value.toLowerCase().trim().split(/\s+/).filter(Boolean);select.replaceChildren();unique.forEach(({definition,field},index)=>{const haystack=`${definition.title} ${definition.category} ${field.label} ${(definition.keywords||[]).join(' ')}`.toLowerCase();if(!words.every(w=>haystack.includes(w)))return;const option=document.createElement('option');option.value=String(index);option.textContent=`${definition.title} — ${field.label}`;select.append(option);});};
-  populate();
-  const button = document.createElement('button');
-  button.type = 'button'; button.className = 'measure-button measure-button-secondary'; button.textContent = 'Continue with this value';
-  button.addEventListener('click', () => {if(!select.options.length)return; const { definition, field } = unique[Number(select.value)]; carryToCalculator(definition, field, item); });
-  search.addEventListener('input',()=>{populate();button.disabled=!select.options.length;help.textContent=select.options.length?'Choose where this measurement belongs. Matching units alone do not establish that a measured length is a radius, height or other specific quantity.':'No matching inputs. Try a shorter or different search.';});
-  target.append(search,select, button);
+  help.textContent = 'Choose the input that matches what you measured. You can edit the value in the calculator.';
+  const feedback = document.createElement('p');
+  feedback.setAttribute('role', 'status');
+  target.append(heading, help);
+
+  if (candidates.length) {
+    const search = document.createElement('input');
+    search.type = 'search';
+    search.placeholder = 'Find a calculator or an input';
+    search.setAttribute('aria-label', 'Search measurement destinations');
+    const select = document.createElement('select');
+    select.setAttribute('aria-label', 'Choose a compatible calculator and input');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'measure-button measure-button-secondary';
+    button.textContent = 'Continue with this value';
+
+    const tools = new Map();
+    for (const { definition, field } of candidates) {
+      if (!tools.has(definition.id)) tools.set(definition.id, { ...definition, keywords: [...(definition.keywords ?? [])] });
+      tools.get(definition.id).keywords.push(field.label);
+    }
+    let searchData;
+    const populate = () => {
+      const query = search.value.trim();
+      feedback.textContent = '';
+      let matches = candidates;
+      if (query) {
+        searchData ??= makeSearchIndex([...tools.values()]);
+        const ranks = new Map(searchIndex(searchData, query, tools.size).map((tool, i) => [tool.id,i]));
+        matches = candidates.filter(({ definition }) => ranks.has(definition.id)).sort((a,b) =>
+          ranks.get(a.definition.id) - ranks.get(b.definition.id) ||
+          Number(matchesSearchText(b.field.label, query)) - Number(matchesSearchText(a.field.label, query)));
+      }
+      select.replaceChildren(...matches.map(({definition,field}) =>
+        new Option(definition.title + ' — ' + field.label, definition.id + '/' + field.id)));
+      button.disabled = !matches.length;
+      help.textContent = matches.length ? 'Choose the input that matches what you measured. You can edit the value in the calculator.' :
+        'No compatible inputs match that search. Try a tool name or a different task.';
+    };
+    populate();
+    search.addEventListener('input', populate);
+    button.addEventListener('click', () => {
+      const candidate = candidates.find(({definition,field}) => definition.id + '/' + field.id === select.value);
+      if (candidate) carryToCalculator(candidate.definition, candidate.field, item, feedback);
+    });
+    search.addEventListener('keydown', event => {
+      if (event.key === 'Enter' && !event.isComposing && select.options.length === 1) {
+        event.preventDefault();
+        button.click();
+      }
+    });
+    target.append(search, select, button);
+  }
+  if (conversion) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'measure-button measure-button-secondary';
+    button.textContent = 'Convert measurement units';
+    button.addEventListener('click', () => {
+      if (!activeMeasurement(item)) return;
+      const payload = measurementConversion(item);
+      if (payload) storeMeasurementTransfer('auracalc.convert-output.v1', payload, '/converters/', feedback);
+    });
+    target.append(button);
+  }
+  target.append(feedback);
 }
 
-function carryToCalculator(definition, field, item) {
-  if (item.kind === 'speed' && (item !== speedItem || Date.now() - Date.parse(item.measuredAt) >= maxFixAgeMs)) {
-    clearReading('Reading expired. Wait for another fix before continuing.');
-    return;
-  }
-  const sourceUnit = item.canonicalUnit;
-  const targetUnit = field.canonicalUnit;
-  const source = getUnit(sourceUnit);
-  const target = getUnit(targetUnit);
-  if (!source || !target || !dimensionsEqual(source.dimension, target.dimension)) {
-    setStatus('This calculator input uses a different unit dimension. Choose another compatible tool.', 'error');
-    return;
-  }
-  const carried = convertValue(item.canonicalValue, sourceUnit, targetUnit);
+function measurementConversion(item) {
+  return outputConversionPayload({value: item.canonicalValue, unit: item.canonicalUnit},
+    item.source ?? (item.kind === 'speed' ? 'Device speedometer' : 'Visual Measurement Lab'), 'Measurement');
+}
+
+function activeMeasurement(item) {
+  if (item.kind !== 'speed' || (item === speedItem && Date.now() - Date.parse(item.measuredAt) < maxFixAgeMs)) return true;
+  clearReading('Reading expired. Wait for another fix before continuing.');
+  return false;
+}
+
+function storeMeasurementTransfer(key, payload, route, feedback) {
   try {
-    sessionStorage.setItem('auracalc.visual-measurement.v1', JSON.stringify({
-      calculatorId: definition.id,
-      inputId: field.id,
-      value: carried,
-      unit: targetUnit,
-      source: item.source ?? (item.kind === 'speed' ? 'Device speedometer' : 'Visual Measurement Lab'),
-      method: item.method ?? (item.kind === 'angle' ? 'Image-plane angle through three selected points; perspective affects the apparent angle.' : 'Known reference length and selected image points; planar estimate.'),
-      measuredAt: item.measuredAt ?? item.at,
-    }));
-    location.href = `/calculators/${encodeURIComponent(definition.id)}/`;
+    sessionStorage.setItem(key, JSON.stringify(payload));
+    location.href = route;
   } catch {
-    setStatus('This browser could not prepare the calculator handoff. Your measurement is still shown above.', 'error');
+    feedback.textContent = 'This browser could not prepare the handoff. Your measurement is still shown.';
   }
+}
+
+function carryToCalculator(definition, field, item, feedback) {
+  if (!activeMeasurement(item)) return;
+  const value = measurementInputValue(item, field);
+  if (value === null) {
+    feedback.textContent = 'This reading falls outside the selected input’s supported range. Choose another input.';
+    return;
+  }
+  storeMeasurementTransfer('auracalc.visual-measurement.v1', {
+    calculatorId: definition.id,
+    inputId: field.id,
+    value,
+    unit: field.canonicalUnit,
+    source: item.source ?? (item.kind === 'speed' ? 'Device speedometer' : 'Visual Measurement Lab'),
+    method: item.method ?? (item.kind === 'angle' ? 'Image-plane angle through three selected points. Perspective affects the apparent angle.' : 'Known reference length and selected image points. Planar estimate.'),
+    measuredAt: item.measuredAt ?? item.at,
+  }, '/calculators/' + encodeURIComponent(definition.id) + '/', feedback);
 }
 
 $('#camera-start').addEventListener('click', async () => {

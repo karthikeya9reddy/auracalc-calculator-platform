@@ -80,4 +80,6 @@ In /measure/ar/, choose the image attached to a rigid, flat moving object and en
 
 Trip distance integrates adjacent accepted device speed samples over their observed time intervals. When a phone reports positions without speed, it uses the resolved position interval and counts its duration once. Pausing, losing a fix or exceeding the freshness window excludes the gap. Compare a continuous trial against independently measured distance and record coverage separately. A 10 m/s synthetic trip lasting one observed second displayed 10 m in Chrome.
 
+Measurement destinations prioritize familiar uses for the measured quantity. The picker searches compatible calculators by task, calculator name or input label. It checks the current value and unit again before transfer. **Convert measurement units** carries the reading to Unit Converters. Chrome verified a floor-area transfer from a tiling question and a 1 m reading arriving in the converter.
+
 A camera-to-marker range and a surface-to-surface reading retain distinct methods when transferred to a calculator. A three-point photo angle carries its image-plane method. The transfer records the time of measurement, including when an earlier notebook entry is selected again.
