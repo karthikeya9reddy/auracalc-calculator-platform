@@ -209,15 +209,7 @@ input::placeholder,textarea::placeholder{color:#6c5439}
 .sensitivity input{width:100%;min-height:36px;accent-color:var(--copper)}
 .sensitivity output{display:block;font:15px/1.55 var(--numbers);color:var(--pearl)}
 
-@view-transition{navigation:auto}
-@media(prefers-reduced-motion:reduce){
- ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none}
-}
 @media(prefers-reduced-motion:no-preference){
- ::view-transition-old(root){animation:page-leave .38s ease-out both}
- ::view-transition-new(root){animation:page-enter .42s cubic-bezier(.27,.77,.22,1) both;mix-blend-mode:normal}
- @keyframes page-leave{to{transform:translateY(-22px);opacity:.7}}
- @keyframes page-enter{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0)}}
  .tool-page-heading h1,.studio-hero h1,.measure-intro h1,.field-directory-hero h1,.field-page-hero h1 {
    animation:workspace-heading .48s var(--ease) both;
  }

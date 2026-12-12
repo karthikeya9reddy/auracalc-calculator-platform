@@ -81,8 +81,6 @@
   box-shadow:none;
 }
 .opening-header .search-mini {background:var(--opening-blue);color:var(--opening-paper);padding:0 13px;gap:7px}
-.opening-header .nav-links {display:none}
-.opening-header .nav-links.open {display:grid;gap:0}
 .home-page .opening-header {
   display:flex;
   justify-content:space-between;
@@ -130,13 +128,6 @@
 .cover-switch{display:flex;width:max-content;margin:8px 0;padding:3px;gap:2px;background:#f0d691;border-radius:24px}
 .cover-switch button{border:0;border-radius:20px;cursor:pointer;padding:8px 12px;font:600 13px var(--sans);background:transparent;color:#493323}
 .cover-switch button[aria-pressed=true]{color:#fff6e4;background:#70261b}
-.opening-header .nav-links.open{width:min(480px,calc(100vw - 2 * var(--gutter)));padding:14px;gap:0;background:#5e2118;overflow:auto;max-height:calc(100svh - 96px)}
-.opening-header .nav-links.open a{position:relative;isolation:isolate;border-radius:2px;border-bottom:1px solid #b98b57;min-height:46px;
-  font:700 clamp(25px,3.1vw,46px)/1 var(--display);letter-spacing:-.02em;color:#fcf2dd;padding:9px 18px}
-.opening-header .nav-links.open a::after{content:'↗';margin-left:auto;color:#efc455;font:400 .68em var(--sans)}
-.opening-header .nav-links.open a:is(:hover,:focus-visible){background:#efc455;color:#302017}
-.opening-header .nav-links.open a:is(:hover,:focus-visible)::after{color:inherit}
-.opening-header .nav-links.open::before{content:"";height:19px;background:linear-gradient(162deg,#edba69 0 27%,#c67351 27% 49%,#979b63 49% 73%,#603025 73%);transform-origin:100% 0}
 @media(prefers-reduced-motion:no-preference){
   .art-cover.front-cover .unit-bands i:nth-child(2){animation:scale-slide .72s var(--ease)}
   .art-cover.front-cover .type-imprint i:last-child{animation:type-print .72s var(--ease)}
@@ -317,59 +308,131 @@
 [aria-expanded=true]>.menu-glyph i:nth-child(2){transform:scaleX(0)}
 [aria-expanded=true]>.menu-glyph i:last-child{transform:translateY(-5.5px) rotate(-45deg)}
 
+
+/* The cover and links share an edge, but settle on separate tracks. */
+.opening-header {
+  --menu-height:min(100dvh,max(32rem,77dvh));
+  --menu-top:clamp(76px,12dvh,116px);
+}
 .menu-planes {
   position:fixed;
-  inset:0;
+  inset:0 0 auto;
+  height:var(--menu-height);
   overflow:clip;
   contain:paint;
   pointer-events:none;
-  z-index:0;
   visibility:hidden;
+  z-index:0;
 }
 .menu-planes i {
   position:absolute;
   inset:0;
   transform-origin:100% 0;
-  transform:rotate(100deg);
+  transform:rotate(104deg);
   background:#efd263;
   --open-delay:0ms;
-  --close-delay:120ms;
+  --close-delay:330ms;
 }
-.menu-planes i:nth-child(2) {background:#c47637;--open-delay:60ms;--close-delay:80ms}
-.menu-planes i:nth-child(3) {background:#7e3525;--open-delay:120ms;--close-delay:40ms}
-.menu-planes i:last-child {background:#5e2118;--open-delay:180ms;--close-delay:0ms}
+.menu-planes i:nth-child(2) {background:#c47637;--open-delay:85ms;--close-delay:270ms}
+.menu-planes i:nth-child(3) {background:#7e3525;--open-delay:170ms;--close-delay:210ms}
+.menu-planes i:last-child {
+  background:#5e2118;
+  border-bottom:2px solid #e7bd64;
+  --open-delay:255ms;
+  --close-delay:150ms;
+}
 .opening-header.is-menu-open .menu-planes {visibility:visible}
 .home-page .opening-header.is-menu-open::after {content:none}
-.opening-header.is-menu-open .menu-planes i {transform:none}
+.opening-header.is-menu-open .menu-planes i {transform:rotate(0deg)}
 .opening-header .header-actions,.opening-header .brand{z-index:3}
-.opening-header .nav-links.open{position:fixed;z-index:2;inset:clamp(68px,11vh,110px) var(--gutter) auto;width:auto;max-height:calc(100dvh - 116px);background:transparent;border:0;box-shadow:none;border-radius:0;padding:0}
-.opening-header .nav-links.open a{font-size:clamp(29px,min(6vw,7vh),88px);padding:.14em .2em}
+.opening-header .nav-links {
+  display:grid;
+  align-content:start;
+  gap:0;
+  position:fixed;
+  z-index:2;
+  inset:var(--menu-top) var(--gutter) auto;
+  width:auto;
+  max-height:calc(var(--menu-height) - var(--menu-top) - .75rem);
+  margin:0;
+  padding:0 .25rem .3rem;
+  overflow:auto;
+  overscroll-behavior:contain;
+  background:transparent;
+  border:0;
+  border-radius:0;
+  box-shadow:none;
+  opacity:0;
+  visibility:hidden;
+  pointer-events:none;
+}
+.opening-header.is-menu-open .nav-links {
+  opacity:1;
+  visibility:visible;
+  pointer-events:auto;
+}
+.opening-header .nav-links a {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:.7em;
+  overflow:clip;
+  min-height:44px;
+  padding:.18em .28em;
+  border-bottom:1px solid #b98b57;
+  color:#fff2d4;
+  font:700 clamp(25px,min(5vw,6.3dvh),68px)/1 var(--display);
+  letter-spacing:-.02em;
+}
+.opening-header .nav-links a::after {
+  content:'↗';
+  flex:none;
+  color:#efc455;
+  font:400 .62em var(--sans);
+}
+.opening-header .nav-links a:is(:hover,:focus-visible){background:#efc455;color:#302017}
+.opening-header .nav-links a:focus-visible {outline-offset:-3px}
+.opening-header .nav-links a:is(:hover,:focus-visible)::after{color:inherit}
 html.home-menu-open {overflow:hidden}
 html {scrollbar-gutter:stable}
+@media(max-width:650px) {
+  .opening-header {--menu-height:min(100dvh,max(31rem,83dvh));--menu-top:74px}
+}
 @media(prefers-reduced-motion:no-preference) {
-  .menu-glyph i {transition:transform .32s var(--ease)}
-  .menu-planes {transition:visibility 0s .7s}
+  .menu-glyph i {transition:transform .34s var(--ease)}
+  .menu-planes {transition:visibility 0s 1.15s}
   .opening-header.is-menu-open .menu-planes {transition-delay:0s}
   .menu-planes i {
-    transition:transform .58s cubic-bezier(.67,0,.28,1);
+    transition:transform .79s cubic-bezier(.41,.05,.23,1);
     transition-delay:var(--close-delay);
   }
-  .opening-header.is-menu-open .menu-planes i {
-    transform:rotate(0deg);
-    transition-delay:var(--open-delay);
+  .opening-header.is-menu-open .menu-planes i {transition-delay:var(--open-delay)}
+  .opening-header.is-menu-reversing .menu-planes i {transition-delay:0s}
+  .opening-header .nav-links {transition:opacity .18s ease,visibility 0s .22s}
+  .opening-header.is-menu-open .nav-links {transition:opacity .26s ease .55s}
+  .opening-header .nav-links a > span,
+  .opening-header .nav-links a::after {
+    transform:translateY(120%);
+    opacity:0;
+    transition:transform .22s ease-in,opacity .15s ease;
   }
-  .opening-header .nav-links.open {animation:menu-lettering .36s .36s both}
-  .opening-header .nav-links.open > a {
-    transform-origin:0 100%;
-    animation:menu-link-arrive .42s cubic-bezier(.16,1,.3,1) var(--link-delay,0ms) both;
+  .opening-header .nav-links a > span {min-width:0}
+  .opening-header .nav-links a:nth-child(2) {--link-offset:45ms}
+  .opening-header .nav-links a:nth-child(3) {--link-offset:90ms}
+  .opening-header .nav-links a:nth-child(4) {--link-offset:135ms}
+  .opening-header .nav-links a:nth-child(5) {--link-offset:180ms}
+  .opening-header .nav-links a:nth-child(6) {--link-offset:225ms}
+  .opening-header.is-menu-open .nav-links a > span,
+  .opening-header.is-menu-open .nav-links a::after {
+    transform:none;
+    opacity:1;
+    transition:transform .39s cubic-bezier(.17,.75,.24,1),opacity .24s ease;
+    transition-delay:calc(.68s + var(--link-offset,0ms));
   }
-  .opening-header .nav-links.open > a:nth-child(2) {--link-delay:45ms}
-  .opening-header .nav-links.open > a:nth-child(3) {--link-delay:90ms}
-  .opening-header .nav-links.open > a:nth-child(4) {--link-delay:135ms}
-  .opening-header .nav-links.open > a:nth-child(5) {--link-delay:180ms}
-  .opening-header .nav-links.open > a:nth-child(6) {--link-delay:225ms}
-  @keyframes menu-lettering {from{opacity:0;transform:translate3d(0,12px,0)}}
-  @keyframes menu-link-arrive {from{transform:translateY(21px) rotate(-9deg)}}
+}
+
+@media(prefers-reduced-motion:reduce) {
+  .opening-header :is(.menu-planes,.menu-planes i,.nav-links,.menu-glyph i) {transition:none!important}
 }
 
 /* This chapter turns from the pale directory into a deep-water field atlas.

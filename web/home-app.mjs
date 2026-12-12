@@ -615,16 +615,21 @@ function clearSearch() {
   input?.focus();
 }
 
-function setMenuExpanded(expanded) {
+function setMenuExpanded(expanded, focusFirst = false) {
   const button = document.querySelector('#mobile-menu-button');
   const nav = document.querySelector('#main-navigation');
   button.setAttribute('aria-expanded', String(expanded));
   button.setAttribute('aria-label', expanded ? 'Close navigation menu' : 'Open navigation menu');
   nav.classList.toggle('open', expanded);
-  nav.closest('.opening-header').classList.toggle('is-menu-open', expanded);
+  nav.inert = !expanded;
+  const header = nav.closest('.opening-header');
+  const planes = header.querySelector('.menu-planes');
+  const sweeping = planes.getAnimations?.({ subtree: true }).some(animation => animation.pending || animation.playState === 'running');
+  header.classList.toggle('is-menu-reversing', Boolean(sweeping));
+  header.classList.toggle('is-menu-open', expanded);
   document.documentElement.classList.toggle('home-menu-open', expanded);
   document.querySelector('main').inert = expanded;
-  if (expanded) nav.querySelector('a')?.focus({ preventScroll: true });
+  if (expanded && focusFirst) nav.querySelector('a')?.focus({ preventScroll: true });
 }
 
 function focusCatalogSearch() {
@@ -639,7 +644,7 @@ function focusCatalogSearch() {
 function setupNavigation() {
   const button = document.querySelector('#mobile-menu-button');
   const nav = document.querySelector('#main-navigation');
-  button?.addEventListener('click', () => setMenuExpanded(button.getAttribute('aria-expanded') !== 'true'));
+  button?.addEventListener('click', event => setMenuExpanded(button.getAttribute('aria-expanded') !== 'true', event.detail === 0));
   nav?.addEventListener('click', event => {
     if (event.target.closest('a')) setMenuExpanded(false);
   });

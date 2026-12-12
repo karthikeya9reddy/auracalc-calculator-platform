@@ -1760,7 +1760,7 @@ browserCheck('measurements find relevant destinations and convert with the origi
   await waitFor(() => evaluate("location.pathname==='/converters/' && !!document.querySelector('.converter-carried')"),'measurement conversion handoff');
 });
 
-browserCheck('desktop wheel momentum stays lazy and stops for reduced motion', async ({send, evaluate, visit}) => {
+browserCheck('desktop wheel momentum stays lazy and stops for reduced motion', async ({send, evaluate, visit, enter}) => {
   await send('Emulation.setDeviceMetricsOverride', { width: 1200, height: 840, deviceScaleFactor: 1, mobile: false });
   await visit('/', '#auraCalculatorGrid .calc-card');
   assert.equal(await evaluate("performance.getEntriesByType('resource').some(entry => entry.name.includes('converter-registry.mjs'))"), false);
@@ -1783,4 +1783,12 @@ browserCheck('desktop wheel momentum stays lazy and stops for reduced motion', a
   await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
   await waitFor(() => evaluate("!document.documentElement.classList.contains('lenis')"), 'native reduced-motion scrolling');
   assert.equal(await evaluate("dispatchEvent(new WheelEvent('wheel', { deltaY: 220, cancelable: true }))"), true);
+  await evaluate("document.querySelector('#mobile-menu-button').focus()");
+  await enter();
+  await waitFor(() => evaluate("document.activeElement.closest('#main-navigation')?.id === 'main-navigation'"), 'focus in reduced-motion menu');
+  const escape = { key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 };
+  await send('Input.dispatchKeyEvent', { ...escape, type: 'keyDown' });
+  await send('Input.dispatchKeyEvent', { ...escape, type: 'keyUp' });
+  assert.equal(await evaluate("document.activeElement.id"), 'mobile-menu-button');
+
 });
