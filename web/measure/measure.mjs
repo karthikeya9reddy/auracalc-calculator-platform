@@ -1235,8 +1235,9 @@ $('#measurement-overlay').addEventListener('keydown', event => {
 });
 
 const params = new URLSearchParams(location.search);
-const initialMode = measurementMode(location.search, document.body.dataset.measureDefault || 'photo');
-if (initialMode !== 'photo') document.querySelector(`[data-measure-mode="${initialMode}"]`)?.click();
+const defaultMode = document.body.dataset.measureDefault || 'photo';
+const initialMode = measurementMode(location.search, defaultMode);
+if (initialMode !== 'photo' || initialMode !== defaultMode) document.querySelector(`[data-measure-mode="${initialMode}"]`)?.click();
 if (['en-US','en-GB','de-DE','fr-FR','hi-IN'].includes(params.get('locale'))) {
   locale = params.get('locale');
   $('#localeSelect').value = locale;
