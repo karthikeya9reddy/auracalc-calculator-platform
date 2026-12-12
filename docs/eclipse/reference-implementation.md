@@ -30,3 +30,9 @@ The collection contains 18 recordings. Each row identifies a visible moment and 
 - Hover and Inspect select the desktop instrument. Keyboard focus selects the row, Enter on the title opens the calculator, and the separate Inspect button enters the instrument. Touch users can open a row disclosure. All view changes work with reduced motion.
 
 Chrome exercised all three specimen modes for each of the 303 published definitions. At 1,440, 390 and 320 pixels it also exercised switching layouts, a rectangle example, keyboard discovery and the document width. Mobile-width Firefox and WebKit exercised reduced motion, the method disclosure and a unit-aware conversion search. These were desktop browser engines at simulated phone sizes. On the calculator routes, Chrome verified nine sampled points, a movable readout, the 2.356194 m² annular area with one guide hidden, and a metres/feet unit swap.
+
+### Scientific calculator chapter
+
+After the tool directory, an oversized title opens onto a bounded graph stage, followed by a three-entry index. The Lusion recording at 1:02–1:08 shows the transition from a wide media stage to a quieter typographic index. Sidejob at 0:31–0:36 changes its image with the selected word. Here each focused or hovered expression selects its own graph, and each link opens an editable example in the scientific pad. Touch users can open any example directly. The scroll animation draws the curve and opens the stage edges. Reduced motion shows the finished diagram immediately.
+
+[Desktop preview](views/reforge-scientific-home-1280.png) and [mobile preview](views/reforge-scientific-home-360.png).

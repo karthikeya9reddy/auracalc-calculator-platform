@@ -1,13 +1,13 @@
+import { registerServiceWorker } from './offline-registration.mjs';
 import { createSensitivityControl } from './eclipse/sensitivity.mjs';
 import { installWorkspaceNavigation } from './eclipse/workspace-nav.mjs';
 import { listPublicCalculators, listPublicConverters } from '/catalog/public/index.mjs';
+import { unitConversionGroups } from '/catalog/public/unit-conversion-expansion.mjs';
 import { FIELD_DIRECTORY } from '/catalog/field-directory.mjs';
 import {
-  BASE_DIMENSIONS,
   CalculationError,
   convertValue,
   createWorkflowHandoff,
-  dimensionLabel,
   dimensionsEqual,
   executeCalculation,
   getUnit,
@@ -27,7 +27,7 @@ import {
   setHistoryEnabled,
 } from './storage.mjs';
 import { mountSponsoredPlacements } from './ads.mjs';
-import { configureNumericInput, watchCalculationInputs } from './numeric-input.mjs';
+import { configureNumericInput, formatNumericEntry, watchCalculationInputs } from './numeric-input.mjs';
 import { numberToEnglishWords } from './number-words.mjs';
 import { renderCalculationVisual } from './visual-system.mjs';
 import { compatibleNextSteps, recommendNextSteps } from './next-step-engine.mjs';
@@ -38,7 +38,7 @@ import { formatResultNumber } from './result-number.mjs';
 import { historyRecordUsable, historyRecordRoute } from './history-record.mjs';
 import { attachConversionQuery } from './conversion-query.mjs';
 import { outputConversionPayload } from './conversion-handoff.mjs';
-import { makeSearchIndex, searchIndex, searchTokens, matchesSearchText } from './unified-search.mjs';
+import { makeSearchIndex, searchIndex, searchTokens, matchesSearchText, directedConversionSearch, intentCalculatorIds } from './unified-search.mjs';
 
 const calculators = listPublicCalculators();
 const converters = listPublicConverters();
@@ -234,10 +234,11 @@ function setupLocaleControl() {
   if (!select) return;
   select.value = locale;
   select.addEventListener('change', () => {
-    if (!SUPPORTED_LOCALES.has(select.value)) return;
+    if (!SUPPORTED_LOCALES.has(select.value) || select.value === locale) return;
+    const previousLocale = locale;
     locale = select.value;
     try { localStorage.setItem('nexora.locale.v1', locale); } catch { /* Optional preference. */ }
-    document.dispatchEvent(new CustomEvent('nexora:locale-change'));
+    document.dispatchEvent(new CustomEvent('nexora:locale-change', { detail: { previousLocale } }));
   });
 }
 
@@ -277,6 +278,11 @@ function setupGeneratedPageMenu() {
   const button = document.querySelector('#calculatorPageMenu');
   const menu = document.querySelector('#calculatorPageNavigation');
   if (!button || !menu) return;
+  if (!menu.querySelector('a[href="/scientific/"]')) {
+    const scientific = node('a', '', 'Scientific calculator');
+    scientific.href = '/scientific/';
+    menu.append(scientific);
+  }
   const closeMenu = () => {
     menu.classList.remove('open');
     button.setAttribute('aria-expanded', 'false');
@@ -291,7 +297,14 @@ function setupGeneratedPageMenu() {
       button.setAttribute('aria-expanded', 'true');
       button.setAttribute('aria-label', 'Close navigation menu');
       button.textContent = '×';
+      menu.querySelector('a')?.focus();
     }
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || button.getAttribute('aria-expanded') !== 'true' ||
+        !(menu.contains(event.target) || event.target === button)) return;
+    closeMenu();
+    button.focus();
   });
   menu.addEventListener('click', event => {
     if (event.target.closest('a')) closeMenu();
@@ -428,7 +441,7 @@ function inputHelp(field) {
   return hints.join(' · ');
 }
 
-function buildQuantityControl(field, initial = undefined, definition, form) {
+function buildQuantityControl(field, initial = undefined, definition, form, inputLocale) {
   const wrapper = node('div', 'quantity-control');
   const inputId = `input-${field.id}`;
   const label = node('label', '', field.required === false ? `${field.label} (optional)` : field.label);
@@ -439,9 +452,9 @@ function buildQuantityControl(field, initial = undefined, definition, form) {
   input.required = field.required !== false;
   input.setAttribute('aria-describedby', `${inputId}-help`);
   input.setAttribute('data-field-id', field.id);
-  if (initial && initial.value !== undefined) input.value = typeof initial.value === 'number'
-    ? new Intl.NumberFormat(locale, { useGrouping: false, maximumSignificantDigits: 17 }).format(initial.value)
-    : String(initial.value);
+  if (initial && initial.value !== undefined) {
+    input.value = formatNumericEntry(initial.value, locale, inputLocale, { allowMagnitudeWords: field.allowMagnitudeWords === true });
+  }
   let unitControl;
   if (field.unitLabel) {
     const currencyCode = form.elements.namedItem('display-currency')?.value || activeCurrencyCode;
@@ -520,6 +533,9 @@ function renderCalculatorPage(definition, runtime) {
   let pendingMeasurement = null;
   if (restoration?.calculatorId === definition.id) {
     restoredInputs = restoration.inputs;
+    if (CURRENCY_CODES.has(restoration.currencyCode)) activeCurrencyCode = restoration.currencyCode;
+    const fromPad=definition.inputs.find(input=>input.id===restoration.fromScientific);
+    if(fromPad) restorationNotice='Filled '+fromPad.label+' from your scientific result. Review or edit it before calculating.';
     if (restoration.methodVersion && restoration.methodVersion !== definition.version) {
       restorationNotice = `Inputs restored from ${restoration.methodVersion}. This is a new run on method ${definition.version}; the saved result remains unchanged in history.`;
     }
@@ -539,7 +555,7 @@ function renderCalculatorPage(definition, runtime) {
       try {
         const carriedValue = convertValue(Number(measurementPayload.value), measurementPayload.unit, inputField.canonicalUnit);
         restoredInputs = { ...(restoredInputs || {}), [inputField.id]: { value: carriedValue, unit: inputField.canonicalUnit } };
-        pendingMeasurement = { source: 'Visual Measurement Lab', method: String(measurementPayload.method || 'Photo-based estimate from a known reference and user-marked points.'), measuredAt: measurementPayload.measuredAt || null };
+        pendingMeasurement = { source: ['Device speedometer','AR image range','AR surface measurement'].includes(measurementPayload.source) ? measurementPayload.source : 'Visual Measurement Lab', method: String(measurementPayload.method || 'Photo-based estimate from a known reference and user-marked points.'), measuredAt: measurementPayload.measuredAt || null };
         workflowContext = { ...(workflowContext || {}), visualMeasurement: pendingMeasurement };
       } catch { /* Ignore invalid or incompatible measurement payloads and keep the calculator usable. */ }
     }
@@ -573,7 +589,8 @@ function renderCalculatorPage(definition, runtime) {
   const currencyControl = buildCurrencyControl(definition);
   if (currencyControl) form.append(currencyControl);
   for (const field of definition.inputs) {
-    const control = buildQuantityControl(field, restoredInputs?.[field.id], definition, form);
+    const inputLocale = restoration?.calculatorId === definition.id ? restoration.locale : undefined;
+    const control = buildQuantityControl(field, restoredInputs?.[field.id], definition, form, inputLocale);
     if (pendingHandoff?.targetInputId === field.id) {
       control.classList.add('received-quantity');
       control.append(node('small', 'received-label', field.label + ' carried from the previous calculation'));
@@ -648,6 +665,11 @@ function renderCalculatorPage(definition, runtime) {
       workflowContext = { ...(workflowContext || {}), steps, ...(currencyControl ? { currencyCode } : workflowContext?.currencyCode ? { currencyCode: workflowContext.currencyCode } : {}) };
       currentCalculation.workflowContext = workflowContext;
       renderCalculationResult(definition, result, rawInputs, resultCard, pendingHandoff, workflowContext);
+      const resultTop = resultCard.getBoundingClientRect().top;
+      const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
+      if (resultTop < 0 || resultTop > viewportHeight - 90) {
+        resultCard.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+      }
     } catch (calculationError) {
       const message = calculationError instanceof CalculationError
         ? calculationError.message
@@ -714,7 +736,7 @@ function numericOutput(outputField, outputRecord, unitId = outputRecord.unit) {
   return unitId === outputRecord.unit ? outputRecord.value : convertValue(outputRecord.value, outputRecord.unit, unitId);
 }
 
-function renderOutputRow(definition, outputField, result, primary, selectedUnits, currencyCode = activeCurrencyCode) {
+function renderOutputRow(definition, outputField, result, primary, selectedUnits, currencyCode, rawInputs) {
   const record = result.outputs[outputField.id];
   const preferredUnit = selectedUnits[outputField.id] || outputField.canonicalUnit;
   const row = node('div', primary ? 'result-main' : 'result-subitem');
@@ -748,6 +770,18 @@ function renderOutputRow(definition, outputField, result, primary, selectedUnits
     control.append(label, select);
     row.append(control);
   }
+  const pad = node('a','pad-transfer','Use in scientific calculator ↗');
+  pad.href='/scientific/';
+  pad.addEventListener('click',event=>{
+    const unitId=selectedUnits[outputField.id] || preferredUnit;
+    const number=numericOutput(outputField,record,unitId);
+    const label=formatOutput(definition,outputField,record,unitId,currencyCode);
+    if(!safeStorageSet(sessionStorage,'auracalc.pad-input.v1',{number,label,source:definition.title,
+      returnTo:{calculatorId:definition.id,version:definition.version,inputs:rawInputs,currencyCode,locale}})){
+      event.preventDefault();showToast('This browser could not transfer the answer.');
+    }
+  });
+  row.append(pad);
   return row;
 }
 
@@ -757,10 +791,11 @@ function renderCalculationResult(definition, result, rawInputs, resultCard, hand
   resultCard.replaceChildren();
   resultCard.append(node('div', 'result-ready-label', '✓ Calculation complete'));
   const outputs = definition.outputs;
-  if (outputs[0]) resultCard.append(renderOutputRow(definition, outputs[0], result, true, selectedUnits, currencyCode));
+  if (result.intermediates?.representation) resultCard.append(node('p', 'result-representation', result.intermediates.representation));
+  if (outputs[0]) resultCard.append(renderOutputRow(definition, outputs[0], result, true, selectedUnits, currencyCode, rawInputs));
   if (outputs.length > 1) {
     const subgrid = node('div', 'result-subgrid');
-    for (const outputField of outputs.slice(1)) subgrid.append(renderOutputRow(definition, outputField, result, false, selectedUnits, currencyCode));
+    for (const outputField of outputs.slice(1)) subgrid.append(renderOutputRow(definition, outputField, result, false, selectedUnits, currencyCode, rawInputs));
     resultCard.append(subgrid);
   }
   const answerEnd = resultCard.lastElementChild;
@@ -808,7 +843,7 @@ function renderCalculationResult(definition, result, rawInputs, resultCard, hand
   const copy = node('button', 'button button-quiet', 'Copy answer');
   copy.type = 'button';
   copy.addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(definition.outputs.map(field => `${field.label}: ${reportOptions().formatOutput(field, result.outputs[field.id])}`).join('\n')); showToast('Answer copied with its units.'); }
+    try { await navigator.clipboard.writeText([result.intermediates?.representation, ...definition.outputs.map(field => `${field.label}: ${reportOptions().formatOutput(field, result.outputs[field.id])}`)].filter(Boolean).join('\n')); showToast('Answer copied with its units.'); }
     catch { showToast('Copy is unavailable. You can download the report instead.'); }
   });
   const exportButton = node('button', 'button button-quiet', 'Download text');
@@ -853,7 +888,10 @@ function renderCalculationResult(definition, result, rawInputs, resultCard, hand
   if (primary) {
     const reading = node('div','result-reading');
     primary.before(reading);
-    reading.append(primary,details);
+    reading.append(primary);
+    const more=resultCard.querySelector('.result-subgrid');
+    if(more)reading.append(more);
+    reading.append(details);
   } else {
     resultCard.append(details);
   }
@@ -1081,50 +1119,48 @@ function initCalculatorPage() {
     return;
   }
   renderCalculatorPage(definition, runtime);
-  document.addEventListener('nexora:locale-change', () => {
+  document.addEventListener('nexora:locale-change', event => {
+    const form = runtime.querySelector('.calculator-form');
+    for (const field of definition.inputs) {
+      const input = form?.elements.namedItem(field.id);
+      if (input) input.value = formatNumericEntry(input.value, locale, event.detail?.previousLocale,
+        { allowMagnitudeWords: field.allowMagnitudeWords === true });
+    }
     const localeHint = runtime.querySelector('.runtime-card-heading p');
     if (localeHint) localeHint.textContent = `Enter values and choose a unit for each quantity. Number format: ${locale}.`;
     if (currentCalculation?.definition.id === definition.id) {
       const resultCard = runtime.querySelector('.result-card');
-      if (resultCard) clearCalculationResult(resultCard, 'Number format changed. Check your inputs and calculate again.');
+      if (resultCard) clearCalculationResult(resultCard, 'Number format changed. Calculate again to display an updated result.');
     }
   });
 }
 
-function unitGroupKey(unit) {
-  return `${dimensionLabel(unit.dimension)}:${unit.temperatureKind}`;
-}
+function converterQuantities() {
+  const names = new Map(unitConversionGroups.map(({ category, sampleUnit }) => [
+    getUnit(sampleUnit).conversionKey, category.replace(/ conversions$/, ''),
+  ]));
+  for (const [id, name] of [
+    ['m', 'Length'], ['kg', 'Mass'], ['m3', 'Volume'], ['m/s', 'Speed'], ['K', 'Temperature'],
+    ['deltaK', 'Temperature difference'], ['m3/s', 'Volume flow'],
+    ['A', 'Electric current'], ['mol', 'Amount of substance'], ['m4', 'Second moment of area'],
+  ]) names.set(getUnit(id).conversionKey, name);
 
-function unitGroupName(unit) {
-  const dimension = unit.dimension;
-  if (dimensionsEqual(dimension, BASE_DIMENSIONS.length)) return 'Length';
-  if (dimensionsEqual(dimension, BASE_DIMENSIONS.mass)) return 'Mass';
-  if (dimensionsEqual(dimension, BASE_DIMENSIONS.time)) return 'Time';
-  if (dimensionsEqual(dimension, BASE_DIMENSIONS.temperature)) return unit.temperatureKind === 'difference' ? 'Temperature difference' : 'Temperature';
-  if (dimensionsEqual(dimension, BASE_DIMENSIONS.electricCurrent)) return 'Electric current';
-  if (dimensionsEqual(dimension, BASE_DIMENSIONS.planeAngle)) return 'Angle';
-  if (dimensionLabel(dimension) === 'dimensionless') return 'Dimensionless';
-  const names = {
-    'length^2': 'Area', 'length^3': 'Volume', 'length^1·time^-1': 'Speed',
-    'length^1·time^-2': 'Acceleration', 'length^1·mass^1·time^-2': 'Force',
-    'length^-1·mass^1·time^-2': 'Pressure', 'length^2·mass^1·time^-2': 'Energy',
-    'length^2·mass^1·time^-3': 'Power', 'time^-1': 'Frequency',
-    'length^3·time^-1': 'Volume flow',
-  };
-  return names[dimensionLabel(dimension)] || 'Other supported quantity';
+  const groups = new Map();
+  for (const unit of listUnits()) {
+    const key = unit.conversionKey;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(unit);
+  }
+  return [...groups]
+    .filter(([, units]) => units.length > 1)
+    .map(([key, units]) => ({ key, name: names.get(key) || units.map(unit => unit.symbol).join(', '), units }))
+    .sort((left, right) => left.name.localeCompare(right.name, locale));
 }
 
 function initUnitConverter() {
   const runtime = document.querySelector('#unitConverterRuntime');
   if (!runtime) return;
-  const unitMap = listUnits();
-  const groups = new Map();
-  for (const unit of unitMap) {
-    const key = unitGroupKey(unit);
-    if (!groups.has(key)) groups.set(key, { key, name: unitGroupName(unit), units: [] });
-    groups.get(key).units.push(unit);
-  }
-  const groupList = [...groups.values()].sort((left, right) => left.name.localeCompare(right.name, locale));
+  const groupList = converterQuantities();
   const form = node('form', 'unit-converter-form');
   form.noValidate = true;
   const categoryControl = node('div', 'unit-category-control');
@@ -1133,7 +1169,7 @@ function initUnitConverter() {
   const category = node('select');
   category.id = 'unitCategory';
   for (const group of groupList) {
-    const option = node('option', '', `${group.name}${group.units[0].temperatureKind === 'difference' ? ' (difference)' : ''}`);
+    const option = node('option', '', group.name);
     option.value = group.key;
     category.append(option);
   }
@@ -1191,10 +1227,10 @@ function initUnitConverter() {
   error.setAttribute('role', 'alert');
   const actions = node('div', 'form-actions');
   const convert = node('button', 'button button-primary', 'Convert units');
-  convert.type = 'button';
-  convert.addEventListener('click', () => runConversion());
+  convert.type = 'submit';
   const save = node('button', 'button button-secondary', 'Save to history');
-  save.type = 'submit';
+  save.type = 'button';
+  save.addEventListener('click', () => runConversion({ save: true }));
   const exportButton = node('button', 'button button-quiet', 'Export conversion');
   exportButton.type = 'button';
   exportButton.addEventListener('click', () => {
@@ -1247,12 +1283,24 @@ function initUnitConverter() {
     }
   }
 
+  function clearConversion(message) {
+    result.querySelector('strong').textContent = '—';
+    resultSummary.textContent = 'Check the number and selected units.';
+    copyResult.disabled = true;
+    save.disabled = exportButton.disabled = true;
+    error.textContent = message;
+  }
+
   function runConversion({ save: shouldSave = false } = {}) {
     error.textContent = '';
     try {
       const inputValue = parseLocalizedNumber(valueInput.value, locale);
       if (!Number.isFinite(inputValue)) throw new CalculationError('INVALID_NUMBER', 'Enter a valid finite number in the selected number format.');
-      const converted = convertValue(inputValue, fromSelect.value, toSelect.value);
+      const fromUnit = getUnit(fromSelect.value);
+      if (fromUnit.temperatureKind === 'absolute' && convertValue(inputValue, fromUnit.id, 'K') < 0) {
+        throw new CalculationError('INPUT_BELOW_ABSOLUTE_ZERO', 'The temperature cannot be below absolute zero.');
+      }
+      const converted = convertValue(inputValue, fromUnit.id, toSelect.value);
       const outputText = `${formatNumber(converted)} ${getUnit(toSelect.value).symbol}`;
       result.querySelector('strong').textContent = outputText;
       resultSummary.textContent = `${formatNumber(inputValue)} ${getUnit(fromSelect.value).symbol} is the same quantity as ${outputText}.`;
@@ -1274,11 +1322,7 @@ function initUnitConverter() {
       }
       return { inputValue, converted };
     } catch (conversionError) {
-      result.querySelector('strong').textContent = '—';
-      resultSummary.textContent = 'Check the number and selected units.';
-      copyResult.disabled = true;
-      save.disabled = exportButton.disabled = true;
-      error.textContent = conversionError instanceof CalculationError ? conversionError.message : 'This conversion could not be completed.';
+      clearConversion(conversionError instanceof CalculationError ? conversionError.message : 'This conversion could not be completed.');
       return null;
     }
   }
@@ -1298,21 +1342,24 @@ function initUnitConverter() {
   const restoration = takeSessionValue('nexora.restore.v1');
   if (carried && typeof carried.value === 'number' && Number.isFinite(carried.value) && typeof carried.unit === 'string') {
     const targetGroup = groupList.find(group => group.units.some(unit => unit.id === carried.unit));
-    if (targetGroup && targetGroup.units.length > 1) {
+    if (targetGroup) {
       selectGroup(targetGroup.key, carried.unit);
-      valueInput.value = new Intl.NumberFormat(locale, { useGrouping: false, maximumSignificantDigits: 17 }).format(carried.value);
+      valueInput.value = formatNumericEntry(carried.value, locale);
       runConversion();
       const provenance = node('p', 'converter-carried', `Value from ${carried.title || 'your calculation'} · ${carried.label || 'result'}. Choose a compatible target unit.`);
       form.prepend(provenance);
-    } else { runConversion(); showToast('The previous result uses a unit this converter cannot accept.'); }
+    } else clearConversion('The previous result has no compatible unit in this converter.');
   } else if (restoration?.kind === 'unit-conversion') {
-    valueInput.value = new Intl.NumberFormat(locale, { useGrouping:false, maximumSignificantDigits:17 }).format(restoration.rawInputs.value);
-    const targetGroup = groupList.find(group => group.units.some(unit => unit.id === restoration.rawInputs.from));
-    if (targetGroup) selectGroup(targetGroup.key, restoration.rawInputs.from, restoration.rawInputs.to);
-    runConversion();
-    showToast(restoration.methodVersion && restoration.methodVersion !== UNIT_REGISTRY_VERSION
-      ? `Inputs restored from ${restoration.methodVersion}; conversion will use current registry ${UNIT_REGISTRY_VERSION}.`
-      : 'Saved conversion restored.');
+    const { value, from, to } = restoration.rawInputs || {};
+    const targetGroup = groupList.find(group => group.units.some(unit => unit.id === from));
+    if (Number.isFinite(value) && targetGroup?.units.some(unit => unit.id === to)) {
+      valueInput.value = formatNumericEntry(value, locale);
+      selectGroup(targetGroup.key, from, to);
+      runConversion();
+      showToast(restoration.methodVersion && restoration.methodVersion !== UNIT_REGISTRY_VERSION
+        ? `Inputs restored from ${restoration.methodVersion}. The conversion uses registry ${UNIT_REGISTRY_VERSION}.`
+        : 'Saved conversion restored.');
+    } else clearConversion('This saved unit pair is unavailable. Choose a supported pair to start a new conversion.');
   } else runConversion();
   category.addEventListener('change', () => changeCategory(category.value));
   fromSelect.addEventListener('change', () => runConversion());
@@ -1333,12 +1380,12 @@ function initUnitConverter() {
   });
   form.addEventListener('submit', event => {
     event.preventDefault();
-    const conversion = runConversion({ save: true });
-    if (!conversion) return;
+    runConversion();
   });
   const registryVersion = document.querySelector('#unitRegistryVersion');
   if (registryVersion) registryVersion.textContent = UNIT_REGISTRY_VERSION;
-  document.addEventListener('nexora:locale-change', () => {
+  document.addEventListener('nexora:locale-change', event => {
+    valueInput.value = formatNumericEntry(valueInput.value, locale, event.detail?.previousLocale);
     inputHelpText.textContent = `Enter a number using ${locale} format.`;
     runConversion();
   });
@@ -1358,16 +1405,21 @@ function initConverterDirectory() {
   const calculatorIndex = makeSearchIndex(calculators);
   let visibleLimit = pageSize;
   const matching = () => {
-    const query = normaliseText(search.value);
+    const query = search.value.trim();
     if (!query || !searchTokens(query).length) return directoryEntries;
     return searchIndex(index, query, Infinity);
   };
   const render = () => {
     const items = matching();
-    const related = search.value.trim() && searchTokens(search.value).length ? searchIndex(calculatorIndex, search.value, 4) : [];
+    const query = search.value.trim();
+    const conversion = directedConversionSearch(index, query);
+    const related = query && searchTokens(query).length ? searchIndex(calculatorIndex, query, 4).filter(definition =>
+      !conversion || (!conversion.matches.length && intentCalculatorIds(query).includes(definition.id))) : [];
     const visible = (search.value.trim() && searchTokens(search.value).length ? items : [...items].sort((a, b) => Number(b.id === 'currency-exchange') - Number(a.id === 'currency-exchange') || (a.category || a.discipline).localeCompare(b.category || b.discipline) || a.title.localeCompare(b.title))).slice(0, visibleLimit);
     count.textContent = `${formatNumber(items.length, { maximumFractionDigits: 0 })} ${items.length === 1 ? 'converter' : 'converters'}${related.length ? ` · ${related.length} related calculators` : ''}`;
     grid.replaceChildren();
+    if (conversion?.spelling) grid.append(node('p', '', 'Showing the closest registered unit names.'));
+    if (conversion && !items.length) grid.append(node('p', '', 'No converter matches this unit pair. Check the unit symbols or try the full names.'));
     const groups = new Map();
     for (const definition of visible) {
       const category = definition.category || definition.discipline;
@@ -1522,7 +1574,10 @@ function restoreHistoryRecord(record) {
     const payload = record.kind === 'personal-formula' ? { kind: record.kind, formula: record.formula, title: record.calculatorTitle, rawInputs: record.rawInputs }
       : record.kind === 'unit-conversion' || record.kind === 'currency-conversion'
       ? { kind: record.kind, methodVersion: record.methodVersion, rawInputs: record.rawInputs }
-      : { calculatorId: record.calculatorId, methodVersion: record.methodVersion, inputs: record.rawInputs };
+      : {
+        calculatorId: record.calculatorId, methodVersion: record.methodVersion, inputs: record.rawInputs,
+        locale: record.locale || record.result?.locale, currencyCode: record.currencyCode || record.workflow?.currencyCode,
+      };
     sessionStorage.setItem('nexora.restore.v1', JSON.stringify(payload));
     recordDialog?.close();
     historyDialog?.close();
@@ -1571,6 +1626,48 @@ function setupFeedback() {
   const form = document.querySelector('#feedbackForm');
   if (!form) return;
   const status = document.querySelector('#feedbackStatus');
+  const send = form.querySelector('#sendFeedback');
+  if (send) {
+    let report = null;
+    const enable = async () => {
+      try {
+        const result = await fetch('/api/feedback', {cache:'no-store'});
+        if (result.ok && result.headers.get('content-type')?.includes('application/json') && (await result.json()).enabled) {
+          send.hidden = false;
+          document.querySelector('#feedback-privacy').textContent = 'Send your report to the AuraCalc owner’s Gmail inbox. Leave out sensitive information. You can also send it yourself or save a private draft.';
+        }
+      } catch { /* The email and private draft options remain available. */ }
+    };
+    if ('IntersectionObserver' in window) {
+      const observer = new IntersectionObserver(entries => {
+        if (entries.some(entry => entry.isIntersecting)) { observer.disconnect(); enable(); }
+      });
+      observer.observe(form);
+    } else enable();
+    send.addEventListener('click', async () => {
+      if (!form.reportValidity()) return;
+      const message = form.elements.feedbackMessage.value.trim(), type = form.elements.feedbackType.value;
+      if (!message) { status.textContent = 'Write a message first.'; return; }
+      if (!report || report.message !== message || report.type !== type) report = {id:crypto.randomUUID(),type,message};
+      send.disabled = true;
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 20000);
+      status.textContent = 'Sending feedback…';
+      try {
+        const result = await fetch('/api/feedback',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(report),signal:controller.signal});
+        if (result.status === 429) { status.textContent='The feedback inbox is busy. Try again later or use Email feedback.'; return; }
+        const receipt = await result.json();
+        if (!result.ok || !receipt.accepted || receipt.id !== report.id) throw new Error();
+        status.textContent = 'Accepted for email delivery. Report ' + report.id;
+        if (form.elements.feedbackMessage.value.trim() === message && form.elements.feedbackType.value === type) {
+          form.elements.feedbackMessage.value = '';
+          form.elements.feedbackMessage.dispatchEvent(new Event('input',{bubbles:true}));
+        }
+        report = null;
+      } catch { status.textContent = 'Delivery could not be confirmed. Your message is still here.'; }
+      finally { clearTimeout(timeout); send.disabled = false; }
+    });
+  }
   const email = form.querySelector('#emailFeedback');
   if (email) {
     const recipient = email.href;
@@ -1645,10 +1742,6 @@ function setupKeyboardShortcut() {
   });
 }
 
-async function registerServiceWorker() {
-  if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
-  try { await navigator.serviceWorker.register('/sw.js'); } catch { /* Offline support is an enhancement, not a calculator dependency. */ }
-}
 
 async function setupSponsoredPlacements() {
   await mountSponsoredPlacements();

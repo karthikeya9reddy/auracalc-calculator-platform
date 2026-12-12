@@ -8,24 +8,22 @@ let turn;
 function selectCover(index) {
   if (index === activeCover) return;
   turn?.cancel();
-  const previous = activeCover;
   activeCover = index;
   scrollPositionDirty = true;
   updatePrism();
   const incoming = covers[index];
   covers.forEach((cover, i) => {
-    cover.hidden = i !== index && i !== previous;
+    cover.hidden = i !== index;
     cover.inert = i !== index;
     cover.classList.toggle('front-cover', i === index);
     switches.children[i].setAttribute('aria-pressed', String(i === index));
   });
-  if (!motion.matches || !incoming.animate) { covers[previous].hidden = true; return; }
-  const direction = index > previous ? 1 : -1;
+  if (!motion.matches || !incoming.animate) return;
   turn = incoming.animate([
-    {clipPath:direction > 0 ? 'polygon(100% 0,100% 0,100% 100%,100% 100%)' : 'polygon(0 0,0 0,0 100%,0 100%)',transform:'scale(1.06)'},
-    {clipPath:'polygon(0 0,100% 0,100% 100%,0 100%)',transform:'scale(1)'}
-  ], {duration:540,easing:'cubic-bezier(.22,.78,.18,1)'});
-  turn.onfinish = () => { covers.forEach((cover,i) => { cover.hidden = i !== activeCover; }); };
+    {opacity:.75,transform:'scale(1.015)'},
+    {opacity:1,transform:'scale(1)'}
+  ], {duration:240,easing:'cubic-bezier(.22,.78,.18,1)'});
+
 }
 switches.hidden = false;
 [...switches.children].forEach((button,i) => button.addEventListener('click', () => selectCover(i)));
@@ -141,8 +139,10 @@ if (!CSS.supports('animation-timeline: view()') && 'IntersectionObserver' in win
 // Each strip joins two cross-sections of the same twisted ribbon. Draw the
 // back facets first so the edges occlude one another as the visitor turns it.
 const surface = stage.querySelector('.prism-surface');
-const pen = surface.getContext('2d', {alpha:false});
+const desktopArt = matchMedia('(min-width: 801px) and (pointer:fine)');
+const pen = desktopArt.matches ? surface.getContext('2d', {alpha:false}) : null;
 const prismButton = stage.querySelector('.turn-prism');
+if (!pen) switches.children[0].textContent='Artwork';
 let angle = -.8;
 let targetAngle = .95;
 let scrollTurn = 0;
@@ -212,7 +212,7 @@ function paintPrism() {
   }
 }
 function updatePrism(){
-  if(!pen || !width || !visible || activeCover || document.hidden){
+  if(!desktopArt.matches || !pen || !width || !visible || activeCover || document.hidden){
     cancelAnimationFrame(prismFrame);prismFrame=previousTime=0;return;
   }
   if(!motion.matches){
@@ -239,7 +239,17 @@ function tickPrism(time){
 }
 if(pen){
   const cover=surface.closest('.art-cover');
-  cover.classList.add('has-prism');
+  function showAvailableArtwork() {
+    const enabled = desktopArt.matches;
+    if (!enabled && document.activeElement === prismButton) switches.children[0].focus({ preventScroll: true });
+    cover.classList.toggle('has-prism', enabled);
+    surface.hidden = !enabled;
+    prismButton.hidden = !enabled;
+    switches.children[0].textContent = enabled ? 'Prism' : 'Artwork';
+    updatePrism();
+  }
+  showAvailableArtwork();
+  desktopArt.addEventListener('change', showAvailableArtwork);
   new ResizeObserver(([entry])=>{
     width=entry.contentRect.width;height=entry.contentRect.height;
     scrollPositionDirty = true;
@@ -293,3 +303,14 @@ if(shelfPreview && 'IntersectionObserver' in window){
   },{rootMargin:'-45% 0px -45% 0px'});
   for(const row of shelfRows)shelfObserver.observe(row);
 }
+const expressionLinks = [...document.querySelectorAll('.expression-sheet a[data-example]')];
+const expressionPlots = [...document.querySelectorAll('.science-plot')];
+function previewExpression(link){
+  for(const plot of expressionPlots) plot.hidden=plot.dataset.plot!==link.dataset.example;
+  for(const item of expressionLinks) item.toggleAttribute('data-current',item===link);
+}
+for(const link of expressionLinks){
+  link.addEventListener('focus',()=>previewExpression(link));
+  link.addEventListener('pointerenter',event=>{if(event.pointerType!=='touch')previewExpression(link);});
+}
+if(expressionLinks.length) previewExpression(expressionLinks[0]);

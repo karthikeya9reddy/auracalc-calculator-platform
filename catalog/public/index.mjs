@@ -1,3 +1,4 @@
+import { reforgeLinear } from './reforge-linear.mjs';
 import { CalculatorRegistry } from '../../src/calculation-core/index.mjs';
 import { percentageChange } from './percentage-change.mjs';
 import { rectangleArea } from './rectangle-area.mjs';
@@ -44,6 +45,12 @@ import { foodEnergyFromLabel } from './food-energy-from-label.mjs';
 import { verifiedPilot } from './verified-pilot.mjs';
 import { studentPlanning } from './student-planning.mjs';
 
+import { integerArithmetic } from './integer-arithmetic.mjs';
+
+import { reforgeProbability } from './reforge-probability.mjs';
+import { reforgePlanning } from './reforge-planning.mjs';
+import { reforgeGeometry } from './reforge-geometry.mjs';
+import { numberTheoryExpansion } from './number-theory-expansion.mjs';
 const formulaDefinitions = [
   percentageChange,
   rectangleArea,
@@ -88,6 +95,12 @@ const formulaDefinitions = [
   foodEnergyFromLabel,
   ...verifiedPilot,
   ...studentPlanning,
+  ...integerArithmetic,
+  ...numberTheoryExpansion,
+  ...reforgeGeometry,
+  ...reforgePlanning,
+  ...reforgeProbability,
+  ...reforgeLinear,
 ];
 
 export const publicDefinitions = Object.freeze(formulaDefinitions.map(definition => Object.freeze({

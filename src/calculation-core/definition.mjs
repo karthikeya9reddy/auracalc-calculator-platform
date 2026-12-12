@@ -140,6 +140,9 @@ function validateFields(fields, fieldKind) {
       if (acceptedUnit.temperatureKind !== canonicalUnit.temperatureKind) {
         throw new CalculationError('TEMPERATURE_KIND_MISMATCH', 'Absolute temperature and temperature-difference units cannot share one field.', { fieldId: field.id });
       }
+      if (acceptedUnit.quantityKind !== canonicalUnit.quantityKind) {
+        throw new CalculationError('QUANTITY_KIND_MISMATCH', 'Units for different quantities cannot share one field.', { fieldId: field.id });
+      }
     }
     if (field.required !== undefined && typeof field.required !== 'boolean') {
       throw new CalculationError('INVALID_REQUIRED_FLAG', `${fieldKind} required flag must be boolean.`, { fieldId: field.id });

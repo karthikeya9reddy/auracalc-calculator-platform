@@ -39,7 +39,7 @@ function temperatureFixture(overrides = {}) {
       required: true,
       dimension: BASE_DIMENSIONS.temperature,
       canonicalUnit: 'K',
-      acceptedUnits: ['K', 'degC'],
+      acceptedUnits: ['K', 'degC', 'degF', 'degRe'],
     }],
     outputs: [{
       id: 'temperature',
@@ -175,6 +175,11 @@ test('engine rejects absolute temperatures below zero kelvin on inputs and outpu
   assert.throws(() => executeCalculation(temperatureFixture(), {
     temperature: { value: -274, unit: 'degC' },
   }, { allowTestFixtures: true }), { code: 'INPUT_BELOW_ABSOLUTE_ZERO' });
+
+  for (const [value, unit] of [[-459.67, 'degF'], [-218.52, 'degRe']]) {
+    const atZero = executeCalculation(temperatureFixture(), { temperature: { value, unit } }, { allowTestFixtures: true });
+    assert.equal(atZero.outputs.temperature.value, 0);
+  }
 
   const invalidTemperatureOutput = temperatureFixture({
     calculate() { return { outputs: { temperature: { value: -1, unit: 'K' } }, warnings: [] }; },

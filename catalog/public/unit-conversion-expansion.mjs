@@ -1,4 +1,4 @@
-import { convertValue, dimensionsEqual, getUnit } from '../../src/calculation-core/index.mjs';
+import { convertValue, getUnit } from '../../src/calculation-core/index.mjs';
 import { educationalDefinition, calculated } from './educational-definition.mjs';
 import { physicalInput, physicalOutput } from './science-helpers.mjs';
 
@@ -11,7 +11,7 @@ const groups = [
   { category: 'Absolute temperature conversions', discipline: 'Physics and thermodynamics', fields: ['Physics, astronomy, astrophysics, and cosmology', 'Mechanical engineering'], units: ['K|kelvins', 'degC|degrees Celsius', 'degF|degrees Fahrenheit', 'degR|degrees Rankine', 'degRe|degrees Réaumur'] },
   { category: 'Temperature interval conversions', discipline: 'Physics and thermodynamics', fields: ['Physics, astronomy, astrophysics, and cosmology', 'Mechanical engineering'], units: ['deltaK|kelvin intervals', 'deltaC|Celsius intervals', 'deltaF|Fahrenheit intervals', 'deltaR|Rankine intervals', 'deltaRe|Réaumur intervals'] },
   { category: 'Angle conversions', discipline: 'Mathematics, surveying, and science', fields: ['Mathematics and arithmetic', 'Geology, surveying, and geospatial work'], units: ['rad|radians', 'deg|degrees', 'arcmin|arcminutes', 'arcsec|arcseconds', 'grad|gradians', 'turn|turns'] },
-  { category: 'Linear speed conversions', discipline: 'Physics, transport, and mechanical engineering', fields: ['Physics, astronomy, astrophysics, and cosmology', 'Transportation and traffic engineering'], units: ['m/s|meters per second', 'km/h|kilometers per hour', 'mph|miles per hour', 'ft/s|feet per second', 'knot|knots', 'ft/min|feet per minute', 'ft/h|feet per hour', 'in/s|inches per second', 'cm/s|centimeters per second', 'km/s|kilometers per second'] },
+  { category: 'Linear speed conversions', discipline: 'Physics, transport, and mechanical engineering', fields: ['Physics, astronomy, astrophysics, and cosmology', 'Transportation and traffic engineering'], units: ['m/s|meters per second', 'km/h|kilometers per hour', 'mph|miles per hour', 'ft/s|feet per second', 'knot|knots', 'ft/min|feet per minute', 'ft/h|feet per hour', 'in/s|inches per second', 'cm/s|centimeters per second', 'km/s|kilometers per second', 'm/min|meters per minute', 'mm/s|millimeters per second'] },
   { category: 'Angular speed conversions', discipline: 'Physics and mechanical engineering', fields: ['Physics, astronomy, astrophysics, and cosmology', 'Mechanical engineering'], units: ['rad/s|radians per second', 'rpm|revolutions per minute', 'deg/s|degrees per second', 'deg/min|degrees per minute'] },
   { category: 'Force conversions', discipline: 'Physics and engineering', fields: ['Physics, astronomy, astrophysics, and cosmology', 'Civil engineering', 'Mechanical engineering'], units: ['N|newtons', 'kN|kilonewtons', 'lbf|pounds-force', 'dyn|dynes', 'kgf|kilogram-force', 'kip|kips', 'pdl|poundals', 'tf|tonne-force'] },
   { category: 'Pressure conversions', discipline: 'Physics, mining, and process engineering', fields: ['Physics, astronomy, astrophysics, and cosmology', 'Mining and extractive industries', 'Chemical and process engineering'], units: ['Pa|pascals', 'kPa|kilopascals', 'MPa|megapascals', 'bar|bar', 'psi|pounds per square inch', 'atm|standard atmospheres', 'torr|torr', 'mmHg|millimeters of mercury', 'inHg|inches of mercury', 'mmH2O|millimeters of water', 'cmH2O|centimeters of water', 'inH2O|inches of water', 'mbar|millibars', 'hPa|hectopascals', 'kgf_cm2|kilogram-force per square centimeter'] },
@@ -59,7 +59,7 @@ function describeUnit(entry) {
 function createConversion(group, source, target) {
   const { id: fromId, unit: from, name: fromName, slug: fromSlug } = source;
   const { id: toId, unit: to, name: toName, slug: toSlug } = target;
-  if (!dimensionsEqual(from.dimension, to.dimension) || from.temperatureKind !== to.temperatureKind) return null;
+  if (from.conversionKey !== to.conversionKey) return null;
   const title = `${fromName[0].toUpperCase()}${fromName.slice(1)} to ${toName} converter`;
   const id = `convert-${fromSlug}-to-${toSlug}`;
   const absoluteTemperature = from.temperatureKind === 'absolute';
@@ -109,4 +109,8 @@ export const unitConversionCalculators = Object.freeze(groups.flatMap(group => {
   return units.flatMap(from => units.map(to => from.id === to.id ? null : createConversion(group, from, to)).filter(Boolean));
 }));
 
-export const unitConversionGroups = Object.freeze(groups.map(group => Object.freeze({ category: group.category, units: group.units.length })));
+export const unitConversionGroups = Object.freeze(groups.map(group => Object.freeze({
+  category: group.category,
+  units: group.units.length,
+  sampleUnit: group.units[0].split('|')[0],
+})));

@@ -1,4 +1,4 @@
-import { createWorkflowHandoff, dimensionsEqual, executeCalculation, getUnit } from '../src/calculation-core/index.mjs';
+import { createWorkflowHandoff, executeCalculation, getUnit } from '../src/calculation-core/index.mjs';
 import { configureNumericInput, watchCalculationInputs } from './numeric-input.mjs';
 import { matchesSearchText } from './unified-search.mjs';
 
@@ -218,9 +218,7 @@ export class InputAssistant {
     for (const definition of this.calculators) {
       if (destination.path.includes(definition.id)) continue;
       for (const output of definition.outputs) {
-        if (!dimensionsEqual(output.dimension, destination.field.dimension)) continue;
-        const outputUnit = getUnit(output.canonicalUnit);
-        if (outputUnit.temperatureKind !== targetUnit.temperatureKind) continue;
+        if (getUnit(output.canonicalUnit).conversionKey !== targetUnit.conversionKey) continue;
         if (!scalarSemanticsCompatible(output, destination.field)) continue;
         const relatedness = sharedWords(`${destination.definition.title} ${destination.definition.category} ${destination.definition.discipline} ${destination.field.label}`, `${definition.title} ${definition.category} ${definition.discipline} ${output.label}`);
         candidates.push({ definition, output, score: relatedness });
@@ -234,8 +232,7 @@ export class InputAssistant {
     const candidates = [];
     for (const definition of this.converters) {
       for (const output of definition.outputs) {
-        if (!dimensionsEqual(output.dimension, destination.field.dimension)) continue;
-        if (getUnit(output.canonicalUnit).temperatureKind !== targetUnit.temperatureKind) continue;
+        if (getUnit(output.canonicalUnit).conversionKey !== targetUnit.conversionKey) continue;
         if (!scalarSemanticsCompatible(output, destination.field)) continue;
         const relatedness = sharedWords(`${destination.definition.title} ${destination.field.label}`, `${definition.title} ${definition.category} ${output.label}`);
         candidates.push({ definition, output, score: relatedness });
@@ -350,8 +347,7 @@ export class InputAssistant {
       copy.append(element('strong', '', output.label));
       copy.append(element('span', '', value));
       row.append(copy);
-      const matching = dimensionsEqual(output.dimension, destination.field.dimension)
-        && getUnit(record.unit).temperatureKind === getUnit(destination.field.canonicalUnit).temperatureKind
+      const matching = getUnit(record.unit).conversionKey === getUnit(destination.field.canonicalUnit).conversionKey
         && scalarSemanticsCompatible(output, destination.field);
       if (matching) {
         const transfer = element('button', 'input-assistant-transfer', `Use this for ${destination.field.label}`);

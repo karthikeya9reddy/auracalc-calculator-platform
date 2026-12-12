@@ -2,18 +2,24 @@ import { listPublicCalculators, listPublicConverters } from '/catalog/public/ind
 import { FIELD_DIRECTORY } from '/catalog/field-directory.mjs';
 import { createFieldToolIndex } from '/catalog/field-tool-index.mjs';
 import { fieldRoute } from '/catalog/field-route.mjs';
-import { catalogTopics } from './catalog-topics.mjs';
-import { makeSearchIndex, searchIndex, searchTokens, matchesSearchText } from './unified-search.mjs';
+import { catalogTopics, featuredTopics, searchTopics } from './catalog-topics.mjs';
+import { makeSearchIndex, searchIndex, searchTokens, matchesSearchText, directedConversionSearch, intentCalculatorIds } from './unified-search.mjs';
 import { MEASUREMENT_TOOLS } from './measurement-search.mjs';
 import { formatResultNumber } from './result-number.mjs';
 import { attachConversionQuery } from './conversion-query.mjs';
 import { makeToolSpecimen } from './eclipse/tool-specimen.mjs';
 
 const calculators = listPublicCalculators();
+const catalogTopicIndex = catalogTopics(calculators);
 const converters = listPublicConverters();
 const converterSearchIndex = makeSearchIndex(converters);
 const calculatorSearchIndex = makeSearchIndex(calculators);
 const measurementSearchIndex = makeSearchIndex(MEASUREMENT_TOOLS);
+const scientificSearchIndex = makeSearchIndex([{
+  id: 'scientific-pad', title: 'Scientific calculator',
+  description: 'Evaluate arithmetic and scientific expressions with a keyboard or keypad.',
+  keywords: ['trigonometry factorial square root logarithm sine cosine degrees radians'],
+}]);
 const calculatorById = new Map(calculators.map(definition => [definition.id, definition]));
 const fieldToolMap = createFieldToolIndex(calculators);
 const localeSelect = document.querySelector('#localeSelect');
@@ -105,11 +111,14 @@ function calculatorPath(id) {
   return `/calculators/${encodeURIComponent(id)}/`;
 }
 
-function matchingCalculators() {
+function matchingCalculators(conversion) {
   const hasTokens = searchTokens(activeQuery).length > 0;
   const candidates = hasTokens ? searchIndex(calculatorSearchIndex, activeQuery, Infinity) : calculators;
+  const related = conversion && !conversion.matches.length ? new Set(intentCalculatorIds(activeQuery)) : new Set();
+  const topic = catalogTopicIndex.members.get(activeCategory);
   return candidates.filter(definition => {
-    if (activeCategory !== 'All tools' && definition.category !== activeCategory) return false;
+    if (conversion && !related.has(definition.id)) return false;
+    if (topic && !topic.has(definition)) return false;
     if (favoritesOnly && !favorites.includes(definition.id)) return false;
     return hasTokens || !/convert|conversion/i.test(activeQuery);
   });
@@ -119,14 +128,22 @@ function renderCategories() {
   const container = document.querySelector('#categoryFilters');
   if (!container || container.dataset.activeTopic === activeCategory) return;
   container.dataset.activeTopic = activeCategory;
-  const { all, featured, counts } = catalogTopics(calculators, activeCategory);
+  const { all, counts } = catalogTopicIndex;
+  const featured = featuredTopics(catalogTopicIndex, activeCategory);
   container.replaceChildren();
   const label = node('span', 'catalog-category-label', 'Browse by topic');
   container.append(label);
-  const makeTopic = category => {
+  const makeTopic = (category, showCount = false) => {
     const button = node('button', `category topic-chip${activeCategory === category ? ' active' : ''}`, category);
     button.type = 'button'; button.dataset.topic = category;
     button.setAttribute('aria-pressed', String(activeCategory === category));
+    if (showCount) {
+      const count = counts.get(category);
+      const badge = node('span', 'topic-chip-count', String(count));
+      badge.setAttribute('aria-hidden', 'true');
+      button.append(badge);
+      button.setAttribute('aria-label', category + ', ' + count + (count === 1 ? ' calculator' : ' calculators'));
+    }
     button.addEventListener('click', () => {
       activeCategory = category; catalogVisibleLimit = CATALOG_PAGE_SIZE; renderCatalog();
       [...document.querySelectorAll('#categoryFilters .topic-chip')].find(item => item.dataset.topic === category)?.focus();
@@ -142,14 +159,27 @@ function renderCategories() {
   const summary = node('summary', 'topic-summary', `More topics · ${all.length}`);
   const panel = node('div', 'topic-panel');
   const searchLabel = node('label', 'topic-search-label', 'Find a topic'); searchLabel.htmlFor = 'topic-search';
-  const search = node('input', 'topic-search'); search.id = 'topic-search'; search.type = 'search'; search.placeholder = 'Search topics, e.g. gears or chemistry'; search.autocomplete = 'off';
+  const search = node('input', 'topic-search'); search.id = 'topic-search'; search.type = 'search'; search.placeholder = 'Try finance, gears or roof pitch'; search.autocomplete = 'off';
   const list = node('div', 'topic-list');
   const result = node('p', 'topic-result'); result.setAttribute('role', 'status');
   const filter = () => {
-    const matching = all.filter(category => matchesSearchText(category, search.value));
+    const query = search.value.trim();
+    const matching = searchTopics(catalogTopicIndex, query);
     list.replaceChildren();
-    for (const category of matching) { const chip = makeTopic(category); chip.title = `${counts.get(category)} calculators`; list.append(chip); }
-    result.textContent = matching.length ? `${matching.length} ${matching.length === 1 ? 'topic' : 'topics'}` : 'No topics found. Try another word.';
+    let count = 0;
+    const searching = searchTokens(query).length > 0;
+    for (const {name, topics} of matching) {
+      const group = node('details', 'topic-family');
+      group.open = searching;
+      const heading = node('summary', 'topic-family-label', name);
+      heading.append(node('span', 'topic-family-count', topics.length + (topics.length === 1 ? ' topic' : ' topics')));
+      const choices = node('div', 'topic-family-choices');
+      for (const category of topics) choices.append(makeTopic(category, true));
+      group.append(heading, choices);
+      list.append(group);
+      count += topics.length;
+    }
+    result.textContent = count ? count + (count === 1 ? ' topic' : ' topics') : 'No topics found. Try another word.';
   };
   search.addEventListener('input', filter);
   details.addEventListener('toggle', () => { if (details.open && !list.childElementCount) filter(); });
@@ -171,7 +201,8 @@ function renderCatalog() {
   const grid = document.querySelector('#auraCalculatorGrid');
   if (!grid) return;
   renderCategories();
-  const items = matchingCalculators();
+  const conversion = favoritesOnly ? null : directedConversionSearch(converterSearchIndex, activeQuery);
+  const items = matchingCalculators(conversion);
   const additions = document.querySelector('#unified-search-additions');
   let extraMatches = 0;
   if (additions) {
@@ -179,12 +210,20 @@ function renderCatalog() {
     const query = activeQuery.trim();
     additions.hidden = !query || favoritesOnly;
     if (query && !favoritesOnly) {
-      const matchingFields = FIELD_DIRECTORY.filter(field => searchTokens(query).length && matchesSearchText(field, query)).slice(0, 6);
-      const matchingConversions = searchIndex(converterSearchIndex, query, 8);
-      const matchingMeasurements = searchIndex(measurementSearchIndex, query, 3);
+      const matchingFields = conversion ? [] : FIELD_DIRECTORY.filter(field => searchTokens(query).length && matchesSearchText(field, query)).slice(0, 6);
+      const matchingConversions = conversion?.matches ?? searchIndex(converterSearchIndex, query, 8);
+      const matchingMeasurements = conversion ? [] : searchIndex(measurementSearchIndex, query, 3);
       const currencyMatch = /currency|exchange|forex|\b(?:usd|eur|inr|gbp|jpy|dollar|rupee|euro|yen)\b/i.test(query);
       const builderMatch = /builder|build (?:a |my |your )?calculator|custom (?:formula|calculator)|create (?:a |my |your )?calculator/i.test(query);
       if (matchingMeasurements.length) { const section = node('section', 'search-result-group'); section.append(node('h3', '', 'Measurement tools')); const links = node('div', 'search-result-links'); for (const tool of matchingMeasurements) { const link = node('a', '', tool.title); link.href = tool.href; links.append(link); } section.append(links); additions.append(section); extraMatches += matchingMeasurements.length; }
+      if (!conversion && searchIndex(scientificSearchIndex, query, 1).length) {
+        const link = node('a', '', 'Scientific calculator');
+        link.href = '/scientific/';
+        const group = node('div', 'search-result-links');
+        group.append(link);
+        additions.append(group);
+        extraMatches++;
+      }
       if (builderMatch) { const section = node('section', 'search-result-group'); section.append(node('h3', '', 'Build your own')); const links = node('div', 'search-result-links'); const link = node('a', '', 'Personal formula builder'); link.href = '/builder/'; links.append(link); section.append(links); additions.append(section); extraMatches++; }
       if (matchingFields.length) {
         const section = node('section', 'search-result-group'); section.append(node('h3', '', 'Fields'));
@@ -192,13 +231,16 @@ function renderCatalog() {
         for (const field of matchingFields) { const link = node('a', '', field); link.href = fieldRoute(field); links.append(link); }
         section.append(links); additions.append(section); extraMatches += matchingFields.length;
       }
-      if (matchingConversions.length || currencyMatch || /convert|conversion/i.test(query)) {
-        const section = node('section', 'search-result-group'); section.append(node('h3', '', 'Converters'));
+      if (conversion || matchingConversions.length || currencyMatch || /convert|conversion/i.test(query)) {
+        const section = node('section', 'search-result-group'); section.append(node('h3', '', conversion?.spelling ? 'Closest unit names' : 'Converters'));
+        if (conversion && !matchingConversions.length && !currencyMatch) {
+          section.append(node('p', '', 'No converter matches this unit pair. Check the symbols or choose a quantity in Unit converters.'));
+        }
         const links = node('div', 'search-result-links');
         if (currencyMatch) { const currency = node('a', '', 'Currency exchange rates'); currency.href = '/currency/'; links.append(currency); extraMatches++; }
         for (const conversion of matchingConversions) { const link = node('a', '', conversion.title); link.href = `/converters/${encodeURIComponent(conversion.id)}/`; attachConversionQuery(link, conversion, query); links.append(link); }
         const all = node('a', 'search-all-converters', 'Browse all converters ↗'); all.href = '/converters/'; links.append(all);
-        section.append(links); additions.append(section); extraMatches += matchingConversions.length + 1;
+        section.append(links); additions.append(section); extraMatches += matchingConversions.length + Number(!conversion);
       }
       additions.hidden = !additions.childElementCount;
     }
@@ -299,12 +341,15 @@ function renderCatalog() {
     loadMore.setAttribute('aria-label', `Show ${nextBatch} more calculators`);
   }
   const count = document.querySelector('#search-count');
-  if (count) count.textContent = activeQuery || favoritesOnly || activeCategory !== 'All tools'
+  if (count && conversion && !items.length && conversion.matches.length) {
+    const matches = conversion.matches.length;
+    count.textContent = matches + (matches === 1 ? ' matching conversion' : ' matching conversions');
+  } else if (count) count.textContent = activeQuery || favoritesOnly || activeCategory !== 'All tools'
     ? `${items.length} ${items.length === 1 ? 'calculator' : 'calculators'}${extraMatches ? ` · ${extraMatches} more suggestions` : ''}`
     : '';
   const empty = document.querySelector('#empty-state');
   if (empty) {
-    empty.hidden = items.length > 0 || extraMatches > 0;
+    empty.hidden = Boolean(conversion) || items.length > 0 || extraMatches > 0;
     const message = empty.querySelector('p');
     if (message) message.textContent = 'No live calculator matches that search yet.';
   }
@@ -346,13 +391,14 @@ function renderFields() {
   const shown = activeQuery || showAllFields ? visibleFields : visibleFields.filter(name => fieldHighlights.includes(name));
   grid.replaceChildren();
   const mostTools = Math.max(1, ...Array.from(fieldToolMap.values(), tools => tools.length));
-  for (const [index, name] of FIELD_DIRECTORY.entries()) {
+  for (const name of FIELD_DIRECTORY) {
     if (!shown.includes(name)) continue;
     const linked = fieldToolMap.get(name) || [];
     const card = node('a', `field-card${linked.length ? ' has-tools' : ''}`);
     card.href = fieldRoute(name);
     card.setAttribute('aria-label', `Open ${name} field page with ${linked.length} currently released ${linked.length === 1 ? 'calculator' : 'calculators'}`);
-    card.append(node('span', 'field-index', String(index + 1).padStart(2, '0')));
+    const categories=[...new Set(linked.map(tool=>tool.category).filter(Boolean))];
+    if(categories.length) card.append(node('span','field-index',categories.slice(0,2).join(' · ')));
     const copy = node('span', 'field-copy');
     copy.append(node('strong', '', name));
     copy.append(node('small', '', linked.length ? `${linked.length} related general-purpose ${linked.length === 1 ? 'tool' : 'tools'}` : 'Research map · no live tool yet'));
@@ -417,8 +463,7 @@ function setupSearch() {
   const form = document.querySelector('#calculatorSearchForm');
   document.querySelector('.browse-instruments')?.addEventListener('click', event => {
     event.preventDefault();
-    input.focus({ preventScroll: true });
-    scrollToContent(document.querySelector('#explore'));
+    focusCatalogSearch();
   });
   input?.addEventListener('input', () => {
     activeQuery = input.value.trim();
@@ -430,6 +475,17 @@ function setupSearch() {
   });
   form?.addEventListener('submit', event => {
     event.preventDefault();
+    if (activeQuery && !document.querySelector('#auraCalculatorGrid .calc-card')) {
+      const suggestions = document.querySelectorAll('#unified-search-additions:not([hidden]) a:not(.search-all-converters)');
+      if (suggestions.length === 1) {
+        suggestions[0].click();
+        return;
+      }
+      if (suggestions.length > 1) {
+        suggestions[0].focus();
+        return;
+      }
+    }
     scrollToContent(document.querySelector('#explore'));
   });
   input?.addEventListener('keydown', event => {
@@ -441,10 +497,7 @@ function setupSearch() {
   });
   document.querySelector('#clear-search')?.addEventListener('click', clearSearch);
   document.querySelector('#reset-search')?.addEventListener('click', clearSearch);
-  document.querySelector('#focus-search')?.addEventListener('click', () => {
-    document.querySelector('#catalog-search')?.focus({ preventScroll: true });
-    scrollToContent(document.querySelector('#explore'));
-  });
+  document.querySelector('#focus-search')?.addEventListener('click', focusCatalogSearch);
   document.querySelector('#favorites-filter')?.addEventListener('click', () => {
     favoritesOnly = !favoritesOnly;
     catalogVisibleLimit = CATALOG_PAGE_SIZE;
@@ -458,8 +511,9 @@ function setupSearch() {
     if (event.key !== '/' && !(event.key.toLowerCase() === 'k' && (event.metaKey || event.ctrlKey))) return;
     const target = event.target;
     if (target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))) return;
+    if (event.defaultPrevented || document.querySelector('dialog[open]')) return;
     event.preventDefault();
-    document.querySelector('#catalog-search')?.focus();
+    focusCatalogSearch();
   });
 }
 
@@ -475,27 +529,39 @@ function clearSearch() {
   input?.focus();
 }
 
+function setMenuExpanded(expanded) {
+  const button = document.querySelector('#mobile-menu-button');
+  const nav = document.querySelector('#main-navigation');
+  button.setAttribute('aria-expanded', String(expanded));
+  button.setAttribute('aria-label', expanded ? 'Close navigation menu' : 'Open navigation menu');
+  nav.classList.toggle('open', expanded);
+  document.querySelector('main').inert = expanded;
+  if (expanded) nav.querySelector('a')?.focus({ preventScroll: true });
+}
+
+function focusCatalogSearch() {
+  if (document.querySelector('dialog[open]')) return;
+  if (document.querySelector('#mobile-menu-button').getAttribute('aria-expanded') === 'true') {
+    setMenuExpanded(false);
+  }
+  document.querySelector('#catalog-search').focus({ preventScroll: true });
+  scrollToContent(document.querySelector('#explore'));
+}
+
 function setupNavigation() {
   const button = document.querySelector('#mobile-menu-button');
   const nav = document.querySelector('#main-navigation');
-  const setExpanded = expanded => {
-    button?.setAttribute('aria-expanded', String(expanded));
-    button?.setAttribute('aria-label', expanded ? 'Close navigation menu' : 'Open navigation menu');
-    nav?.classList.toggle('open', expanded);
-    document.querySelector('main').inert = expanded;
-    if (expanded) nav?.querySelector('a')?.focus({ preventScroll: true });
-  };
-  button?.addEventListener('click', () => setExpanded(button.getAttribute('aria-expanded') !== 'true'));
+  button?.addEventListener('click', () => setMenuExpanded(button.getAttribute('aria-expanded') !== 'true'));
   nav?.addEventListener('click', event => {
-    if (event.target.closest('a')) setExpanded(false);
+    if (event.target.closest('a')) setMenuExpanded(false);
   });
   document.addEventListener('keydown', event => {
     if (event.key !== 'Escape' || button?.getAttribute('aria-expanded') !== 'true') return;
-    setExpanded(false);
+    setMenuExpanded(false);
     button.focus();
   });
   document.addEventListener('pointerdown', event => {
-    if (button?.getAttribute('aria-expanded') === 'true' && !nav.contains(event.target) && !button.contains(event.target)) setExpanded(false);
+    if (button?.getAttribute('aria-expanded') === 'true' && !nav.contains(event.target) && !button.contains(event.target)) setMenuExpanded(false);
   });
   document.querySelector('#toggle-fields')?.addEventListener('click', () => {
     showAllFields = !showAllFields;

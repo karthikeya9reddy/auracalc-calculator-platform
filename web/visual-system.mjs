@@ -1,6 +1,13 @@
+import { formatResultNumber } from './result-number.mjs';
 const NS = 'http://www.w3.org/2000/svg';
 
 const PROFILES = {
+  'weibull-lifetime-probability': ['process','Survival and failure at the selected age'],
+  'two-dice-target-sum': ['process','Distribution of sums for the two dice'],
+  'board-cut-yield': ['process', 'Board material allocation'],
+  'two-disk-overlap': ['geometry', 'Shared area of the two disks'],
+  'ellipse-eccentricity': ['geometry', 'Ellipse and its two foci'],
+  'conical-frustum-volume': ['geometry', 'Axial section of the tapered solid'],
   'rectangle-area': ['geometry', 'Rectangle dimensions and area'],
   'rectangular-prism-volume': ['geometry', 'Rectangular prism dimensions and volume'],
   'circle-area-circumference': ['geometry', 'Circle radius, circumference, and area'],
@@ -113,7 +120,7 @@ function outputText(definition, result, id, locale) {
   if (!field || !value) return null;
   const isPercent = field.display?.format === 'percent';
   const numeric = isPercent ? value.value * 100 : value.value;
-  const number = new Intl.NumberFormat(locale || 'en-US', { maximumSignificantDigits: 5 }).format(numeric);
+  const number = formatResultNumber(numeric, locale || 'en-US');
   const unit = isPercent ? '%' : field.canonicalUnit === '1' ? '' : field.canonicalUnit;
   return `${field.label}: ${number} ${unit}`.trim();
 }
@@ -133,10 +140,38 @@ function relativeSketchLengths(values, maximum, minimum = 34) {
   return values.map(value => Math.max(minimum, maximum * Math.abs(Number(value) || 0) / largest));
 }
 
+let diskDiagramCount = 0;
 function renderGeometry(svg, id, definition, result, locale) {
   const common = { fill: 'rgba(236,193,158,.12)', stroke: 'var(--copper, #ecc19e)', 'stroke-width': 2.5 };
   const detail = { stroke: 'var(--glacier, #b2d9d8)', 'stroke-width': 1.5, 'stroke-dasharray': '5 5', fill: 'none' };
-  if (id === 'circle-area-circumference' || id === 'sphere-volume') {
+  if (id === 'two-disk-overlap') {
+    const r = inputMagnitude(result, 'r'), s = inputMagnitude(result, 's'), d = inputMagnitude(result, 'd');
+    const left = Math.min(-r, d-s), right = Math.max(r, d+s);
+    const span = Math.max(right-left, 2*Math.max(r,s), Number.MIN_VALUE);
+    const px = value => (value/span)*126;
+    const cx = 160-px((left+right)/2);
+    const first = {cx,cy:90,r:px(r)}, second = {cx:cx+px(d),cy:90,r:px(s)};
+    const clip = element('clipPath', {id:'disk-clip-'+(++diskDiagramCount)});
+    clip.append(element('circle', first));
+    svg.append(clip, element('circle', {...first,...common}), element('circle', {...second,...common}),
+      element('circle', {...second,fill:'var(--copper, #ecc19e)','clip-path':'url(#'+clip.getAttribute('id')+')'}));
+  } else if (id === 'ellipse-eccentricity') {
+    const longest = Math.max(inputMagnitude(result,'axis1'), inputMagnitude(result,'axis2'));
+    const shortest = Math.min(inputMagnitude(result,'axis1'), inputMagnitude(result,'axis2'));
+    const focalOffset = 63*result.outputs.eccentricity.value;
+    svg.append(element('ellipse', {cx:160,cy:90,rx:63,ry:63*(shortest/longest),...common}));
+    for (const x of new Set([160-focalOffset,160+focalOffset])) {
+      svg.append(element('circle',{cx:x,cy:90,r:3,fill:'currentColor'}));
+    }
+    label(svg, 135, 177, focalOffset ? 'Two foci' : 'Coincident foci');
+  } else if (id === 'conical-frustum-volume') {
+    const bottom = inputMagnitude(result,'base'), top = inputMagnitude(result,'top'), height = inputMagnitude(result,'height');
+    const size = Math.max(2*bottom,2*top,height,Number.MIN_VALUE);
+    const baseHalf = 124*(bottom/size), topHalf = 124*(top/size), halfHeight = 62*(height/size);
+    const low = 90+halfHeight, high = 90-halfHeight;
+    svg.append(element('polygon',{points:[[160-baseHalf,low],[160+baseHalf,low],[160+topHalf,high],[160-topHalf,high]].map(p=>p.join(',')).join(' '),...common}));
+    svg.append(element('path',{d:'M160 '+high+'V'+low,...detail}));
+  } else if (id === 'circle-area-circumference' || id === 'sphere-volume') {
     const radius = scaledSketchExtent(inputMagnitude(result, 'radius'), 34, 68);
     svg.append(element('circle', { cx: 128, cy: 92, r: radius, ...common, class: id === 'sphere-volume' ? 'visual-3d-sphere' : 'visual-geometry-face' }));
     if (id === 'sphere-volume') {
@@ -381,6 +416,57 @@ function renderGearPair(svg, definition, result, locale) {
 }
 
 function renderProcess(svg, definition, result, locale) {
+  if (definition.id === 'weibull-lifetime-probability') {
+    const survival=result.outputs.survival.value;
+    const failure=result.outputs.failure.value;
+    const percent=new Intl.NumberFormat(locale,{style:'percent',maximumSignificantDigits:4});
+    const width=380, start=48, split=start+width*survival;
+    svg.append(element('rect',{x:start,y:77,width:width*survival,height:30,fill:'var(--tide, #185266)','data-share':'survival'}));
+    svg.append(element('rect',{x:split,y:77,width:width*failure,height:30,fill:'var(--copper, #b86439)','data-share':'failure'}));
+    label(svg,start,59,'Surviving · '+percent.format(survival));
+    label(svg,start,144,'Failed by this age · '+percent.format(failure));
+    return;
+  }
+  if (definition.id === 'two-dice-target-sum') {
+    const a=inputMagnitude(result,'a'), b=inputMagnitude(result,'b'), target=inputMagnitude(result,'target');
+    const last=a+b, peak=Math.min(a,b), width=360/(last-1);
+    const x=sum=>50+(sum-1.5)*width;
+    const y=pairs=>144-104*pairs/peak;
+    // Pair counts increase by one per sum, plateau, then decrease by one.
+    if(last<=42) {
+      for(let sum=2;sum<=last;sum++){
+        const count=Math.min(sum-1,peak,last+1-sum);
+        svg.append(element('rect',{x:x(sum)-width*.45,y:y(count),width:width*.9,height:144-y(count),
+          fill:sum===target?'var(--copper, #ecc19e)':'var(--glacier, #b2d9d8)','data-dice-sum':sum}));
+      }
+    } else {
+      const knots=[[2,1],[peak+1,peak],[Math.max(a,b)+1,peak],[last,1]];
+      svg.append(element('polyline',{points:knots.map(([sum,n])=>x(sum)+','+y(n)).join(' '),fill:'none',stroke:'currentColor','stroke-width':2}));
+    }
+    if(target>=2 && target<=last) svg.append(element('circle',{cx:x(target),cy:y(result.outputs.pairs.value),r:4,fill:'currentColor'}));
+    label(svg,50,173,'Sum 2');label(svg,325,173,'Sum '+last);
+    label(svg,50,25,result.outputs.pairs.value+' of '+(a*b)+' ordered outcomes match');
+    return;
+  }
+  if (definition.id === 'board-cut-yield') {
+    const stock = inputMagnitude(result,'stock');
+    const finished = result.outputs.pieces.value * inputMagnitude(result,'piece');
+    const offcut = result.outputs.offcut.value;
+    const sections = [
+      [finished,'Finished pieces','var(--glacier, #b2d9d8)'],
+      [Math.max(0,stock-finished-offcut),'Kerf loss','var(--copper, #ecc19e)'],
+      [offcut,'Offcut','currentColor'],
+    ];
+    let offset = 40;
+    for (const [i,[size,name,color]] of sections.entries()) {
+      const width = 400*(size/stock);
+      svg.append(element('rect',{x:offset,y:60,width,height:32,fill:color,'data-allocation':name}));
+      offset += width;
+      label(svg,40+132*i,126,name);
+      label(svg,40+132*i,147,new Intl.NumberFormat(locale,{style:'percent',maximumFractionDigits:2}).format(size/stock));
+    }
+    return;
+  }
   if (definition.id === 'gear-pair-output-speed') return renderGearPair(svg, definition, result, locale);
   if (definition.inputs.length > 3) {
     const positions = [[14, 27], [14, 97], [135, 27], [135, 97]];

@@ -10,10 +10,11 @@ test('offline cache installs a small shell, bypasses APIs and bounds visited res
     return pathname + search;
   };
   const caches={async open(name){if(!stores.has(name))stores.set(name,new Map());const data=stores.get(name);return {async addAll(routes){downloaded=[...routes];for(const route of routes)data.set(route,new Response(route));},async put(r,v){data.set(normalize(r),v);},async keys(){return [...data.keys()];},async delete(r){return data.delete(normalize(r));}};},async keys(){return [...stores.keys()];},async delete(name){return stores.delete(name);},async match(r,{cacheName}={}){const key=normalize(r);if(cacheName)return stores.get(cacheName)?.get(key);return [...stores.values()].find(store=>store.has(key))?.get(key);}};
-  vm.runInNewContext(await readFile(new URL('../../web/sw.js',import.meta.url),'utf8'),{URL,Response,caches,fetch:async r=>{fetched.push(normalize(r));if(!online)throw new Error('Offline');return new Response('live');},self:{location:{origin:'https://test.local'},addEventListener:(n,f)=>events.set(n,f),skipWaiting:async()=>{},clients:{claim:async()=>{}}}});
+  vm.runInNewContext(await readFile(new URL('../../web/sw.js',import.meta.url),'utf8'),{URL,Response,caches,fetch:async r=>{fetched.push(normalize(r));if(!online)throw new Error('Offline');const path=normalize(r);const type=path.endsWith('.mjs') && path!=='/html-error.mjs'?'text/javascript':'text/html';return new Response('live',{headers:{'Content-Type':type}});},self:{location:{origin:'https://test.local'},addEventListener:(n,f)=>events.set(n,f),skipWaiting:async()=>{},clients:{claim:async()=>{}}}});
   let done;events.get('install')({waitUntil:p=>done=p});await done;
   assert.ok(downloaded.length<100,`Installed ${downloaded.length} resources`);
   assert.ok(downloaded.includes('/builder/studio.mjs'));
+  assert.ok(downloaded.includes('/src/calculation-core/rectangle-projection.mjs'));
   assert.ok(!downloaded.some(r=>r.startsWith('/calculators/')||r.startsWith('/converters/')&&r!=='/converters/'));
   let intercepted=false;
   events.get('fetch')({request:{url:'https://test.local/api/vision/status',method:'GET'},respondWith:()=>intercepted=true});assert.equal(intercepted,false);
@@ -28,6 +29,32 @@ test('offline cache installs a small shell, bypasses APIs and bounds visited res
   assert.equal(await request('/measure/?mode=speed&example=private'),undefined);
   assert.equal(await request('/measure/?mode=speed&mode=ar'),undefined);
   assert.equal(await request('/measure/?mode=speed','cors'),undefined);
+  async function warm(path, assets, origin = 'https://test.local') {
+    let pending;
+    events.get('message')({
+      source:{url:origin + path,type:'window'},
+      data:{type:'cache-visited-workspace',assets},
+      waitUntil:task=>pending=task,
+    });
+    await pending;
+  }
+  const beforeWarm = fetched.length;
+  await warm('/calculators/average-speed/', [
+    '/catalog/example.mjs','/html-error.mjs','/api/private.mjs','/queued.mjs?secret=one',
+    '//third-party.example/example.mjs','/catalog/../other.mjs',
+  ]);
+  assert.deepEqual(fetched.slice(beforeWarm), [
+    '/calculators/average-speed/','/catalog/example.mjs','/html-error.mjs',
+  ]);
+  assert.equal(runtime.has('/html-error.mjs'),false);
+  assert.equal(runtime.has('/calculators/average-speed/'),true);
+  assert.equal(runtime.has('/catalog/example.mjs'),true);
+  assert.equal(runtime.size,180);
+  const afterWarm = fetched.length;
+  await warm('/measure/?private=example', ['/no-cache.mjs']);
+  await warm('/measure/', ['/no-cache.mjs'], 'https://third-party.example');
+  await warm('/privately-authored-tool/', ['/no-cache.mjs']);
+  assert.equal(fetched.length,afterWarm);
   online=false;assert.equal(await (await request('/not-yet-visited')).text(),'/offline.html');
   assert.equal(await (await request('/tool-184')).text(),'live');
   assert.equal(await (await request(modeLink)).text(),'live');

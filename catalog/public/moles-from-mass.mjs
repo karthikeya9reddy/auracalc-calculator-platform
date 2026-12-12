@@ -4,7 +4,7 @@ import { MOLAR_MASS, physicalInput, physicalOutput, reference, r0Release, scienc
 export const molesFromMass = Object.freeze({
   id: 'moles-from-mass', version: '1.0.0', title: 'Amount of substance from mass',
   discipline: 'Chemistry education', fields: Object.freeze(['Chemistry', 'Biology and laboratory science', 'Education, assessment, and learning']),
-  category: 'Stoichiometry basics', description: 'Convert a sample mass to amount of substance using a molar mass supplied by the user.',
+  category: 'Stoichiometry', description: 'Convert a sample mass to amount of substance using a molar mass supplied by the user.',
   keywords: Object.freeze(['mass to moles', 'molar mass', 'amount of substance', 'stoichiometry']),
   purpose: 'Apply n = m ÷ M using a molar mass already determined from a trusted chemical reference.', intendedAudience: ['Learners', 'Classroom use'], riskClass: 'R0', visibility: 'public',
   method: Object.freeze({ type: 'equation', description: 'Amount n = sample mass m ÷ molar mass M.' }),

@@ -130,3 +130,5 @@
 .measure-brand span svg { width:20px; height:20px; fill:#0c1105; }
 .vision-setup { padding-top:10px; border-top:1px solid #354b40; }.vision-setup summary { cursor:pointer; color:#b8edfa; font-size:13px; font-weight:600; }.vision-setup p { margin-top:10px; }.vision-setup pre { overflow:auto; padding:12px; border-radius:8px; color:#e3f6e6; background:#070e0a; font:12px/1.6 'DM Mono',monospace; }.vision-setup a { color:#b8ff3d; text-decoration:underline; }
 }
+
+.trip-summary { display:flex; flex-wrap:wrap; gap:1rem 2.5rem; margin-block:1rem; } .trip-summary dt {font-size:.9rem} .trip-summary dd {margin:0;font-variant-numeric:tabular-nums;font-size:1.3rem}

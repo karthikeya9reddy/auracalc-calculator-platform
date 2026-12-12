@@ -9,7 +9,7 @@ This dependency-free ES-module core is shared by the AuraCalc website and its te
 - Dimension-aware quantity addition, subtraction, multiplication, division, and integer powers
 - Calculator definition validation, immutable registry snapshots, release gates, and structured result provenance
 - Published-calculator execution that normalizes and validates inputs and outputs
-- Typed workflow handoffs that check dimensions, unit temperature roles, publication state, formula version, and optional source allowlists
+- Typed workflow handoffs that check dimensions, quantity kinds, temperature roles, publication state, formula version and optional source allowlists
 
 The current product uses four R0 definitions in `catalog/public/`. They do not make this core suitable for field-specific decisions by themselves. Definitions must still meet the source, verification, and risk requirements in `calculation-assurance-policy.md`.
 

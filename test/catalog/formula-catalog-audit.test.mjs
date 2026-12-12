@@ -15,6 +15,13 @@ function representativeValue(field) {
 }
 
 const auditOverrides = Object.freeze({
+  'pivoted-two-equation-system': {a:2,d:2},
+  'matrix-infinity-condition': {a:2,d:2},
+  'symmetric-cholesky-factor': {a:2,d:2},
+  'logistic-percentile-cutoff': {p:0.75},
+  'exponential-waiting-quantile': {q:0.5},
+  'triangle-circumcenter': {ax:0,ay:0,bx:4,by:0,cx:0,cy:3},
+  'point-to-segment-distance': {ax:0,ay:0,bx:4,by:0,px:2,py:3},
   'break-even-analysis': { 'selling-price': 2, 'variable-cost': 1 },
   'model-weight-memory': { 'bits-per-parameter': 4 },
   'led-series-resistor': { 'supply-voltage': 5, 'led-voltage': 2 },
