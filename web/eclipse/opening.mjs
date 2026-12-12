@@ -144,10 +144,14 @@ function showWorkspace(row) {
   }
   const glyph = shelfPreview.querySelector('.specimen-glyph');
   glyph.textContent = ['∠', 'ƒ', '⇄'][index];
+  shelfPreview.querySelector('.specimen-name').textContent = row.querySelector('strong').textContent;
   if (motion.matches) {
-    glyph.getAnimations().forEach(animation => animation.cancel());
-    glyph.animate([{ transform: 'rotateY(-65deg)' }, { transform: 'rotateY(0)' }],
-      { duration: 400, easing: 'cubic-bezier(.22,.78,.18,1)' });
+    const artwork = shelfPreview.querySelector('.specimen-art');
+    artwork.getAnimations().forEach(animation => animation.cancel());
+    artwork.animate([
+      { transform: 'translateX(8%) rotateY(-22deg)', opacity: .56 },
+      { transform: 'none', opacity: 1 },
+    ], { duration: 410, easing: 'cubic-bezier(.22,.78,.18,1)' });
   }
 }
 for(const row of shelfRows){
@@ -176,15 +180,62 @@ window.addEventListener('pagehide', () => shelfObserver?.disconnect());
 window.addEventListener('pageshow', event => { if (event.persisted) observeShelf(); });
 const expressionLinks = [...document.querySelectorAll('.expression-sheet a[data-example]')];
 const expressionPlots = [...document.querySelectorAll('.science-plot')];
-function previewExpression(link){
-  for(const plot of expressionPlots) plot.hidden=plot.dataset.plot!==link.dataset.example;
-  for(const item of expressionLinks) item.toggleAttribute('data-current',item===link);
+let graphSwap;
+let activeExample;
+function previewExpression(link) {
+  const example = link.dataset.example;
+  if (example === activeExample) return;
+  graphSwap?.cancel();
+  let activePlot;
+  for (const plot of expressionPlots) {
+    plot.hidden = plot.dataset.plot !== example;
+    if (!plot.hidden) activePlot = plot;
+  }
+  for (const item of expressionLinks) item.toggleAttribute('data-current', item === link);
+  if (activeExample && activePlot && motion.matches) {
+    graphSwap = activePlot.querySelector('svg').animate([
+      { opacity: .48, translate: '7px 0' },
+      { opacity: 1, translate: '0 0' },
+    ], { duration: 275, easing: 'cubic-bezier(.22,.78,.18,1)' });
+  }
+  activeExample = example;
 }
-for(const link of expressionLinks){
-  link.addEventListener('focus',()=>previewExpression(link));
-  link.addEventListener('pointerenter',event=>{if(event.pointerType!=='touch')previewExpression(link);});
+for (const link of expressionLinks) {
+  link.addEventListener('focus', () => previewExpression(link));
+  link.addEventListener('pointerenter', event => {
+    if (event.pointerType !== 'touch') previewExpression(link);
+  });
 }
-if(expressionLinks.length) previewExpression(expressionLinks[0]);
+if (expressionLinks.length) previewExpression(expressionLinks[0]);
+
+// Older browsers get a single entry without a scroll event loop.
+if (!CSS.supports('animation-timeline:view()') && 'IntersectionObserver' in window) {
+  const scienceStage = document.querySelector('.science-stage');
+  let paperEntry = [];
+  const scienceObserver = new IntersectionObserver((entries, observer) => {
+    if (!entries.some(entry => entry.isIntersecting) || !motion.matches) return;
+    observer.disconnect();
+    const layers = [...scienceStage.querySelectorAll('.science-backing')];
+    const plot = scienceStage.querySelector('.science-plot:not([hidden])');
+    layers.push(plot.querySelector('.science-reading'), plot.querySelector('.science-graph'));
+    paperEntry = layers.map((layer, index) => layer.animate([
+      { translate: (index % 2 ? 18 : -18) + 'px ' + (index * 8 + 8) + 'px', opacity: .6 },
+      { translate: '0 0', opacity: 1 },
+    ], { duration: 460, delay: index * 40, easing: 'cubic-bezier(.22,.78,.18,1)' }));
+  }, { threshold: .14 });
+  function updateScienceMotion() {
+    graphSwap?.cancel();
+    paperEntry.forEach(animation => animation.cancel());
+    if (motion.matches) scienceObserver.observe(scienceStage);
+    else scienceObserver.disconnect();
+  }
+  updateScienceMotion();
+  motion.addEventListener('change', updateScienceMotion);
+  window.addEventListener('pagehide', () => scienceObserver.disconnect());
+  window.addEventListener('pageshow', event => { if (event.persisted) updateScienceMotion(); });
+} else {
+  motion.addEventListener('change', () => graphSwap?.cancel());
+}
 
 function loadScrollMotion() {
   const scrollScript = document.createElement('script');
