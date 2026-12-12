@@ -38,7 +38,7 @@ The owner stopped catalog expansion at 344 formula calculators. The experiment c
 | Physical measurement | Pending. GPS and photo checks require actual phone readings with independently measured references. AR accuracy and tracking interruption checks require supported hardware. The local photo and AR reporting tool provides error, timing and withheld counts. The documented synthetic example and its three automated cases passed. The integration suite passed 255 tests and the build excluded the reporting tool. The camera-motion prototype is excluded from the public build while its physical benchmarks remain open. [Measurement field checks](docs/REFORGE_FIELD_CHECKS.md) |
 | Independent Sentinel release review | Pending. The engineering tests and preview smoke checks are available as evidence for the independent pre-publication review. |
 
-The owner authorized a production merge once the release checks pass. The tested preview comes from the `aura-v1.1` branch.
+On December 12, 2026, the owner authorized releasing the verified `aura-v1.1` candidate to `main` with the open checks listed above. Preview Gmail delivery was verified. Production relay configuration requires separate verification.
 
 ## Reforge experiment checkpoints
 

@@ -52,7 +52,7 @@ The current starter calculators record developer self-review and automated/refer
 
 ## Reforge production release checks
 
-Reforge remains on the preview branch. Confirm the reviewed build, device evidence, independent release review and Search Console sitemap status before promoting it. The existing live XML sitemap is accessible over HTTPS. The separate Sitemaps report still needs a successful processing result. After an authorized release, verify the homepage, `robots.txt`, XML sitemap and representative tool routes on production. [Current evidence](V1_1_VISION_FIDELITY.md) · [Release recovery](docs/RELEASE_RECOVERY.md)
+For the December 12, 2026 Reforge release, the owner authorized promoting the verified preview while physical-device testing, independent review and Google sitemap processing are open. Verify the homepage, `robots.txt`, XML sitemap and representative tool routes on production after publishing. [Current evidence](V1_1_VISION_FIDELITY.md) · [Release recovery](docs/RELEASE_RECOVERY.md)
 
 The bundle includes a `_headers` file for hosts that support it. The camera, location and XR permissions are limited to the same origin. Microphone access is disabled.
 

@@ -2,7 +2,7 @@
 
 AuraCalc is a responsive, statically deployable calculator website backed by a shared, dependency-free calculation engine. The Eclipse homepage opens onto a searchable catalog of formula calculators and unit converters. See the [development record](DEVELOPMENT_PROGRESS.md) for the approved design and verification history. Its 48-field directory is a research map, not a claim that every field has a finished calculator.
 
-## Reforge V1.1 · experiment branch
+## Reforge V1.1
 
 You can search by task or unit, run a formula, then carry a result into the scientific pad. When you return to the originating calculator, choose the input to replace. Its other values and units remain available. On the homepage, the scientific pad follows the tool directory.
 
@@ -90,7 +90,7 @@ The checks use Node’s built-in test runner. Set `AURACALC_CHROME_PATH` to a Ch
 - Search uses local metadata and synonyms. Photo AI requires the optional local server configuration. AR and planar photo measurements are estimates. Unrestricted 3D reconstruction from a single photograph is outside their scope.
 - History and feedback drafts are stored in the current browser profile. The production form can open an email draft for the visitor to review and send. When the optional relay is enabled, an explicit submission sends the report text, category and ID to the owner's Gmail inbox. [Feedback delivery and data handling](integrations/gmail/README.md)
 - The service worker installs a small shell and keeps up to 180 visited resources. After the first workspace finishes loading, it retains that page and the public scripts and styles it used. Chrome verified an offline reload and calculation for the scientific pad, unit converter, and photo practice board. Currency rates and hosted services still need a connection. Physical-device offline checks are pending.
-- Browser checks cover selected calculator, Studio, photo measurement, navigation, export and responsive flows. Physical measurement trials, load validation and the Reforge production release are pending. [Current verification record](V1_1_VISION_FIDELITY.md)
+- Browser checks cover selected calculator, Studio, photo measurement, navigation, export and responsive flows. Physical measurement trials and load validation remain open. [Current verification record](V1_1_VISION_FIDELITY.md)
 
 ## Project map
 

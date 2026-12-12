@@ -1,8 +1,8 @@
 # AuraCalc release recovery
 
-The annotated `auracalc-v1.0` tag identifies the recovered production baseline. The `auracalc-v1.1` tag identifies the V1.1 release on main. Git history within each tag preserves the calculator definitions, verification cases, method versions and application code needed to rebuild it.
+The annotated `auracalc-v1.0` tag identifies the recovered production baseline. The `auracalc-v1.1` tag identifies the Eclipse release before Reforge. The `auracalc-v1.1-reforge` tag identifies the subsequent Reforge release. Git history within each tag preserves the calculator definitions, verification cases, method versions and application code needed to rebuild it.
 
-For a full rollback, identify the V1.1 merge on main with `git log --first-parent --merges main`. Start from current main, revert that merge with `git revert -m 1 <merge-commit>`, and run the build and audits before publishing the revert. This keeps both releases available in history. If production has advanced beyond the V1.1 merge, review the revert for overlap with later changes.
+For a full rollback, identify the release merge on main with `git log --first-parent --merges main`. The Reforge merge has `auracalc-v1.1` as its first parent. Start from current main, revert that merge with `git revert -m 1 <merge-commit>`, and run the build and audits before publishing the revert. This keeps both releases available in history. If production has advanced beyond the V1.1 merge, review the revert for overlap with later changes.
 
 For an individual calculator rollback, compare its definition and tests with the relevant tag. Restore the affected method and compatible unit or registry changes together. Verify the public route and saved calculation behavior before publishing. Browser-local history belongs to the visitor's browser profile.
 
