@@ -1428,7 +1428,8 @@ browserCheck('measurement instruments and calculator handoffs', async ({evaluate
     assert.ok(Number.isFinite(Date.parse(transferred.measuredAt)));
     await waitFor(()=>evaluate("location.pathname.startsWith('/calculators/')"),'transferred AR measurement');
     await visit('/measure/speed/', '#speed-start');
-    await waitFor(() => evaluate("document.querySelector('[data-measure-panel=speed]').hidden === false"), 'speed panel');
+    await evaluate("import('/measure/measure.mjs').then(() => true)");
+    assert.equal(await evaluate("document.querySelector('[data-measure-panel=speed]').hidden"), false);
     const speedStates = await evaluate(`(() => {
       const output = () => document.querySelector('#speed-value').textContent;
       let callback, reportError;
