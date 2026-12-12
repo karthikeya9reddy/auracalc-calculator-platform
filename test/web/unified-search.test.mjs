@@ -38,3 +38,34 @@ test('plain-language Reforge benchmarks resolve to usable calculator IDs',()=>{
     ['how big a group fits both counts','greatest-common-divisor']
   ]) assert.equal(searchIndex(index,query,1)[0]?.id,id);
 });
+test('directed searches preserve SI case, pair order and dimension', () => {
+  const index = makeSearchIndex([...listPublicCalculators(), ...listPublicConverters()]);
+  for (const [query, expected] of [
+    ['12 ft in m', 'convert-feet-to-meters'],
+    ['−40°C to °F', 'convert-degrees-celsius-to-degrees-fahrenheit'],
+    ['5km to metres', 'convert-kilometers-to-meters'],
+    ['8 MB to Mb', 'convert-megabytes-decimal-to-megabits-decimal'],
+    ['8 Mb to MB', 'convert-megabits-decimal-to-megabytes-decimal'],
+    ['20 MW to W', 'convert-megawatts-to-watts'],
+    ['m^2 → ft^2', 'convert-square-meters-to-square-feet'],
+    ['micorvolts to mV', 'convert-microvolts-to-millivolts'],
+    ['grams to calories', 'food-energy-from-label'],
+  ]) assert.deepEqual(searchIndex(index, query).map(tool => tool.id), [expected], query);
+  for (const query of ['20 mW to W', '20 mW to watts', '10 kg to meters', 'm to m']) {
+    assert.deepEqual(searchIndex(index, query), [], query);
+  }
+});
+
+test('word boundaries and practical questions lead to relevant calculators', () => {
+  const index = makeSearchIndex(listPublicCalculators());
+  for (const [query, expected] of [
+    ['I need enough paint for two coats on a wall','paint-volume-coverage'],
+    ['What will this cost after 20 percent off?','discount-price'],
+    ['how much is a 15 percent tip on the bill','tip-calculator'],
+    ['the water pressure five metres below the surface','hydrostatic-gauge-pressure'],
+    ['how much water flows through the pipe per second','volumetric-flow-rate'],
+    ['voltage divided by current','ohms-law'],
+    ['find the travelling speed from distance and time','average-speed'],
+  ]) assert.equal(searchIndex(index, query)[0]?.id, expected, query);
+  assert.ok(searchIndex(index, 'tile').every(tool => tool.title.toLowerCase().startsWith('tile')));
+});

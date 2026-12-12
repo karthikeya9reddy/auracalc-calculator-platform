@@ -39,7 +39,7 @@ import { formatResultNumber } from './result-number.mjs';
 import { historyRecordUsable, historyRecordRoute } from './history-record.mjs';
 import { attachConversionQuery } from './conversion-query.mjs';
 import { outputConversionPayload } from './conversion-handoff.mjs';
-import { makeSearchIndex, searchIndex, searchTokens, matchesSearchText } from './unified-search.mjs';
+import { makeSearchIndex, searchIndex, searchTokens, matchesSearchText, directedConversionSearch, intentCalculatorIds } from './unified-search.mjs';
 
 const calculators = listPublicCalculators();
 const converters = listPublicConverters();
@@ -1395,16 +1395,21 @@ function initConverterDirectory() {
   const calculatorIndex = makeSearchIndex(calculators);
   let visibleLimit = pageSize;
   const matching = () => {
-    const query = normaliseText(search.value);
+    const query = search.value.trim();
     if (!query || !searchTokens(query).length) return directoryEntries;
     return searchIndex(index, query, Infinity);
   };
   const render = () => {
     const items = matching();
-    const related = search.value.trim() && searchTokens(search.value).length ? searchIndex(calculatorIndex, search.value, 4) : [];
+    const query = search.value.trim();
+    const conversion = directedConversionSearch(index, query);
+    const related = query && searchTokens(query).length ? searchIndex(calculatorIndex, query, 4).filter(definition =>
+      !conversion || (!conversion.matches.length && intentCalculatorIds(query).includes(definition.id))) : [];
     const visible = (search.value.trim() && searchTokens(search.value).length ? items : [...items].sort((a, b) => Number(b.id === 'currency-exchange') - Number(a.id === 'currency-exchange') || (a.category || a.discipline).localeCompare(b.category || b.discipline) || a.title.localeCompare(b.title))).slice(0, visibleLimit);
     count.textContent = `${formatNumber(items.length, { maximumFractionDigits: 0 })} ${items.length === 1 ? 'converter' : 'converters'}${related.length ? ` · ${related.length} related calculators` : ''}`;
     grid.replaceChildren();
+    if (conversion?.spelling) grid.append(node('p', '', 'Showing the closest registered unit names.'));
+    if (conversion && !items.length) grid.append(node('p', '', 'No converter matches this unit pair. Check the unit symbols or try the full names.'));
     const groups = new Map();
     for (const definition of visible) {
       const category = definition.category || definition.discipline;

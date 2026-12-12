@@ -710,6 +710,43 @@ browserCheck('homepage search finds measurement and scientific workspaces from t
   await waitFor(()=>evaluate("location.pathname==='/scientific/' && !!document.querySelector('#keys button')"),'open scientific result with Enter');
 });
 
+browserCheck('directed unit search opens the right converter with the original input', async ({visit, evaluate, enter, send}) => {
+  await send('Emulation.setDeviceMetricsOverride', {width:390,height:844,deviceScaleFactor:1,mobile:true});
+  await send('Emulation.setFocusEmulationEnabled',{enabled:true});
+  await visit('/','#catalog-search');
+  await evaluate("import('/home-app.mjs').then(()=>true)");
+  const search = async (selector, query) => evaluate(`(() => {
+    const input = document.querySelector(${JSON.stringify(selector)});
+    input.value = ${JSON.stringify(query)};
+    input.dispatchEvent(new Event('input', {bubbles:true}));
+  })()`);
+  await search('#catalog-search', '20 mW to W');
+  const mismatch = await evaluate(`(() => {
+    return [
+      document.querySelector('#unified-search-additions p')?.textContent,
+      document.querySelectorAll('#auraCalculatorGrid .calc-card, #unified-search-additions a[href^="/converters/convert-"]').length
+    ];
+  })()`);
+  assert.match(mismatch[0], /No converter matches this unit pair/);
+  assert.equal(mismatch[1], 0);
+
+  await search('#catalog-search', '−40°C to °F');
+  assert.deepEqual(await evaluate(`[...document.querySelectorAll('#unified-search-additions a[href^="/converters/convert-"]')].map(link => link.pathname)`),
+    ['/converters/convert-degrees-celsius-to-degrees-fahrenheit/']);
+  await evaluate("document.querySelector('#catalog-search').focus()");
+  await enter();
+  await waitFor(() => evaluate("location.pathname.endsWith('/convert-degrees-celsius-to-degrees-fahrenheit/') && document.querySelector('.calculator-form')?.elements.value?.value === '-40'"), 'exact Celsius input carried from homepage');
+  await visit('/converters/', '#converterDirectorySearch');
+  await waitFor(() => evaluate("document.querySelectorAll('#converterDirectoryGrid .directory-links a').length > 0"), 'converter directory');
+  await search('#converterDirectorySearch', 'USD to EUR');
+  assert.equal(await evaluate("document.querySelector('#converterDirectoryGrid a')?.pathname"), '/currency/');
+  await search('#converterDirectorySearch', '8 Mb to MB');
+  const entry = await evaluate(`[...document.querySelectorAll('.directory-links a')].map(link => link.pathname)`);
+  assert.deepEqual(entry, ['/converters/convert-megabits-decimal-to-megabytes-decimal/']);
+  await evaluate("document.querySelector('.directory-links a').click()");
+  await waitFor(() => evaluate("location.pathname.endsWith('/convert-megabits-decimal-to-megabytes-decimal/') && document.querySelector('.calculator-form')?.elements.value?.value === '8'"), 'exact bit input carried from converter directory');
+});
+
 browserCheck('optional photo AI waits for user interaction and recovers from a stalled request',async ({visit,evaluate})=>{
   await visit('/measure/photo/','#vision-check');
   await evaluate("import('/measure/measure.mjs').then(()=>true)");

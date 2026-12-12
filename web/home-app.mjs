@@ -3,7 +3,7 @@ import { FIELD_DIRECTORY } from '/catalog/field-directory.mjs';
 import { createFieldToolIndex } from '/catalog/field-tool-index.mjs';
 import { fieldRoute } from '/catalog/field-route.mjs';
 import { catalogTopics } from './catalog-topics.mjs';
-import { makeSearchIndex, searchIndex, searchTokens, matchesSearchText } from './unified-search.mjs';
+import { makeSearchIndex, searchIndex, searchTokens, matchesSearchText, directedConversionSearch, intentCalculatorIds } from './unified-search.mjs';
 import { MEASUREMENT_TOOLS } from './measurement-search.mjs';
 import { formatResultNumber } from './result-number.mjs';
 import { attachConversionQuery } from './conversion-query.mjs';
@@ -110,10 +110,12 @@ function calculatorPath(id) {
   return `/calculators/${encodeURIComponent(id)}/`;
 }
 
-function matchingCalculators() {
+function matchingCalculators(conversion) {
   const hasTokens = searchTokens(activeQuery).length > 0;
   const candidates = hasTokens ? searchIndex(calculatorSearchIndex, activeQuery, Infinity) : calculators;
+  const related = conversion && !conversion.matches.length ? new Set(intentCalculatorIds(activeQuery)) : new Set();
   return candidates.filter(definition => {
+    if (conversion && !related.has(definition.id)) return false;
     if (activeCategory !== 'All tools' && definition.category !== activeCategory) return false;
     if (favoritesOnly && !favorites.includes(definition.id)) return false;
     return hasTokens || !/convert|conversion/i.test(activeQuery);
@@ -176,7 +178,8 @@ function renderCatalog() {
   const grid = document.querySelector('#auraCalculatorGrid');
   if (!grid) return;
   renderCategories();
-  const items = matchingCalculators();
+  const conversion = favoritesOnly ? null : directedConversionSearch(converterSearchIndex, activeQuery);
+  const items = matchingCalculators(conversion);
   const additions = document.querySelector('#unified-search-additions');
   let extraMatches = 0;
   if (additions) {
@@ -184,13 +187,13 @@ function renderCatalog() {
     const query = activeQuery.trim();
     additions.hidden = !query || favoritesOnly;
     if (query && !favoritesOnly) {
-      const matchingFields = FIELD_DIRECTORY.filter(field => searchTokens(query).length && matchesSearchText(field, query)).slice(0, 6);
-      const matchingConversions = searchIndex(converterSearchIndex, query, 8);
-      const matchingMeasurements = searchIndex(measurementSearchIndex, query, 3);
+      const matchingFields = conversion ? [] : FIELD_DIRECTORY.filter(field => searchTokens(query).length && matchesSearchText(field, query)).slice(0, 6);
+      const matchingConversions = conversion?.matches ?? searchIndex(converterSearchIndex, query, 8);
+      const matchingMeasurements = conversion ? [] : searchIndex(measurementSearchIndex, query, 3);
       const currencyMatch = /currency|exchange|forex|\b(?:usd|eur|inr|gbp|jpy|dollar|rupee|euro|yen)\b/i.test(query);
       const builderMatch = /builder|build (?:a |my |your )?calculator|custom (?:formula|calculator)|create (?:a |my |your )?calculator/i.test(query);
       if (matchingMeasurements.length) { const section = node('section', 'search-result-group'); section.append(node('h3', '', 'Measurement tools')); const links = node('div', 'search-result-links'); for (const tool of matchingMeasurements) { const link = node('a', '', tool.title); link.href = tool.href; links.append(link); } section.append(links); additions.append(section); extraMatches += matchingMeasurements.length; }
-      if (searchIndex(scientificSearchIndex, query, 1).length) {
+      if (!conversion && searchIndex(scientificSearchIndex, query, 1).length) {
         const link = node('a', '', 'Scientific calculator');
         link.href = '/scientific/';
         const group = node('div', 'search-result-links');
@@ -205,13 +208,16 @@ function renderCatalog() {
         for (const field of matchingFields) { const link = node('a', '', field); link.href = fieldRoute(field); links.append(link); }
         section.append(links); additions.append(section); extraMatches += matchingFields.length;
       }
-      if (matchingConversions.length || currencyMatch || /convert|conversion/i.test(query)) {
-        const section = node('section', 'search-result-group'); section.append(node('h3', '', 'Converters'));
+      if (conversion || matchingConversions.length || currencyMatch || /convert|conversion/i.test(query)) {
+        const section = node('section', 'search-result-group'); section.append(node('h3', '', conversion?.spelling ? 'Closest unit names' : 'Converters'));
+        if (conversion && !matchingConversions.length && !currencyMatch) {
+          section.append(node('p', '', 'No converter matches this unit pair. Check the symbols or choose a quantity in Unit converters.'));
+        }
         const links = node('div', 'search-result-links');
         if (currencyMatch) { const currency = node('a', '', 'Currency exchange rates'); currency.href = '/currency/'; links.append(currency); extraMatches++; }
         for (const conversion of matchingConversions) { const link = node('a', '', conversion.title); link.href = `/converters/${encodeURIComponent(conversion.id)}/`; attachConversionQuery(link, conversion, query); links.append(link); }
         const all = node('a', 'search-all-converters', 'Browse all converters ↗'); all.href = '/converters/'; links.append(all);
-        section.append(links); additions.append(section); extraMatches += matchingConversions.length + 1;
+        section.append(links); additions.append(section); extraMatches += matchingConversions.length + Number(!conversion);
       }
       additions.hidden = !additions.childElementCount;
     }
@@ -312,12 +318,15 @@ function renderCatalog() {
     loadMore.setAttribute('aria-label', `Show ${nextBatch} more calculators`);
   }
   const count = document.querySelector('#search-count');
-  if (count) count.textContent = activeQuery || favoritesOnly || activeCategory !== 'All tools'
+  if (count && conversion && !items.length && conversion.matches.length) {
+    const matches = conversion.matches.length;
+    count.textContent = matches + (matches === 1 ? ' matching conversion' : ' matching conversions');
+  } else if (count) count.textContent = activeQuery || favoritesOnly || activeCategory !== 'All tools'
     ? `${items.length} ${items.length === 1 ? 'calculator' : 'calculators'}${extraMatches ? ` · ${extraMatches} more suggestions` : ''}`
     : '';
   const empty = document.querySelector('#empty-state');
   if (empty) {
-    empty.hidden = items.length > 0 || extraMatches > 0;
+    empty.hidden = Boolean(conversion) || items.length > 0 || extraMatches > 0;
     const message = empty.querySelector('p');
     if (message) message.textContent = 'No live calculator matches that search yet.';
   }
@@ -444,7 +453,7 @@ function setupSearch() {
   form?.addEventListener('submit', event => {
     event.preventDefault();
     if (activeQuery && !document.querySelector('#auraCalculatorGrid .calc-card')) {
-      const suggestions = document.querySelectorAll('#unified-search-additions:not([hidden]) a');
+      const suggestions = document.querySelectorAll('#unified-search-additions:not([hidden]) a:not(.search-all-converters)');
       if (suggestions.length === 1) {
         suggestions[0].click();
         return;
