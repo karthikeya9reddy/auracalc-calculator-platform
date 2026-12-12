@@ -1,36 +1,83 @@
 import { rectangleProjector } from '../../src/calculation-core/rectangle-projection.mjs';
 
-// Coordinates are pixels in the analysis frame. Track against the original patch to limit drift.
-const half = 4, radius = 9;
-export function lockPatch(frame,width,height,x,y) {
-  x=Math.round(x); y=Math.round(y);
-  if (x<half || y<half || x>=width-half || y>=height-half) return null;
-  const patch=[];
-  for(let j=-half;j<=half;j++) for(let i=-half;i<=half;i++) patch.push(frame[(y+j)*width+x+i]);
-  const mean=patch.reduce((a,b)=>a+b,0)/patch.length;
-  const contrast=Math.sqrt(patch.reduce((s,v)=>s+(v-mean)**2,0)/patch.length);
-  return contrast>=12 ? {x,y,patch,mean} : null;
-}
-export function follow(frame,width,height,lock) {
-  const candidates=[];
-  let best;
-  for(let y=Math.max(half,lock.y-radius);y<=Math.min(height-half-1,lock.y+radius);y++) {
-    for(let x=Math.max(half,lock.x-radius);x<=Math.min(width-half-1,lock.x+radius);x++) {
-      let sum=0,squares=0,k=0;
-      for(let j=-half;j<=half;j++) for(let i=-half;i<=half;i++) {
-        const d=frame[(y+j)*width+x+i]-lock.patch[k++];
-        sum+=d; squares+=d*d;
-      }
-      const candidate = {x,y,error:Math.sqrt(Math.max(0,squares/k-(sum/k)**2))};
-      candidates.push(candidate);
-      if (!best || candidate.error < best.error) best = candidate;
+// Keep the original patch to limit drift. Compare mean-centered brightness so
+// uniform exposure changes do not move the match.
+const half = 4;
+const patchSide = 2 * half + 1;
+const patchSize = patchSide ** 2;
+const radius = 9;
+const minimumVariance = 12 ** 2;
+const minimumScore = 0.87;
+const separation = 0.07;
+const scores = new Float32Array((2 * radius + 1) ** 2);
+
+export function lockPatch(frame, width, height, x, y) {
+  x = Math.round(x);
+  y = Math.round(y);
+  if (!Number.isFinite(x) || !Number.isFinite(y) || x < half || y < half || x >= width - half || y >= height - half) return null;
+  const patch = new Float64Array(patchSize);
+  let sum = 0;
+  let index = 0;
+  for (let row = y - half; row <= y + half; row++) {
+    for (let column = x - half; column <= x + half; column++) {
+      const sample = frame[row * width + column];
+      patch[index++] = sample;
+      sum += sample;
     }
   }
-  if (!best || best.error > 20) return null;
-  const distinct = candidates.filter(p => (p.x-best.x)**2 + (p.y-best.y)**2 > 4);
-  if (!distinct.length || distinct.some(p => p.error < best.error + 4)) return null;
-  return {...lock,x:best.x,y:best.y};
+  const mean = sum / patchSize;
+  let energy = 0;
+  for (let i = 0; i < patchSize; i++) {
+    patch[i] -= mean;
+    energy += patch[i] ** 2;
+  }
+  return energy >= minimumVariance * patchSize ? { x, y, patch, energy } : null;
 }
+
+export function follow(frame, width, height, lock) {
+  const left = Math.max(half, lock.x - radius);
+  const top = Math.max(half, lock.y - radius);
+  const right = Math.min(width - half - 1, lock.x + radius);
+  const bottom = Math.min(height - half - 1, lock.y + radius);
+  let bestScore = minimumScore;
+  let bestX = -1;
+  let bestY = -1;
+  let n = 0;
+  for (let y = top; y <= bottom; y++) {
+    for (let x = left; x <= right; x++) {
+      let sum = 0;
+      let squares = 0;
+      let product = 0;
+      let i = 0;
+      for (let row = y - half; row <= y + half; row++) {
+        for (let column = x - half; column <= x + half; column++) {
+          const sample = frame[row * width + column];
+          sum += sample;
+          squares += sample * sample;
+          product += sample * lock.patch[i++];
+        }
+      }
+      const energy = squares - sum ** 2 / patchSize;
+      const score = energy >= minimumVariance * patchSize ? product / Math.sqrt(lock.energy * energy) : 0;
+      scores[n++] = score;
+      if (score >= bestScore) {
+        bestScore = score;
+        bestX = x;
+        bestY = y;
+      }
+    }
+  }
+  if (bestX < 0) return null;
+  n = 0;
+  for (let y = top; y <= bottom; y++) {
+    for (let x = left; x <= right; x++) {
+      const score = scores[n++];
+      if (score > bestScore - separation && (x - bestX) ** 2 + (y - bestY) ** 2 > 4) return null;
+    }
+  }
+  return { ...lock, x: bestX, y: bestY };
+}
+
 export function relativeSpeed(previous,current,dt) {
   if (!Number.isFinite(dt) || dt<=0 || dt>0.25) return null;
   const dx=(current.target.x-previous.target.x)-(current.anchor.x-previous.anchor.x);

@@ -1068,13 +1068,14 @@ browserCheck('measurement instruments and calculator handoffs', async ({evaluate
     assert.deepEqual(speedStates, ['—','36','10','—',true,'10 m',['—','—','10','10 m']]);
 });
 
-browserCheck('camera motion lab tracks a calibrated target and suppresses speed outside the board', async ({visit,evaluate}) => {
+browserCheck('camera motion lab tracks a calibrated target and suppresses speed outside the board', async ({visit,evaluate,send}) => {
+  await send('Emulation.setDeviceMetricsOverride', {width:360,height:780,deviceScaleFactor:1,mobile:true});
   await visit('/prototype/reforge-motion/', '#start');
   await waitFor(() => evaluate("typeof document.querySelector('#start').onclick === 'function'"), 'camera lab controls');
   const states = await evaluate(`(async () => {
     const $ = id => document.getElementById(id);
     const video = $('source'), analysis = $('view').getContext('2d');
-    const width = 320, height = 180;
+    let width = 320, height = 180;
     const corners = [[40,30], [240,30], [240,150], [40,150]];
     let callback, data, exported, released = false;
     URL.createObjectURL = blob => { exported = blob; return 'blob:motion-test'; };
@@ -1085,21 +1086,22 @@ browserCheck('camera motion lab tracks a calibrated target and suppresses speed 
     Object.defineProperty(navigator.mediaDevices, 'getUserMedia', { value: async () => fakeStream });
     Object.defineProperties(video, {
       srcObject: { value: null, writable: true },
-      videoWidth: { value: width },
-      videoHeight: { value: height }
+      videoWidth: { get: () => width },
+      videoHeight: { get: () => height }
     });
     video.play = async () => {};
     video.requestVideoFrameCallback = handler => { callback = handler; return 1; };
     video.cancelVideoFrameCallback = () => { callback = null; };
     analysis.drawImage = () => {};
     analysis.getImageData = () => ({ data });
-    const paint = (target, time, presentedFrames) => {
+    const paint = (target, time, presentedFrames, gain = 1, exposure = 0) => {
       data = new Uint8ClampedArray(4 * width * height);
-      for (const [index,[x,y]] of [...corners, target].entries()) {
+      for (const [index,[x,y]] of [...corners, target].filter(Boolean).entries()) {
         for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
           const cell = (dy+4)*9+dx+4, offset = 4*((y+dy)*width+x+dx);
           const shade = ((cell+1)*(cell+index*19+7)*23 + index*17) % 256;
-          data.set([shade, shade, shade, 255], offset);
+          const light = Math.round(shade * gain + exposure);
+          data.set([light, light, light, 255], offset);
         }
       }
       callback(0, { mediaTime: time, presentedFrames });
@@ -1116,27 +1118,58 @@ browserCheck('camera motion lab tracks a calibrated target and suppresses speed 
     paint([233,90], 1, 1);
     corners.forEach(pick);
     pick([233,90]);
-    paint([238,90], 1.1, 2);
+    paint([238,90], 1.1, 2, 0.45, 32);
     const tracked = $('speed').textContent;
-    paint([243,90], 1.2, 4);
-    const outside = [$('speed').textContent, $('status').textContent];
+    $('display-unit').value = 'km/h';
+    $('display-unit').dispatchEvent(new Event('change'));
+    const units = ['speed', 'mean-speed', 'peak-speed', 'tracked-time'].map(id => $(id).textContent);
+    paint([243,90], 1.2, 4, 0.45, 32);
+    const outside = [$('speed').textContent, $('status').textContent, $('mean-speed').textContent];
+    paint([180,90], 1.3, 5);
+    pick([180,90]);
+    paint([184,90], 1.4, 6);
+    paint([190,90], 1.6, 7);
+    const reacquired = ['speed', 'mean-speed', 'peak-speed', 'tracked-time'].map(id => $(id).textContent);
+    $('change-target').click();
+    const changedTarget = [$('speed').textContent, $('change-target').disabled];
+    pick([190,90]);
+    paint([196,90], 1.7, 8);
+    paint(null, 1.8, 9);
+    const occluded = [$('speed').textContent, $('status').textContent];
+    paint([190,90], 1.9, 10);
+    pick([190,90]);
+    paint([192,90], 2, 11);
+    width = 180;
+    height = 320;
+    paint(null, 2.1, 12);
+    const rotated = [$('speed').textContent, $('view').width, $('view').height, $('status').textContent];
     $('stop').click();
     $('download-benchmark').click();
     const csv = await exported.text();
-    return { before, tracked, outside, released, callbackCancelled: !callback, csv };
+    const bounds = $('view').getBoundingClientRect();
+    const mobileFit = document.documentElement.scrollWidth === innerWidth && Math.abs(bounds.width / bounds.height - 180 / 320) < 0.01;
+    return { before, tracked, units, outside, reacquired, changedTarget, occluded, rotated, mobileFit, released, callbackCancelled: !callback, csv };
   })()`);
   assert.equal(states.before, '—');
   assert.equal(states.tracked, '0.50 m/s');
-  assert.deepEqual(states.outside, ['—', 'Calibration was lost or the target left the rectangle. Select the fixed marks again.']);
+  assert.deepEqual(states.units, ['1.80 km/h', '1.80 km/h', '1.80 km/h', '0.10 s']);
+  assert.deepEqual(states.outside, ['—', 'The target left the calibration rectangle. Select a target inside it.', '1.80 km/h']);
+  assert.deepEqual(states.reacquired, ['1.08 km/h', '1.20 km/h', '1.44 km/h', '0.30 s']);
+  assert.deepEqual(states.changedTarget, ['—', true]);
+  assert.deepEqual(states.occluded, ['—', 'Lost the target. Select a new target using the same fixed marks.']);
+  assert.deepEqual(states.rotated, ['—', 180, 320, 'Camera framing changed. Select the fixed marks again.']);
+  assert.equal(states.mobileFit, true);
   assert.equal(states.released, true);
   assert.equal(states.callbackCancelled, true);
   assert.match(states.csv, /presented_frames,playback_dropped_frames,processing_ms,unit,state,speed/);
   const rows = states.csv.trim().split('\n').slice(1).map(row => row.split(','));
-  assert.deepEqual(rows.map(row => [row[2], ...row.slice(5,7)]), [
+  assert.deepEqual(rows.slice(0,3).map(row => [row[2], ...row.slice(5,7)]), [
     ['1','m/s','selecting'], ['2','m/s','tracking'], ['4','m/s','invalid-calibration'],
   ]);
   assert.ok(Math.abs(Number(rows[1][7]) - 0.5) < 1e-10);
   assert.equal(rows[2][7], '');
+  assert.equal(rows.at(-1)[6], 'frame-resized');
+  assert.equal(rows.at(-1)[7], '');
 });
 
 browserCheck('angled photo calibration rectifies measurements and preserves their reference', async ({visit, evaluate, send}) => {

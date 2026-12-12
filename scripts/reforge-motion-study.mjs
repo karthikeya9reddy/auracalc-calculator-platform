@@ -4,7 +4,7 @@ import { MOTION_LOG_HEADER } from '../prototype/reforge-motion/motion-log.mjs';
 import { number, rows } from './reforge-study-csv.mjs';
 
 const referenceHeader = 'start_media_ms,end_media_ms,reference_mps';
-const lossStates = new Set(['lost', 'frame-gap', 'invalid-calibration', 'stalled']);
+const lossStates = new Set(['lost', 'frame-gap', 'invalid-calibration', 'stalled', 'frame-resized']);
 const states = new Set(['selecting', 'tracking', ...lossStates]);
 const optional = (text, label) => text.trim() ? number(text, label) : null;
 const mean = values => values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null;

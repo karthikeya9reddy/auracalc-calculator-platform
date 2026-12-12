@@ -1,20 +1,76 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Image motion study | AuraCalc local lab</title><link rel="stylesheet" href="/app.css"><link rel="stylesheet" href="/aura-theme.css"><script type="module" src="./motion.mjs"></script></head>
-<body><main class="section-shell"><h1>Image motion study</h1><p>Track a textured target relative to fixed marks. Relative motion reports pixels per second. To estimate physical speed, measure a rectangle on the target’s plane. Images stay on this device.</p>
-<button type="button" id="start">Start camera</button> <button type="button" id="stop" disabled>Stop</button>
-<label>Tracking mode <select id="mode"><option value="image">Relative image motion (px/s)</option><option value="plane">Calibrated planar motion (m/s)</option></select></label>
-<fieldset id="calibration" hidden><legend>Planar calibration</legend>
-<label>Rectangle width (m) <input type="number" id="reference-width" min="0" step="any"></label>
-<label>Rectangle height (m) <input type="number" id="reference-height" min="0" step="any"></label>
-<label><input type="checkbox" id="coplanar"> All four corners are fixed and the tracked point moves on the same flat plane.</label>
-<p>Select the upper-left, upper-right, lower-right and lower-left corners of the measured rectangle in that order. Choose textured corners and keep the target within them. Lens distortion and motion off the plane can invalidate readings.</p></fieldset>
-<video id="source" hidden playsinline muted></video>
-<canvas id="view" width="320" height="180" style="width:min(100%,640px);display:block;touch-action:manipulation" aria-label="Camera frame. Select the fixed marks, then the target."></canvas>
-<label>X in analysis pixels <input type="number" id="x" value="80" min="0"></label> <label>Y <input type="number" id="y" value="60" min="0"></label> <button id="pick">Select point</button> <button id="reset">Choose points again</button>
-<p id="status" role="status">Start the camera to acquire an image.</p><output id="speed" aria-label="Image motion speed">—</output>
-<p>The calibrated mode corrects changing perspective on the measured plane. This experimental lab awaits physical accuracy trials.</p>
-<fieldset><legend>Benchmark log</legend>
-<label><input id="record-benchmark" type="checkbox"> Record the next camera session</label>
-<button id="download-benchmark" type="button" disabled>Download CSV</button>
-<p id="benchmark-status" role="status">The log stays in memory. It contains timing and speed readings. Download it before starting another recorded session or leaving this page.</p>
-</fieldset>
-<a href="/measure/">Back to measurements</a></main></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Camera motion study | AuraCalc local lab</title>
+  <link rel="icon" type="image/svg+xml" href="/icon.svg">
+  <link rel="stylesheet" href="/aura-theme.css">
+  <link rel="stylesheet" href="./motion.css">
+  <script type="module" src="./motion.mjs"></script>
+</head>
+<body>
+  <main class="motion-lab">
+    <nav aria-label="Breadcrumb"><a href="/measure/">Measurements</a> <span aria-hidden="true">/</span> Camera motion study</nav>
+    <header class="motion-intro">
+      <h1>Camera motion study</h1>
+      <p>Track a textured point against fixed marks. Measure in image pixels or calibrate a flat rectangle to estimate physical speed. Camera frames stay on this device.</p>
+    </header>
+    <div class="motion-workspace">
+      <section class="motion-panel" aria-labelledby="camera-heading">
+        <h2 id="camera-heading">Camera and tracking</h2>
+        <div class="motion-actions">
+          <button type="button" id="start" class="motion-primary">Start camera</button>
+          <button type="button" id="stop" disabled>Stop</button>
+          <label>Tracking mode <select id="mode"><option value="image">Relative motion (px/s)</option><option value="plane">Calibrated planar motion</option></select></label>
+        </div>
+        <fieldset id="calibration" hidden>
+          <legend>Planar calibration</legend>
+          <div class="motion-actions">
+            <label>Rectangle width (m) <input type="number" id="reference-width" min="0" step="any" inputmode="decimal"></label>
+            <label>Rectangle height (m) <input type="number" id="reference-height" min="0" step="any" inputmode="decimal"></label>
+          </div>
+          <label class="motion-checkbox"><input type="checkbox" id="coplanar"> All four corners are fixed and the tracked point moves on the same flat plane.</label>
+          <p>Mark the upper-left, upper-right, lower-right and lower-left corners in that order. Choose textured corners and keep the target inside them.</p>
+        </fieldset>
+        <video id="source" hidden playsinline muted></video>
+        <div class="motion-preview"><canvas id="view" width="320" height="180" aria-label="Camera frame. Select the fixed marks, then the target."></canvas></div>
+        <p id="status" role="status">Start the camera to acquire an image.</p>
+        <details>
+          <summary>Enter a point by coordinates</summary>
+          <div class="motion-actions">
+            <label>X in analysis pixels <input type="number" id="x" value="80" min="0" max="319" inputmode="numeric"></label>
+            <label>Y in analysis pixels <input type="number" id="y" value="60" min="0" max="179" inputmode="numeric"></label>
+            <button type="button" id="pick">Select point</button>
+          </div>
+        </details>
+        <div class="motion-actions">
+          <button type="button" id="change-target" disabled>Choose another target</button>
+          <button type="button" id="reset">Reset fixed marks</button>
+        </div>
+      </section>
+      <div class="motion-results">
+        <section class="motion-panel motion-readings" aria-labelledby="readings-heading">
+          <h2 id="readings-heading">Target readings</h2>
+          <label id="display-unit-control" hidden>Speed unit <select id="display-unit"><option>m/s</option><option>km/h</option><option>mph</option><option>ft/s</option></select></label>
+          <dl>
+            <div class="motion-current"><dt>Current speed</dt><dd><strong id="speed">—</strong></dd></div>
+            <div><dt>Mean speed</dt><dd id="mean-speed">—</dd></div>
+            <div><dt>Peak speed</dt><dd id="peak-speed">—</dd></div>
+            <div><dt>Time tracked</dt><dd id="tracked-time">—</dd></div>
+          </dl>
+          <p>The mean covers measured intervals only. When tracking is interrupted, the current speed clears and the summary stays available.</p>
+        </section>
+        <fieldset class="motion-panel">
+          <legend>Benchmark log</legend>
+          <label class="motion-checkbox"><input id="record-benchmark" type="checkbox"> Record the next camera session</label>
+          <p id="benchmark-status" role="status">The log contains timing and speed readings and stays in memory. Download it before starting another recorded session or leaving this page.</p>
+          <button id="download-benchmark" type="button" disabled>Download CSV</button>
+        </fieldset>
+      </div>
+    </div>
+    <p class="motion-limits">For controlled experiments. Lens distortion and movement away from the calibration plane can invalidate the estimate. This local lab awaits physical accuracy trials.</p>
+  </main>
+</body>
+</html>

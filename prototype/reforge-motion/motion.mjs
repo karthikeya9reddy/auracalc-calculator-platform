@@ -1,6 +1,7 @@
 import { lockPatch, follow, relativeSpeed, planarSpeed } from './tracker.mjs';
 import { rectangleProjector } from '../../src/calculation-core/rectangle-projection.mjs';
 import { createMotionLog } from './motion-log.mjs';
+import { convertValue } from '../../src/calculation-core/units.mjs';
 
 const $ = id => document.getElementById(id);
 const video = $('source'), view = $('view');
@@ -9,10 +10,13 @@ const cornerNames = ['upper-left', 'upper-right', 'lower-right', 'lower-left'];
 const planar = () => $('mode').value === 'plane';
 const status = text => { if ($('status').textContent !== text) $('status').textContent = text; };
 let expiry, stream, frame, target, lastTime, callback, lastFrameAt;
+let sourceWidth = 0, sourceHeight = 0;
 let landmarks = [];
 let generation = 0;
 let benchmark;
 let recording = false;
+let currentSpeed = null;
+let trackedSeconds = 0, meanSpeed = 0, peakSpeed = 0;
 
 function recordBenchmark(state, frameData = {}) {
   if (!recording) return;
@@ -36,13 +40,43 @@ $('download-benchmark').onclick = () => {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
 
+function renderReadings() {
+  const isPlanar = planar();
+  const unit = isPlanar ? $('display-unit').value : 'px/s';
+  const format = speed => {
+    if (speed === null) return '—';
+    try {
+      const value = isPlanar ? convertValue(speed, 'm/s', unit) : speed;
+      return value.toFixed(isPlanar ? 2 : 1) + ' ' + unit;
+    } catch {
+      return 'Outside display range';
+    }
+  };
+  $('speed').textContent = format(currentSpeed);
+  $('mean-speed').textContent = format(trackedSeconds ? meanSpeed : null);
+  $('peak-speed').textContent = format(trackedSeconds ? peakSpeed : null);
+  $('tracked-time').textContent = trackedSeconds ? trackedSeconds.toFixed(2) + ' s' : '—';
+}
+
+function clearReadings() {
+  currentSpeed = null;
+  trackedSeconds = meanSpeed = peakSpeed = 0;
+  renderReadings();
+}
+
+function clearTarget(message) {
+  target = null;
+  $('change-target').disabled = true;
+  currentSpeed = null;
+  renderReadings();
+  status(message);
+}
+
 function reset(message) {
   clearTimeout(expiry);
   landmarks = [];
-  target = null;
   lastTime = null;
-  $('speed').textContent = '—';
-  status(message);
+  clearTarget(message);
 }
 
 function stop(message = 'Camera stopped.') {
@@ -50,6 +84,7 @@ function stop(message = 'Camera stopped.') {
   if (callback != null) video.cancelVideoFrameCallback?.(callback);
   stream?.getTracks().forEach(track => track.stop());
   stream = frame = callback = null;
+  sourceWidth = sourceHeight = 0;
   video.srcObject = null;
   ctx.clearRect(0, 0, view.width, view.height);
   $('start').disabled = false;
@@ -65,7 +100,7 @@ function stop(message = 'Camera stopped.') {
 
 function select(x, y) {
   if (!frame || performance.now() - lastFrameAt > 350) return;
-  if (target) reset('Choose the first fixed mark.');
+  if (target) return;
   const lock = lockPatch(frame, view.width, view.height, x, y);
   if (!lock) {
     status('Choose a textured mark farther from the frame edge.');
@@ -98,6 +133,8 @@ function select(x, y) {
     return;
   }
   target = lock;
+  clearReadings();
+  $('change-target').disabled = false;
   status(isPlanar ? 'Tracking the target inside the calibrated plane.' : 'Tracking target relative to landmark.');
 }
 
@@ -118,22 +155,51 @@ function drawMarks() {
 }
 
 function processFrame(mediaTime) {
+  const width = video.videoWidth, height = video.videoHeight;
+  if (!width || !height) {
+    const state = target ? 'frame-gap' : 'selecting';
+    reset('Waiting for a usable camera frame.');
+    frame = null;
+    return { state, speed: null };
+  }
+  const resized = sourceWidth > 0 && (sourceWidth !== width || sourceHeight !== height);
+  let state = resized && target ? 'frame-resized' : 'selecting';
+  if (sourceWidth !== width || sourceHeight !== height) {
+    sourceWidth = width;
+    sourceHeight = height;
+    const scale = 320 / Math.max(width, height);
+    view.width = Math.max(1, Math.round(width * scale));
+    view.height = Math.max(1, Math.round(height * scale));
+    view.style.setProperty('--preview-ratio', view.width / view.height);
+    for (const [id, max] of [['x', view.width - 1], ['y', view.height - 1]]) {
+      $(id).max = max;
+      if ($(id).valueAsNumber > max) $(id).value = max;
+    }
+    frame = null;
+    if (resized) reset('Camera framing changed. Select the fixed marks again.');
+  }
   ctx.drawImage(video, 0, 0, view.width, view.height);
   const rgba = ctx.getImageData(0, 0, view.width, view.height).data;
   frame ??= new Uint8Array(view.width * view.height);
   for (let i = 0; i < frame.length; i++) frame[i] = (rgba[4*i] + 2*rgba[4*i+1] + rgba[4*i+2]) / 4;
-  let state = 'selecting', speed = null;
+  let speed = null;
   if (landmarks.length) {
     const previous = { corners: landmarks, target };
     landmarks = landmarks.map(mark => follow(frame, view.width, view.height, mark));
     if (target) target = follow(frame, view.width, view.height, target);
     const dt = mediaTime - lastTime;
-    if (landmarks.some(mark => !mark) || (previous.target && !target)) {
-      if (previous.target) state = 'lost';
-      reset('Tracking lost. Select the fixed marks and target again.');
-    } else if (lastTime !== null && (!Number.isFinite(dt) || dt <= 0 || dt > 0.25)) {
+    if (lastTime !== null && (!Number.isFinite(dt) || dt <= 0 || dt > 0.25)) {
       if (previous.target) state = 'frame-gap';
       reset('Camera frame gap. Select the fixed marks again.');
+    } else if (landmarks.some(mark => !mark)) {
+      if (previous.target) state = 'lost';
+      reset('Lost a fixed mark. Select the fixed marks again.');
+    } else if (planar() && landmarks.length === 4 && !rectangleProjector(landmarks)) {
+      if (previous.target) state = 'invalid-calibration';
+      reset('Calibration was lost. Select the four corners again.');
+    } else if (previous.target && !target) {
+      state = 'lost';
+      clearTarget('Lost the target. Select a new target using the same fixed marks.');
     } else if (target && lastTime !== null) {
       const isPlanar = planar();
       speed = isPlanar
@@ -141,10 +207,14 @@ function processFrame(mediaTime) {
         : relativeSpeed({ anchor: previous.corners[0], target: previous.target }, { anchor: landmarks[0], target }, dt);
       if (speed === null) {
         state = 'invalid-calibration';
-        reset('Calibration was lost or the target left the rectangle. Select the fixed marks again.');
+        clearTarget('The target left the calibration rectangle. Select a target inside it.');
       } else {
         state = 'tracking';
-        $('speed').textContent = speed.toFixed(isPlanar ? 2 : 1) + (isPlanar ? ' m/s' : ' px/s');
+        currentSpeed = speed;
+        trackedSeconds += dt;
+        meanSpeed += (speed - meanSpeed) * (dt / trackedSeconds);
+        peakSpeed = Math.max(speed, peakSpeed);
+        renderReadings();
       }
     }
     drawMarks();
@@ -167,7 +237,12 @@ view.onclick = event => {
   const box = view.getBoundingClientRect();
   select((event.clientX-box.left)*view.width/box.width, (event.clientY-box.top)*view.height/box.height);
 };
-$('reset').onclick = () => reset('Choose the first fixed mark.');
+$('change-target').onclick = () => clearTarget('Select a new target using the same fixed marks.');
+$('reset').onclick = () => {
+  clearReadings();
+  reset('Choose the first fixed mark.');
+};
+$('display-unit').onchange = renderReadings;
 $('stop').onclick = () => stop();
 $('start').onclick = async () => {
   stop();
@@ -193,8 +268,7 @@ $('start').onclick = async () => {
     video.srcObject = stream;
     await video.play();
     if (token !== generation) return;
-    view.width = 320;
-    view.height = Math.max(1, Math.round(320 * video.videoHeight / video.videoWidth));
+    clearReadings();
     status(planar() ? 'Choose the upper-left calibration corner.' : 'Choose a textured fixed landmark.');
     if ($('record-benchmark').checked) {
       benchmark = createMotionLog(performance.now());
@@ -230,6 +304,8 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stop(
 for (const id of ['mode', 'reference-width', 'reference-height', 'coplanar']) {
   $(id).addEventListener('input', () => {
     $('calibration').hidden = !planar();
+    $('display-unit-control').hidden = !planar();
+    clearReadings();
     reset('Settings changed. Choose the first fixed mark again.');
   });
 }
