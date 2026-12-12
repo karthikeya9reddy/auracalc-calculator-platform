@@ -12,7 +12,7 @@ export function measurementInputValue(reading, field) {
   try {
     const source = getUnit(reading.canonicalUnit);
     const target = getUnit(field.canonicalUnit);
-    if (!dimensionsEqual(source.dimension, field.dimension) || source.temperatureKind !== target.temperatureKind) return null;
+    if (!dimensionsEqual(source.dimension, field.dimension) || source.conversionKey !== target.conversionKey) return null;
     const value = convertValue(reading.canonicalValue, source.id, target.id);
     if (!Number.isFinite(value) || (field.integer && !Number.isSafeInteger(value)) ||
         value < (field.range?.min ?? -Infinity) || value > (field.range?.max ?? Infinity)) return null;

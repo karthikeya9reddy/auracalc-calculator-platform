@@ -2,21 +2,23 @@ import { CalculationError } from './errors.mjs';
 import {
   BASE_DIMENSIONS,
   DIMENSIONLESS,
+  dimensionLabel,
   divideDimensions,
   multiplyDimensions,
   powerDimension,
 } from './dimensions.mjs';
 
-export const UNIT_REGISTRY_VERSION = 'si-core-7';
+export const UNIT_REGISTRY_VERSION = 'si-core-8';
 
 const units = new Map();
 
-function addUnit(id, symbol, dimension, scale = 1, offset = 0, temperatureKind = 'linear', anchors) {
+function addUnit(id, symbol, dimension, scale = 1, offset = 0, temperatureKind = 'linear', details) {
   if (!Number.isFinite(scale) || scale <= 0 || !Number.isFinite(offset)) {
     throw new CalculationError('INVALID_UNIT_DEFINITION', 'Unit scale and offset must be finite; scale must be positive.', { id });
   }
   if (units.has(id)) throw new CalculationError('DUPLICATE_UNIT', 'Unit identifiers must be unique.', { id });
-  units.set(id, Object.freeze({ id, symbol, dimension, scale, offset, temperatureKind, ...anchors }));
+  const conversionKey = `${dimensionLabel(dimension)}:${temperatureKind}:${details?.quantityKind ?? ''}`;
+  units.set(id, Object.freeze({ id, symbol, dimension, scale, offset, temperatureKind, conversionKey, ...details }));
 }
 
 const L = BASE_DIMENSIONS.length;
@@ -208,8 +210,8 @@ addUnit('km/s', 'km/s', VELOCITY, 1000);
 addUnit('m/min', 'm/min', VELOCITY, 1 / 60);
 addUnit('mm/s', 'mm/s', VELOCITY, 0.001);
 addUnit('m/s2', 'm/s²', ACCELERATION);
-addUnit('Hz', 'Hz', FREQUENCY);
-addUnit('Bq', 'Bq', FREQUENCY);
+addUnit('Hz', 'Hz', FREQUENCY, 1, 0, 'linear', { quantityKind: 'periodic-frequency' });
+addUnit('Bq', 'Bq', FREQUENCY, 1, 0, 'linear', { quantityKind: 'radionuclide-activity' });
 
 addUnit('N', 'N', FORCE);
 addUnit('kN', 'kN', FORCE, 1000);
@@ -372,26 +374,29 @@ addUnit('pF', 'pF', CAPACITANCE, 1e-12);
 addUnit('kF', 'kF', CAPACITANCE, 1000);
 
 // Data-size units share a dimension because the core's SI dimensions do not
-// model information as a physical base dimension. These factors follow the
-// decimal (kB/MB/GB) and binary (KiB/MiB/GiB/TiB) conventions respectively.
-addUnit('B', 'B', DIMENSIONLESS);
-addUnit('kB', 'kB', DIMENSIONLESS, 1000);
-addUnit('MB', 'MB', DIMENSIONLESS, 1_000_000);
-addUnit('GB', 'GB', DIMENSIONLESS, 1_000_000_000);
-addUnit('TB', 'TB', DIMENSIONLESS, 1_000_000_000_000);
-addUnit('KiB', 'KiB', DIMENSIONLESS, 2 ** 10);
-addUnit('MiB', 'MiB', DIMENSIONLESS, 2 ** 20);
-addUnit('GiB', 'GiB', DIMENSIONLESS, 2 ** 30);
-addUnit('TiB', 'TiB', DIMENSIONLESS, 2 ** 40);
-addUnit('bit', 'bit', DIMENSIONLESS, 1 / 8);
-addUnit('kbit', 'kbit', DIMENSIONLESS, 1000 / 8);
-addUnit('Mbit', 'Mbit', DIMENSIONLESS, 1_000_000 / 8);
-addUnit('Gbit', 'Gbit', DIMENSIONLESS, 1_000_000_000 / 8);
-addUnit('Tbit', 'Tbit', DIMENSIONLESS, 1_000_000_000_000 / 8);
-addUnit('Kibit', 'Kibit', DIMENSIONLESS, 2 ** 10 / 8);
-addUnit('Mibit', 'Mibit', DIMENSIONLESS, 2 ** 20 / 8);
-addUnit('Gibit', 'Gibit', DIMENSIONLESS, 2 ** 30 / 8);
-addUnit('Tibit', 'Tibit', DIMENSIONLESS, 2 ** 40 / 8);
+// model information as a physical base dimension. Their quantity kind separates
+// them from dimensionless ratios and counts.
+function addDigitalStorageUnit(id, scale = 1) {
+  addUnit(id, id, DIMENSIONLESS, scale, 0, 'linear', { quantityKind: 'digital-storage' });
+}
+addDigitalStorageUnit('B');
+addDigitalStorageUnit('kB', 1000);
+addDigitalStorageUnit('MB', 1_000_000);
+addDigitalStorageUnit('GB', 1_000_000_000);
+addDigitalStorageUnit('TB', 1_000_000_000_000);
+addDigitalStorageUnit('KiB', 2 ** 10);
+addDigitalStorageUnit('MiB', 2 ** 20);
+addDigitalStorageUnit('GiB', 2 ** 30);
+addDigitalStorageUnit('TiB', 2 ** 40);
+addDigitalStorageUnit('bit', 1 / 8);
+addDigitalStorageUnit('kbit', 1000 / 8);
+addDigitalStorageUnit('Mbit', 1_000_000 / 8);
+addDigitalStorageUnit('Gbit', 1_000_000_000 / 8);
+addDigitalStorageUnit('Tbit', 1_000_000_000_000 / 8);
+addDigitalStorageUnit('Kibit', 2 ** 10 / 8);
+addDigitalStorageUnit('Mibit', 2 ** 20 / 8);
+addDigitalStorageUnit('Gibit', 2 ** 30 / 8);
+addDigitalStorageUnit('Tibit', 2 ** 40 / 8);
 
 export function getUnit(unitId) {
   const unit = units.get(unitId);
@@ -414,6 +419,9 @@ export function convertValue(value, fromUnitId, toUnitId) {
   }
   if (from.temperatureKind !== to.temperatureKind) {
     throw new CalculationError('TEMPERATURE_KIND_MISMATCH', 'Absolute temperatures and temperature differences cannot be converted into each other.', { fromUnitId, toUnitId });
+  }
+  if (from.quantityKind !== to.quantityKind) {
+    throw new CalculationError('QUANTITY_KIND_MISMATCH', 'These units describe different quantities.', { fromUnitId, toUnitId });
   }
   if (from === to) return value;
   const linear = from.offset === 0 && to.offset === 0;

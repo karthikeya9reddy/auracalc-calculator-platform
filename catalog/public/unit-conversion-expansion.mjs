@@ -1,4 +1,4 @@
-import { convertValue, dimensionsEqual, getUnit } from '../../src/calculation-core/index.mjs';
+import { convertValue, getUnit } from '../../src/calculation-core/index.mjs';
 import { educationalDefinition, calculated } from './educational-definition.mjs';
 import { physicalInput, physicalOutput } from './science-helpers.mjs';
 
@@ -59,7 +59,7 @@ function describeUnit(entry) {
 function createConversion(group, source, target) {
   const { id: fromId, unit: from, name: fromName, slug: fromSlug } = source;
   const { id: toId, unit: to, name: toName, slug: toSlug } = target;
-  if (!dimensionsEqual(from.dimension, to.dimension) || from.temperatureKind !== to.temperatureKind) return null;
+  if (from.conversionKey !== to.conversionKey) return null;
   const title = `${fromName[0].toUpperCase()}${fromName.slice(1)} to ${toName} converter`;
   const id = `convert-${fromSlug}-to-${toSlug}`;
   const absoluteTemperature = from.temperatureKind === 'absolute';
@@ -109,4 +109,8 @@ export const unitConversionCalculators = Object.freeze(groups.flatMap(group => {
   return units.flatMap(from => units.map(to => from.id === to.id ? null : createConversion(group, from, to)).filter(Boolean));
 }));
 
-export const unitConversionGroups = Object.freeze(groups.map(group => Object.freeze({ category: group.category, units: group.units.length })));
+export const unitConversionGroups = Object.freeze(groups.map(group => Object.freeze({
+  category: group.category,
+  units: group.units.length,
+  sampleUnit: group.units[0].split('|')[0],
+})));

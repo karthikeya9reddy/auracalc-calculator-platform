@@ -2,13 +2,12 @@ import { registerServiceWorker } from './offline-registration.mjs';
 import { createSensitivityControl } from './eclipse/sensitivity.mjs';
 import { installWorkspaceNavigation } from './eclipse/workspace-nav.mjs';
 import { listPublicCalculators, listPublicConverters } from '/catalog/public/index.mjs';
+import { unitConversionGroups } from '/catalog/public/unit-conversion-expansion.mjs';
 import { FIELD_DIRECTORY } from '/catalog/field-directory.mjs';
 import {
-  BASE_DIMENSIONS,
   CalculationError,
   convertValue,
   createWorkflowHandoff,
-  dimensionLabel,
   dimensionsEqual,
   executeCalculation,
   getUnit,
@@ -1136,40 +1135,32 @@ function initCalculatorPage() {
   });
 }
 
-function unitGroupKey(unit) {
-  return `${dimensionLabel(unit.dimension)}:${unit.temperatureKind}`;
-}
+function converterQuantities() {
+  const names = new Map(unitConversionGroups.map(({ category, sampleUnit }) => [
+    getUnit(sampleUnit).conversionKey, category.replace(/ conversions$/, ''),
+  ]));
+  for (const [id, name] of [
+    ['m', 'Length'], ['kg', 'Mass'], ['m3', 'Volume'], ['m/s', 'Speed'], ['K', 'Temperature'],
+    ['deltaK', 'Temperature difference'], ['m3/s', 'Volume flow'],
+    ['A', 'Electric current'], ['mol', 'Amount of substance'], ['m4', 'Second moment of area'],
+  ]) names.set(getUnit(id).conversionKey, name);
 
-function unitGroupName(unit) {
-  const dimension = unit.dimension;
-  if (dimensionsEqual(dimension, BASE_DIMENSIONS.length)) return 'Length';
-  if (dimensionsEqual(dimension, BASE_DIMENSIONS.mass)) return 'Mass';
-  if (dimensionsEqual(dimension, BASE_DIMENSIONS.time)) return 'Time';
-  if (dimensionsEqual(dimension, BASE_DIMENSIONS.temperature)) return unit.temperatureKind === 'difference' ? 'Temperature difference' : 'Temperature';
-  if (dimensionsEqual(dimension, BASE_DIMENSIONS.electricCurrent)) return 'Electric current';
-  if (dimensionsEqual(dimension, BASE_DIMENSIONS.planeAngle)) return 'Angle';
-  if (dimensionLabel(dimension) === 'dimensionless') return 'Dimensionless';
-  const names = {
-    'length^2': 'Area', 'length^3': 'Volume', 'length^1·time^-1': 'Speed',
-    'length^1·time^-2': 'Acceleration', 'length^1·mass^1·time^-2': 'Force',
-    'length^-1·mass^1·time^-2': 'Pressure', 'length^2·mass^1·time^-2': 'Energy',
-    'length^2·mass^1·time^-3': 'Power', 'time^-1': 'Frequency',
-    'length^3·time^-1': 'Volume flow',
-  };
-  return names[dimensionLabel(dimension)] || 'Other supported quantity';
+  const groups = new Map();
+  for (const unit of listUnits()) {
+    const key = unit.conversionKey;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(unit);
+  }
+  return [...groups]
+    .filter(([, units]) => units.length > 1)
+    .map(([key, units]) => ({ key, name: names.get(key) || units.map(unit => unit.symbol).join(', '), units }))
+    .sort((left, right) => left.name.localeCompare(right.name, locale));
 }
 
 function initUnitConverter() {
   const runtime = document.querySelector('#unitConverterRuntime');
   if (!runtime) return;
-  const unitMap = listUnits();
-  const groups = new Map();
-  for (const unit of unitMap) {
-    const key = unitGroupKey(unit);
-    if (!groups.has(key)) groups.set(key, { key, name: unitGroupName(unit), units: [] });
-    groups.get(key).units.push(unit);
-  }
-  const groupList = [...groups.values()].sort((left, right) => left.name.localeCompare(right.name, locale));
+  const groupList = converterQuantities();
   const form = node('form', 'unit-converter-form');
   form.noValidate = true;
   const categoryControl = node('div', 'unit-category-control');
@@ -1292,6 +1283,14 @@ function initUnitConverter() {
     }
   }
 
+  function clearConversion(message) {
+    result.querySelector('strong').textContent = '—';
+    resultSummary.textContent = 'Check the number and selected units.';
+    copyResult.disabled = true;
+    save.disabled = exportButton.disabled = true;
+    error.textContent = message;
+  }
+
   function runConversion({ save: shouldSave = false } = {}) {
     error.textContent = '';
     try {
@@ -1323,11 +1322,7 @@ function initUnitConverter() {
       }
       return { inputValue, converted };
     } catch (conversionError) {
-      result.querySelector('strong').textContent = '—';
-      resultSummary.textContent = 'Check the number and selected units.';
-      copyResult.disabled = true;
-      save.disabled = exportButton.disabled = true;
-      error.textContent = conversionError instanceof CalculationError ? conversionError.message : 'This conversion could not be completed.';
+      clearConversion(conversionError instanceof CalculationError ? conversionError.message : 'This conversion could not be completed.');
       return null;
     }
   }
@@ -1347,21 +1342,24 @@ function initUnitConverter() {
   const restoration = takeSessionValue('nexora.restore.v1');
   if (carried && typeof carried.value === 'number' && Number.isFinite(carried.value) && typeof carried.unit === 'string') {
     const targetGroup = groupList.find(group => group.units.some(unit => unit.id === carried.unit));
-    if (targetGroup && targetGroup.units.length > 1) {
+    if (targetGroup) {
       selectGroup(targetGroup.key, carried.unit);
       valueInput.value = formatNumericEntry(carried.value, locale);
       runConversion();
       const provenance = node('p', 'converter-carried', `Value from ${carried.title || 'your calculation'} · ${carried.label || 'result'}. Choose a compatible target unit.`);
       form.prepend(provenance);
-    } else { runConversion(); showToast('The previous result uses a unit this converter cannot accept.'); }
+    } else clearConversion('The previous result has no compatible unit in this converter.');
   } else if (restoration?.kind === 'unit-conversion') {
-    valueInput.value = formatNumericEntry(restoration.rawInputs.value, locale);
-    const targetGroup = groupList.find(group => group.units.some(unit => unit.id === restoration.rawInputs.from));
-    if (targetGroup) selectGroup(targetGroup.key, restoration.rawInputs.from, restoration.rawInputs.to);
-    runConversion();
-    showToast(restoration.methodVersion && restoration.methodVersion !== UNIT_REGISTRY_VERSION
-      ? `Inputs restored from ${restoration.methodVersion}; conversion will use current registry ${UNIT_REGISTRY_VERSION}.`
-      : 'Saved conversion restored.');
+    const { value, from, to } = restoration.rawInputs || {};
+    const targetGroup = groupList.find(group => group.units.some(unit => unit.id === from));
+    if (Number.isFinite(value) && targetGroup?.units.some(unit => unit.id === to)) {
+      valueInput.value = formatNumericEntry(value, locale);
+      selectGroup(targetGroup.key, from, to);
+      runConversion();
+      showToast(restoration.methodVersion && restoration.methodVersion !== UNIT_REGISTRY_VERSION
+        ? `Inputs restored from ${restoration.methodVersion}. The conversion uses registry ${UNIT_REGISTRY_VERSION}.`
+        : 'Saved conversion restored.');
+    } else clearConversion('This saved unit pair is unavailable. Choose a supported pair to start a new conversion.');
   } else runConversion();
   category.addEventListener('change', () => changeCategory(category.value));
   fromSelect.addEventListener('change', () => runConversion());

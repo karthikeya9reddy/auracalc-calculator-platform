@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { BASE_DIMENSIONS, convertValue, divideDimensions, getUnit, listUnits, multiplyDimensions, powerDimension, UNIT_REGISTRY_VERSION } from '../../src/calculation-core/index.mjs';
 
 test('the unit registry is versioned and exposes immutable definitions', () => {
-  assert.equal(UNIT_REGISTRY_VERSION, 'si-core-7');
+  assert.equal(UNIT_REGISTRY_VERSION, 'si-core-8');
   assert.ok(listUnits().length >= 40);
   assert.equal(Object.isFrozen(getUnit('m')), true);
 });
@@ -48,6 +48,10 @@ test('fourth-power beam units, current density, activity, and apparent power kee
   assert.ok(Math.abs(convertValue(1, 'in4', 'm4') - 0.0254 ** 4) < 1e-20);
   assert.deepEqual(getUnit('A/m2').dimension, divideDimensions(BASE_DIMENSIONS.electricCurrent, powerDimension(BASE_DIMENSIONS.length, 2)));
   assert.deepEqual(getUnit('Bq').dimension, powerDimension(BASE_DIMENSIONS.time, -1));
+  assert.throws(() => convertValue(1, 'Hz', 'Bq'), { code: 'QUANTITY_KIND_MISMATCH' });
+  assert.throws(() => convertValue(1, 'Bq', 'Hz'), { code: 'QUANTITY_KIND_MISMATCH' });
+  assert.throws(() => convertValue(1, '1', 'B'), { code: 'QUANTITY_KIND_MISMATCH' });
+  assert.equal(convertValue(1, 'B', 'bit'), 8);
   assert.deepEqual(getUnit('VA').dimension, getUnit('W').dimension);
   assert.equal(convertValue(1, 'VA', 'W'), 1);
 });

@@ -454,6 +454,71 @@ browserCheck('converter Enter converts without saving and locale changes preserv
   assert.equal((await stored()).length, 1);
 });
 
+browserCheck('converter names every available quantity and rejects obsolete incompatible pairs', async ({send, visit, evaluate}) => {
+  await send('Emulation.setDeviceMetricsOverride', {width:360,height:740,deviceScaleFactor:1,mobile:true});
+  await visit('/converters/', '#unitCategory');
+  const directory = await evaluate(`(() => {
+    const category = document.querySelector('#unitCategory');
+    const selectQuantity = name => {
+      category.value = [...category.options].find(option => option.textContent === name).value;
+      category.dispatchEvent(new Event('change', {bubbles:true}));
+    };
+    const values = id => [...document.querySelector('#'+id).options].map(option => option.value);
+    const names = [...category.options].map(option => option.textContent);
+    const visible = document.documentElement.scrollWidth <= innerWidth;
+    selectQuantity('Digital storage');
+    const available = values('unitFrom');
+    for (const [id, unit] of [['unitFrom','MiB'], ['unitTo','MB']]) {
+      const control = document.querySelector('#'+id);
+      control.value = unit;
+      control.dispatchEvent(new Event('change', {bubbles:true}));
+    }
+    const converted = document.querySelector('.unit-result strong').textContent;
+    selectQuantity('Electric current');
+    const current = values('unitFrom');
+    selectQuantity('Amount of substance');
+    const substance = values('unitFrom');
+    return {names, available, converted, visible, current, substance};
+  })()`);
+  assert.equal(new Set(directory.names).size, 38);
+  assert.equal(directory.names.length, 38);
+  assert.ok(directory.names.includes('Heat transfer coefficient'));
+  assert.ok(directory.names.includes('Second moment of area'));
+  assert.ok(!directory.names.includes('Other supported quantity'));
+  assert.ok(!directory.names.includes('Frequency'));
+  assert.ok(directory.available.includes('MiB'));
+  assert.ok(directory.available.includes('bit'));
+  assert.ok(!directory.available.includes('1'));
+  assert.equal(directory.converted, '1.048576 MB');
+  assert.deepEqual(directory.current, ['A','mA']);
+  assert.deepEqual(directory.substance, ['mol','mmol']);
+  assert.equal(directory.visible, true);
+
+  await evaluate(`(() => {
+    window.previousConverter = true;
+    localStorage.setItem('nexora.history.v1', JSON.stringify([{
+      id:'legacy-rate-pair', kind:'unit-conversion', calculatorTitle:'Unit converter', methodVersion:'si-core-7',
+      rawInputs:{value:10, from:'Hz', to:'Bq'}, result:{outputs:{converted:{value:10, unit:'Bq'}}},
+    }]));
+    document.querySelector('#historyButton').click();
+    [...document.querySelectorAll('.history-entry button')]
+      .find(button => button.textContent === 'Restore inputs').click();
+  })()`);
+  await waitFor(() => evaluate("!window.previousConverter && !!document.querySelector('#unitValue')"), 'converter with obsolete saved pair');
+  const rejected = await evaluate(`(() => {
+    const output = document.querySelector('.unit-result strong').textContent;
+    const message = document.querySelector('.unit-error').textContent;
+    const copyDisabled = document.querySelector('.unit-copy-result').disabled;
+    return [output, message, copyDisabled];
+  })()`);
+  assert.equal(rejected[0], '—');
+  assert.match(rejected[1], /saved unit pair is unavailable/);
+  assert.equal(rejected[2], true);
+  const original = await evaluate("JSON.parse(localStorage.getItem('nexora.history.v1'))[0]");
+  assert.deepEqual(original.rawInputs, {value:10, from:'Hz', to:'Bq'});
+  assert.equal(original.result.outputs.converted.unit, 'Bq');
+});
+
 browserCheck('calculator drafts and saved inputs retain their quantities across number formats', async ({visit, evaluate}) => {
   await visit('/calculators/rectangle-area/');
   const run = await evaluate(`(() => {
