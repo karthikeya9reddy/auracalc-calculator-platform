@@ -1,5 +1,6 @@
 .home-page {
   --opening-paper: #fff0c2;
+  --instrument-engraving: url('/eclipse/instrument-engraving.webp');
   --opening-ink: #2e2017;
   --opening-blue: #8c3023;
 }
@@ -132,8 +133,6 @@
   font:700 clamp(22px,3.5vw,55px)/1 var(--display);text-decoration:none;color:inherit;
   padding:.22em .42em;background:var(--cover-label);border-radius:3px}
 .art-convert{background:#e8bb67;color:#142f41;--cover-label:#fff0ce}
-  color:#f4e8d4;background-color:#195165;background-image:repeating-linear-gradient(0deg,transparent 0 12px,currentColor 12px 14px);
-  background-size:14px 100%;background-repeat:no-repeat;border-left:2px solid currentColor}
 .art-studio{background:#6d2a20;color:#ffe8c8;--cover-label:#512117}
 .opening-foot{grid-template-columns:1fr auto 1fr;gap:clamp(8px,2vw,26px)}
 .cover-switch{display:flex;width:max-content;margin:8px 0;padding:3px;gap:2px;background:#f0d691;border-radius:24px}
@@ -628,7 +627,7 @@ html:has(.opening-header .nav-links.open){overflow:hidden}
   justify-items:center;
   padding:clamp(2.5rem,7vw,7rem) var(--gutter) clamp(1.8rem,5vw,5rem);
   border-block:2px solid #4e281a;
-  background:linear-gradient(#f6bc5370,#53332152),url('/eclipse/survey-print.webp') center 56% / cover;
+  background:linear-gradient(#f6bc5370,#53332152),var(--instrument-engraving) center 56% / cover;
 }
 .plate-orbit {
   position:relative;
@@ -708,7 +707,7 @@ html:has(.opening-header .nav-links.open){overflow:hidden}
 }
 .print-gallery .cover-switch button+button {border-left:1px solid #55281c}
 .print-gallery .cover-switch button[aria-pressed=true] {background:#70261b;color:#fff0c1}
-.home-page .print-register {background:#f1c450;color:#8d2e1e}
+
 .home-page .workspace-spread {grid-template-columns:minmax(0,.87fr) minmax(0,1.13fr);border:0;gap:clamp(1rem,3vw,3rem)}
 .home-page .workspace-choices {grid-column:2;grid-row:1}
 .home-page .workspace-preview {grid-column:1;grid-row:1;background:#b34c2f;padding:clamp(.9rem,4vw,4.5rem);border:2px solid #55291b;perspective:950px}
@@ -763,6 +762,259 @@ html:has(.opening-header .nav-links.open){overflow:hidden}
 
 @media(max-width:650px){
   .print-gallery {
-    background-image:linear-gradient(#f6bc5370,#53332152),url('/eclipse/survey-mobile.webp');
+    background-image:linear-gradient(#f6bc5370,#53332152),var(--instrument-engraving);
   }
+}
+
+@media (min-width: 831px) {
+  .home-page .opening-header {
+    display:grid;
+    grid-template-areas: "first second brand third fourth";
+    grid-template-columns:repeat(5,minmax(0,1fr));
+    grid-template-rows:56px;
+    gap:0;
+    justify-content:stretch;
+    min-height:56px;
+    padding:0;
+  }
+  .opening-header .print-chapters {display:contents}
+  .print-chapters a:nth-child(1){grid-area:first}
+  .print-chapters a:nth-child(2){grid-area:second}
+  .print-chapters a:nth-child(3){grid-area:third}
+  .print-chapters a:nth-child(4){grid-area:fourth}
+  .print-chapters a:last-child {border-right:0}
+  .opening-header.site-header .brand {
+    grid-area:brand;
+    align-self:stretch;
+    justify-content:center;
+    width:100%;
+    margin:0;
+    border-inline:1px solid #622d20;
+    border-radius:0;
+    background:#8c3023;
+    color:#fff0c2;
+  }
+  .opening-header .header-actions {
+    position:absolute;
+    top:calc(100% + 8px);
+    right:clamp(8px,2vw,30px);
+    padding:3px;
+    background:var(--opening-paper);
+    border:1px solid #915733;
+  }
+  .opening-frame {height:calc(100svh - 56px)}
+  .opening h1 {
+    align-self:end;
+    padding-bottom:clamp(2.6rem,8svh,8rem);
+  }
+  .opening h1 .opening-phrase {scale:1 1.21;transform-origin:center bottom}
+  .opening-caption {
+    display:flex;
+    justify-content:space-between;
+    margin:0 .45em .4em;
+    color:#882b21;
+    font:700 clamp(.95rem,2.5vw,3.6rem)/1 var(--display);
+    letter-spacing:0;
+    -webkit-text-stroke:1px #3a2116;
+    paint-order:stroke fill;
+    text-shadow:0 0 7px #efc660;
+  }
+}
+.print-foreword,.print-gallery {
+  position:relative;
+}
+.print-foreword::before,.print-gallery::before {
+  content:"";
+  position:absolute;
+  top:-2px;
+  inset-inline:0;
+  height:clamp(10px,2.8vw,42px);
+  pointer-events:none;
+  clip-path:polygon(0 0,100% 0,100% 36%,96% 31%,92% 52%,88% 48%,85% 70%,81% 61%,77% 79%,74% 62%,70% 77%,66% 87%,62% 75%,58% 91%,54% 71%,50% 88%,46% 77%,42% 93%,38% 74%,34% 84%,30% 58%,27% 73%,24% 52%,20% 58%,16% 35%,12% 49%,7% 26%,4% 40%,0 25%);
+}
+.print-foreword::before {background:#e8be49}
+.print-gallery::before {background:#6e271b}
+.foreword-registration {
+  display:flex;
+  justify-content:space-between;
+  gap:.75rem;
+  margin:0 0 clamp(1rem,4.3vw,5rem);
+  font:700 clamp(.92rem,2.6vw,2.35rem)/1 var(--display);
+  text-transform:uppercase;
+}
+.print-foreword h2 {
+  margin:0;
+  text-shadow:0 .045em #321a13;
+}
+.print-gallery {
+  background-position:center 36%;
+}
+.plate-side,.plate-center .art-cover {
+  border-radius:23% 23% 1px 1px / 13% 13% 1px 1px;
+  box-shadow:0 0 0 2px #5f261c,0 15px 30px #301a18bf;
+}
+.plate-center .art-cover > a {border-radius:0}
+.plate-side-left {left:14%}
+.plate-side-right {right:14%}
+.print-register {
+  display:block;
+  height:213svh;
+  overflow:visible;
+  padding:0;
+  font:700 clamp(14rem,105svh,69rem)/.84 var(--display);
+  text-transform:uppercase;
+}
+.print-register-stage {
+  position:sticky;
+  top:56px;
+  overflow:clip;
+  display:grid;
+  align-items:center;
+  min-height:calc(100svh - 56px);
+  background:
+    linear-gradient(#d1a3451f,#5b3c1f53),
+    url('/eclipse/survey-print.webp') center 70% / cover;
+  color:#942c20;
+}
+.print-register-stage > span {
+  display:block;
+  width:max-content;
+  letter-spacing:-.025em;
+  -webkit-text-stroke:clamp(2px,.25vw,5px) #39241b;
+  paint-order:stroke fill;
+  text-shadow:0 .02em #39241b;
+}
+.home-page .workspace-shelf {padding:0}
+.home-page .workspace-spread {
+  grid-template-columns:minmax(0,.4fr) minmax(0,.6fr);
+  gap:0;
+}
+.workspace-chapter {
+  padding:clamp(1.5rem,5vw,6rem) clamp(1rem,4vw,5rem);
+  background:#6b2018;
+  color:#fff0c2;
+}
+.home-page .workspace-chapter h2 {
+  font-size:clamp(2.5rem,7.35vw,9rem);
+  color:inherit;
+}
+.workspace-chapter p {
+  color:#ffda8d;
+  font:700 clamp(1.05rem,2.05vw,2rem)/1.18 var(--display);
+}
+.home-page .workspace-preview {
+  display:grid;
+  align-content:space-between;
+  position:sticky;
+  top:56px;
+  min-height:calc(100svh - 56px);
+  padding:clamp(1.15rem,5vw,6rem) clamp(.85rem,4vw,4rem) 0;
+  border:0;
+  border-inline-end:2px solid #58271a;
+}
+.engraved-specimen {border-radius:22% 22% 0 0 / 15% 15% 0 0}
+.specimen-nav {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  margin:2rem calc(-1 * clamp(.85rem,4vw,4rem)) 0;
+  color:#4a281c;
+  background:#fff1c5;
+  border-top:1px solid #652a1e;
+}
+.specimen-nav a {
+  display:grid;
+  place-items:center;
+  min-height:47px;
+  text-transform:uppercase;
+  font:700 clamp(.9rem,1.65vw,1.45rem)/1 var(--display);
+}
+.specimen-nav a+a {border-left:1px solid #652a1e}
+.specimen-nav a:is(:hover,:focus-visible,[aria-current]) {background:#eabf51;color:#55291d}
+.home-page #fields .field-intro {
+  min-height:clamp(260px,49vw,700px);
+  align-items:end;
+  gap:clamp(1rem,5vw,5rem);
+  padding:clamp(1rem,4vw,4rem);
+  background:
+    linear-gradient(#3b2a1e1a,#59391656),
+    var(--instrument-engraving) center 88% / cover;
+  border:2px solid #662f20;
+}
+.home-page #fields .field-intro h2 {
+  color:#8e2c22;
+  -webkit-text-stroke:2px #382219;
+  paint-order:stroke fill;
+  text-shadow:0 .03em #382219;
+  max-width:12ch;
+}
+.home-page #fields .field-intro .eyebrow {color:#3a2518;background:#ffe9a2;width:max-content;padding:.4rem .6rem}
+.home-page #fields .field-intro .section-note {
+  padding:clamp(.8rem,2vw,2rem);
+  background:#fff0c2;
+  color:#622b20;
+  text-align:start;
+  border:1px solid #652d20;
+}
+.home-page .feedback-section {
+  width:100%;
+  max-width:none;
+  margin-inline:0;
+  padding:clamp(2rem,8vw,9rem) var(--gutter);
+  background:
+    repeating-linear-gradient(138deg,#4c1c164f 1px,transparent 3px 59px),
+    #6b251a;
+}
+.home-page .feedback-section h2 {
+  font-size:clamp(4.5rem,13vw,15rem);
+}
+.home-page .feedback-section h2 span:last-child {font-size:.68em}
+@media (min-width:1000px) {.home-page .feedback-section h2 {white-space:nowrap}}
+.home-page .site-footer {
+  background:
+    linear-gradient(#fff0c2eb,#fff0c2eb),
+    url('/eclipse/survey-print.webp') center 94% / cover;
+}
+@media(max-width:830px) {
+  .print-register {height:auto;font-size:clamp(3rem,16vw,10rem)}
+  .print-register-stage {position:relative;top:auto;min-height:210px}
+  .print-register-stage > span {max-width:100%;font-size:.74em;margin-inline:auto;white-space:normal}
+  .home-page .workspace-spread {grid-template-columns:1fr}
+  .home-page .workspace-preview {position:relative;top:auto;min-height:0}
+  .home-page .workspace-choices {grid-row:2}
+  .home-page .feedback-section h2 {font-size:clamp(4rem,19vw,8rem)}
+}
+@media(max-width:650px) {
+  .home-page {--instrument-engraving:url('/eclipse/instrument-engraving-mobile.webp')}
+  .home-page #fields .field-intro {background-image:linear-gradient(#3b2a1e1a,#59391656),var(--instrument-engraving)}
+  .print-register-stage {
+    background-image:linear-gradient(#d1a3451f,#5b3c1f53),url('/eclipse/survey-mobile.webp');
+  }
+  .home-page .site-footer {
+    background-image:linear-gradient(#fff0c2eb,#fff0c2eb),url('/eclipse/survey-mobile.webp');
+  }
+}
+
+.chapter-wipe {
+  position:fixed;
+  z-index:58;
+  inset:0;
+  pointer-events:none;
+  border-bottom:clamp(12px,4vh,48px) solid #fff0c2;
+  background:#8c3023;
+  animation:chapter-wipe .58s cubic-bezier(.68,.05,.2,1) both;
+}
+@keyframes chapter-wipe {
+  0% {transform:translateY(-103%)}
+  43% {transform:translateY(0)}
+  57% {transform:translateY(0)}
+  100% {transform:translateY(103%)}
+}
+.workspace-choices .shelf-row {scroll-margin-top:2rem}
+@media(prefers-reduced-motion:reduce), (pointer:coarse) {
+  .print-register {height:auto;font-size:clamp(3rem,15vw,15rem)}
+  .print-register-stage {position:relative;top:auto;min-height:clamp(200px,42vh,460px)}
+  .print-register-stage > span {max-width:100%;margin-inline:auto;white-space:normal}
+}
+@media(prefers-reduced-motion:reduce) {
+  .chapter-wipe {display:none}
 }

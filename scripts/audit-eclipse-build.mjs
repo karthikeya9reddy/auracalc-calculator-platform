@@ -107,7 +107,7 @@ for (const path of assets) {
 }
 const deployedHome = await readFile(join(root, 'index.html'), 'utf8');
 for (const path of [...localScripts, ...localStyles]) await readFile(join(root, path));
-for (const name of ['survey-print.webp', 'survey-mobile.webp']) {
+for (const name of ['survey-print.webp', 'survey-mobile.webp', 'instrument-engraving.webp', 'instrument-engraving-mobile.webp']) {
   const bytes = await readFile(join(root, 'eclipse', name));
   assert.ok(bytes.length < 120 * 1024, name + ' exceeds the homepage artwork budget');
   assert.equal(bytes.toString('ascii', 8, 12), 'WEBP');

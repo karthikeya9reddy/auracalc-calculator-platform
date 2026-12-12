@@ -146,11 +146,16 @@ if (!CSS.supports('animation-timeline:view()') && 'IntersectionObserver' in wind
 
 const shelfPreview = document.querySelector('.workspace-preview');
 const shelfRows = [...document.querySelectorAll('.workspace-choices a')];
+const shelfLinks = [...shelfPreview.querySelectorAll('.specimen-nav a')];
 const shelfScenes = ['measure','studio','convert'];
 function showWorkspace(row) {
   const index = shelfRows.indexOf(row);
   if (index < 0 || shelfPreview.dataset.scene === shelfScenes[index]) return;
   shelfPreview.dataset.scene = shelfScenes[index];
+  for (const [position, link] of shelfLinks.entries()) {
+    if (position === index) link.setAttribute('aria-current', 'location');
+    else link.removeAttribute('aria-current');
+  }
   const glyph = shelfPreview.querySelector('.specimen-glyph');
   glyph.textContent = ['∠', 'ƒ', '⇄'][index];
   if (motion.matches) {
@@ -162,6 +167,9 @@ function showWorkspace(row) {
 for(const row of shelfRows){
   row.addEventListener('pointerenter',()=>showWorkspace(row));
   row.addEventListener('focus',()=>showWorkspace(row));
+}
+for (const [index, link] of shelfLinks.entries()) {
+  link.addEventListener('click', () => showWorkspace(shelfRows[index]));
 }
 if(shelfPreview && 'IntersectionObserver' in window){
   const shelfObserver = new IntersectionObserver(entries=>{
@@ -225,11 +233,16 @@ async function registerScrollScenes() {
       rotateY: 53, xPercent: 10, ease: 'none',
       scrollTrigger: { trigger: stage, start: 'top bottom', end: 'bottom top', scrub: .4 },
     });
+    gsap.fromTo('.plate-center', { yPercent: 12, z: -80 }, {
+      yPercent: -10, z: 64, ease: 'none',
+      scrollTrigger: { trigger: stage, start: 'top bottom', end: 'bottom top', scrub: .4 },
+    });
     const register = document.querySelector('.print-register');
-    gsap.fromTo(register.firstElementChild, { xPercent: 18 }, {
-      xPercent: -18,
+    const registerWord = register.querySelector('.print-register-stage > span');
+    gsap.fromTo(registerWord, { x: 0 }, {
+      x: () => Math.min(0, register.clientWidth - registerWord.offsetWidth),
       ease: 'none',
-      scrollTrigger: { trigger: register, start: 'top bottom', end: 'bottom top', scrub: .4 },
+      scrollTrigger: { trigger: register, start: 'top top', end: 'bottom bottom', scrub: .36, invalidateOnRefresh: true },
     });
   }, document.querySelector('main'));
 }
@@ -259,3 +272,21 @@ window.addEventListener('pagehide', () => {
 });
 window.addEventListener('pageshow', watchScrollScenes);
 watchScrollScenes();
+
+const chapterNavigation = document.querySelector('.print-chapters');
+let chapterWipe;
+chapterNavigation?.addEventListener('click', event => {
+  const link = event.target.closest('a[href^="#"]');
+  if (!link || event.button !== 0 || event.metaKey || event.ctrlKey ||
+      event.altKey || event.shiftKey || !motion.matches) return;
+  chapterWipe?.remove();
+  const curtain = document.createElement('div');
+  curtain.className = 'chapter-wipe';
+  curtain.setAttribute('aria-hidden', 'true');
+  document.body.append(curtain);
+  chapterWipe = curtain;
+  curtain.addEventListener('animationend', () => curtain.remove(), { once: true });
+});
+motion.addEventListener('change', () => {
+  if (!motion.matches) chapterWipe?.remove();
+});

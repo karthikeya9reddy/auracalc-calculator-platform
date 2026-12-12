@@ -86,3 +86,11 @@ The existing automated suite completed with 262 passes on the first redesign can
 An intermediate mobile Lighthouse run after artwork compression and deferred motion measured 3.29 seconds LCP and 2.87 seconds TBT. This was a local lab run before the final plate sequence. It does not clear the performance gate.
 
 This is a local experiment candidate. The existing production release verdict and physical-device, field-performance, and indexing limitations still apply. The audit did not change production configuration.
+
+### Paired recording review
+
+The 92.7-second recording is a desktop website presentation. The review paired twelve representative composition and interaction states against the real AuraCalc browser output and inspected denser frame windows around the animated transitions. The recording has no direct counterpart for the calculator forms, converter inputs, Formula Studio, measurement modes or recovery pages. Those families were assessed using the same chapter typography, controls and paper treatment, with separate browser and layout checks.
+
+The largest corrections were the contiguous five-cell masthead, the lower split-caption cover, torn chapter edges, three perspective plates, the oversized horizontal word passage, a 40/60 workspace split with a pinned specimen, and a red in-page navigation wipe. The fixed workspace links still use normal fragment navigation and keyboard focus. Calculator logic, histories and data handoffs continue to use the existing implementations. Reduced-motion users receive the static chapter composition. The instrument engraving is original generated AuraCalc artwork, stored as 115,220-byte and 44,126-byte desktop and phone WebPs. The recording, extracted reference frames and comparison gallery stay outside the deployable site.
+
+The four targeted browser regressions passed. Chrome also visited sixteen representative page routes across desktop and phone layouts, including measurement, scientific, converter, information and recovery pages. Results on production indexing, real-device tracking and field performance remain outside this local visual comparison.

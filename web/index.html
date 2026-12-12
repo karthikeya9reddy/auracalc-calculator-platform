@@ -30,7 +30,7 @@
         <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 34 34"><path d="M7 4h20v5H12v5h11v5H12v5h15v5H7V4Z" /></svg></span>
         <span>AuraCalc</span>
       </a>
-      <nav class="print-chapters" aria-label="Page chapters"><a href="#explore">Tools</a><a href="#workspaces">Workspaces</a><a href="#fields">Fields</a></nav>
+      <nav class="print-chapters" aria-label="Page chapters"><a href="#explore">Tools</a><a href="#workspaces">Workspaces</a><a href="#fields">Fields</a><a href="#feedback">Feedback</a></nav>
       <nav class="nav-links" id="main-navigation" aria-label="Main navigation">
 
         <a href="#explore">Tools</a>
@@ -59,7 +59,7 @@
 
     <main id="main" tabindex="-1">
       <section class="opening" id="top" aria-labelledby="hero-title">
-        <h1 id="hero-title"><span class="opening-caption">For everyday questions and technical work</span><span class="opening-phrase">Calculators.</span></h1>
+        <h1 id="hero-title"><span class="opening-caption"><span>For everyday questions</span> <span>and technical work</span></span><span class="opening-phrase">Calculators.</span></h1>
         <div class="opening-frame" aria-hidden="true">
           <picture><source media="(max-width: 650px)" srcset="/eclipse/survey-mobile.webp"><img src="/eclipse/survey-print.webp" alt="" width="960" height="640" fetchpriority="high"></picture>
         </div>
@@ -73,6 +73,7 @@
 
 
       <section class="print-foreword" aria-labelledby="foreword-title">
+        <div class="foreword-registration" aria-hidden="true"><span>Measure.</span><span>Calculate.</span><span>Check.</span></div>
         <h2 id="foreword-title"><span>Measure.</span><span>Calculate.</span><span>Check the method.</span></h2>
         <p>Find a tool by what you know. See how the answer was made.</p>
       </section>
@@ -101,25 +102,27 @@
         </div>
       </section>
 
-      <div class="print-register" aria-hidden="true"><span>× &nbsp; ÷ &nbsp; √ &nbsp; ∠ &nbsp; =</span></div>
+      <div class="print-register" aria-hidden="true"><div class="print-register-stage"><span>Workspaces</span></div></div>
       <section class="workspace-shelf" id="workspaces" aria-labelledby="workspaces-title">
-        <h2 id="workspaces-title">Choose a workspace</h2>
         <div class="workspace-spread">
-          <div class="workspace-choices"><a class="shelf-row shelf-measure" href="/measure/">
+          <div class="workspace-choices">
+          <header class="workspace-chapter"><h2 id="workspaces-title">Choose a workspace</h2><p>Measure a quantity, convert a unit, or build your own formula.</p></header>
+          <a class="shelf-row shelf-measure" id="workspace-measure" href="/measure/">
           <strong>Measurement Lab</strong>
           <span class="shelf-description">Measure a photo using an object of known length.</span><span class="shelf-arrow" aria-hidden="true">↗</span>
         </a>
-        <a class="shelf-row shelf-studio" href="/builder/">
+        <a class="shelf-row shelf-studio" id="workspace-studio" href="/builder/">
           <strong>Formula Studio</strong>
           <span class="shelf-description">Build your own formula and compare what happens when a value changes.</span><span class="shelf-arrow" aria-hidden="true">↗</span>
         </a>
-        <a class="shelf-row shelf-convert" href="/converters/">
+        <a class="shelf-row shelf-convert" id="workspace-convert" href="/converters/">
           <strong>Unit converters</strong>
           <span class="shelf-description">See the same length, mass, or temperature in another unit.</span><span class="shelf-arrow" aria-hidden="true">↗</span>
         </a>
 </div>
-          <div class="workspace-preview" data-scene="measure" aria-hidden="true">
-            <div class="engraved-specimen"><span class="specimen-ring"></span><span class="specimen-glyph">∠</span></div>
+          <div class="workspace-preview" data-scene="measure">
+            <div class="engraved-specimen" aria-hidden="true"><span class="specimen-ring"></span><span class="specimen-glyph">∠</span></div>
+            <nav class="specimen-nav" aria-label="Workspace chapters"><a href="#workspace-measure" aria-current="location">Measure</a><a href="#workspace-studio">Build</a><a href="#workspace-convert">Convert</a></nav>
           </div>
         </div>
       </section>
@@ -204,7 +207,7 @@
 
 
 
-      <section class="feedback-section" id="feedback" aria-labelledby="feedback-title" data-scroll-reveal><div><p class="eyebrow">HELP SHAPE THE LIBRARY</p><h2 id="feedback-title">What should we build next?</h2><p id="feedback-privacy">Suggest a missing tool, report a confusing step, or flag a possible issue. Email opens your mail app with this report ready to review and send. You can also save a private draft here.</p></div><form class="feedback-form" id="feedbackForm" aria-describedby="feedback-privacy"><label for="feedbackType">Feedback type</label><select id="feedbackType" required><option value="" selected disabled>Choose a feedback type</option><option value="idea">Suggest a tool or field</option><option value="usability">Something was confusing</option><option value="calculation">Possible calculation issue</option><option value="accessibility">Accessibility issue</option></select><label for="feedbackMessage">Your feedback</label><textarea id="feedbackMessage" rows="3" maxlength="1200" required placeholder="Tell us what you were trying to do…"></textarea><div class="feedback-actions"><button type="button" id="sendFeedback" class="button button-primary" hidden>Send to AuraCalc</button><a class="button button-primary" id="emailFeedback" href="mailto:ammulukarthik9@gmail.com">Email feedback</a><button class="button button-quiet" type="submit">Save on this device</button><button class="button button-quiet" id="exportFeedback" type="button">Export feedback</button></div><p class="form-status" id="feedbackStatus" role="status"></p></form></section>
+      <section class="feedback-section" id="feedback" aria-labelledby="feedback-title" data-scroll-reveal><div><p class="eyebrow">HELP SHAPE THE LIBRARY</p><h2 id="feedback-title"><span>Tell</span> <span>us.</span></h2><p id="feedback-privacy">Suggest a missing tool, report a confusing step, or flag a possible issue. Email opens your mail app with this report ready to review and send. You can also save a private draft here.</p></div><form class="feedback-form" id="feedbackForm" aria-describedby="feedback-privacy"><label for="feedbackType">Feedback type</label><select id="feedbackType" required><option value="" selected disabled>Choose a feedback type</option><option value="idea">Suggest a tool or field</option><option value="usability">Something was confusing</option><option value="calculation">Possible calculation issue</option><option value="accessibility">Accessibility issue</option></select><label for="feedbackMessage">Your feedback</label><textarea id="feedbackMessage" rows="3" maxlength="1200" required placeholder="Tell us what you were trying to do…"></textarea><div class="feedback-actions"><button type="button" id="sendFeedback" class="button button-primary" hidden>Send to AuraCalc</button><a class="button button-primary" id="emailFeedback" href="mailto:ammulukarthik9@gmail.com">Email feedback</a><button class="button button-quiet" type="submit">Save on this device</button><button class="button button-quiet" id="exportFeedback" type="button">Export feedback</button></div><p class="form-status" id="feedbackStatus" role="status"></p></form></section>
     </main>
 
     <footer class="site-footer"><a class="brand" href="#top" aria-label="AuraCalc home"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 34 34"><path d="M7 4h20v5H12v5h11v5H12v5h15v5H7V4Z" /></svg></span><span>AuraCalc</span></a><a href="/fields/">Fields</a><a href="/builder/">Formula Studio</a><a href="/measure/">Measurement Lab</a><a href="/about/">About &amp; privacy</a><small>Early public-site foundation · Tools should be used within their documented scope.</small></footer>
