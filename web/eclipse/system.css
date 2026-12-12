@@ -9,7 +9,7 @@
   --pearl:#2e2017;--fog:#59412f;--glacier:#6a2e20;--copper:#8c3023;--deep:#fff9ea;
   --ink:var(--pearl);--muted:var(--fog);--line:var(--rule);--paper:var(--ground);--surface:var(--plate);
   --lime:var(--copper);--cyan:var(--glacier);--violet:#554b78;--orange:var(--copper);--pink:#833347;
-  --stroke:var(--rule);--ink-soft:var(--fog);--surface-soft:var(--raised);--stroke-strong:#66787b;
+  --stroke:var(--rule);--ink-soft:var(--fog);--surface-soft:var(--raised);--stroke-strong:#876c47;
   --sans:'DM Sans','Segoe UI',sans-serif;--display:'Barlow Condensed','Arial Narrow',var(--sans);--numbers:'Cascadia Mono',Consolas,monospace;
   --ease:cubic-bezier(.2,.8,.2,1);--gutter:clamp(18px,5vw,84px);
   font-family:var(--sans);background:var(--ground);color:var(--ink);scroll-padding-top:88px;
@@ -60,7 +60,7 @@ button:disabled{cursor:default;opacity:.58}
 }
 .search-bar-wrap:focus-within,.converter-directory-search:focus-within{border-color:var(--glacier)}
 .search-bar-wrap input,.converter-directory-search input{font:450 clamp(16px,1.5vw,22px)/1.3 var(--sans);color:var(--ink);background:transparent}
-input::placeholder,textarea::placeholder{color:#516970}
+input::placeholder,textarea::placeholder{color:#6c5439}
 .search-count,.search-description,.catalog-truth,.catalog-pagination,.field-toolbar{color:var(--fog)}
 .category,.favorite-filter,.field-tag-link,.converter-quick-category,.button-quiet,.button-secondary,.measure-button-secondary{
   background:var(--plate);color:var(--fog);border:1px solid var(--rule);border-radius:5px;box-shadow:none;font:550 14px var(--sans)
@@ -116,7 +116,7 @@ input::placeholder,textarea::placeholder{color:#516970}
 .runtime-card-heading p,.result-empty p,.field-help,.method-source,.dialog-description,.history-setting small,.breadcrumbs,.breadcrumbs a{color:var(--fog)}
 .breadcrumbs,.measure-breadcrumb{font:500 13px/1.4 var(--sans)}
 :where(.quantity-control,.unit-category-control,.unit-row,.currency-card,.studio-editor,.studio-sweep,.feedback-form,.measure-panel,.input-assistant-panel,.output-unit-control,.field-directory-controls) :is(input:not([type=checkbox],[type=range],[type=file]),select,textarea){
-  background:#fbfcff;border:1px solid #596e73;color:var(--pearl);border-radius:4px;font:450 16px/1.35 var(--sans);min-height:44px
+  background:#fff8df;border:1px solid #917348;color:var(--pearl);border-radius:4px;font:450 16px/1.35 var(--sans);min-height:44px
 }
 .quantity-control input,.unit-row input,.result-main strong,.unit-result strong,.currency-result strong,.studio-result>strong,.measurement-output strong{font-variant-numeric:lining-nums tabular-nums}
 .result-card,.studio-result,.currency-result,.unit-result,.measurement-output{border-top:3px solid var(--copper);background:var(--seafoam)}
@@ -125,7 +125,7 @@ input::placeholder,textarea::placeholder{color:#516970}
 .result-empty strong,.result-main strong,.unit-result strong,.currency-result strong,.studio-result>strong,.measurement-output strong{color:var(--copper)}
 .result-main strong,.unit-result strong,.studio-result>strong{font:500 clamp(30px,3.6vw,58px)/1.12 var(--numbers);letter-spacing:-.065em;overflow-wrap:anywhere}
 .tool-page .result-main,.result-subitem,.history-entry,.history-setting,.notebook-row,.studio-saved,.scenario-tile,.method-source,.unit-row,.measure-mode,.converter-directory-card{
-  background:#e9eff6;border:1px solid var(--rule);border-radius:5px;color:var(--ink)
+  background:#f7edc4;border:1px solid var(--rule);border-radius:5px;color:var(--ink)
 }
 .tool-page .result-main{padding:18px;border-inline-start:2px solid var(--copper)}
 .tool-method-info,.converter-directory,.tool-field-links,.studio-compare,.studio-sweep{margin-block:24px}
@@ -137,14 +137,14 @@ input::placeholder,textarea::placeholder{color:#516970}
 .unit-result,.currency-result{padding:clamp(18px,2vw,32px);border-radius:5px}
 .unit-row{align-items:start}
 .history-entry-summary,.result-main-label,.history-setting strong,.unit-result-label{color:var(--glacier)}
-.app-dialog::backdrop,.tool-dialog::backdrop,.input-assistant-dialog::backdrop{background:#071016cf}
+.app-dialog::backdrop,.tool-dialog::backdrop,.input-assistant-dialog::backdrop{background:#342218bf}
 .studio-hero h1 br,.measure-intro h1 br{display:none}
 .studio-grid{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr)}
 #builder-formula{border-inline-start:3px solid var(--copper);font:19px var(--numbers);color:var(--glacier)}
 .studio-section-head span,.studio-empty,.studio-note,.studio-result>p,.studio-formula-help,.measure-limit{color:var(--fog)}
 .studio-result summary,.measure-eyebrow{color:var(--glacier)}
-.measure-workspace{gap:20px}.measure-mode.active,.measure-mode[aria-selected=true]{background:#cad8f4;color:var(--pearl);border-color:var(--glacier)}
-.measurement-stage{background:#111b20;border:1px dashed #698189}
+.measure-workspace{gap:20px}.measure-mode.active,.measure-mode[aria-selected=true]{background:#edd386;color:var(--pearl);border-color:var(--glacier)}
+.measurement-stage{background:#34291f;border:1px dashed #a38655}
 .measure-mode small,.measure-limit span,.measure-view-panel label{color:var(--fog)}
 .field-directory-grid,.field-tool-grid{gap:9px}.field-directory-card,.field-tool-card{padding:19px}
 .field-directory-card:hover,.field-tool-card:hover,.field-card:hover,.converter-directory-link:hover{background:var(--raised);color:var(--pearl)}
@@ -264,7 +264,7 @@ input::placeholder,textarea::placeholder{color:#516970}
 .index-layout .topic-family-count,.index-layout .topic-chip-count{color:var(--fog);font-size:.75rem;white-space:nowrap;font-variant-numeric:tabular-nums}
 .index-layout .topic-family-choices{padding:5px 9px 9px;border-top:1px solid var(--rule)}
 .index-layout .topic-panel .topic-chip{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px;padding:7px 9px;white-space:normal;overflow-wrap:anywhere;width:100%;text-align:start}
-.index-layout .topic-search{background:#edf4f4;color:var(--ink);border-color:#849da8}
+.index-layout .topic-search{background:#fff4d2;color:var(--ink);border-color:#a58757}
 .index-layout .topic-result,.index-layout .topic-search-label{color:var(--fog)}
 .search-result-group{border:1px solid var(--rule);background:var(--plate);color:var(--ink);border-radius:5px;padding:16px}
 .search-result-links a{border:1px solid var(--rule);background:var(--ground);color:var(--glacier);border-radius:4px}
@@ -364,13 +364,13 @@ button, .calc-card, .field-card, .workspace-sections a { touch-action:manipulati
 .result-card details summary, .result-card li a, .method-source li a,
 .result-card .handoff-chooser summary {color:var(--glacier)}
 .button-danger {background:#f8e8e1;color:#873417;border:1px solid #b67b66}
-.speedometer {background:#13263a;color:#f2f6ff}
-.speedometer .measure-eyebrow, .speedometer label, #speed-unit-label {color:#c7d8ef}
+.speedometer {background:#303b29;color:#fff6de}
+.speedometer .measure-eyebrow, .speedometer label, #speed-unit-label {color:#eed9a4}
 #speed-value {color:#ffd1a0}
 
 .converter-directory-heading p, .measure-panel-heading p, .measure-tools p,
 .field-page-hero p, .measure-panel p {color:var(--fog)}
-.speedometer #speed-status {color:#d3dfeb}
+.speedometer #speed-status {color:#f0dfb7}
 .measure-panel .scale-record {background:var(--raised);color:var(--ink);border-color:var(--rule)}
 
 .tool-preview summary {cursor:pointer;font-weight:650}
@@ -466,21 +466,43 @@ button, .calc-card, .field-card, .workspace-sections a { touch-action:manipulati
   }
 }
 
-/* Give the whole reading surface a changing horizon. The fixed ink layer is
-   behind main content, so forms and links keep their native scrolling. */
+/* One noninteractive sheet sits behind the reading column. The artwork,
+   paper and engraved axes move as a single layer on scroll. */
 @media screen {
-  body:has(main){background:linear-gradient(164deg,#fff1c3 0%,#f5e3a5 28%,#f6e4b5 65%,#ecd096 100%)}
-  body:has(main) .site-shell{background:transparent}
-  body:has(main) main{isolation:isolate}
-  body:has(main) main::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
-    background:linear-gradient(153deg,transparent 0 32%,#a1a16b32 32% 44%,#bca87335 44% 51%,transparent 51% 72%,#b6502030 72% 80%,transparent 80%)}
+  :root {
+    --wallpaper-image:url('/eclipse/instrument-engraving.webp');
+    --wallpaper-paper:#fff0c6;
+  }
+  body:has(main) {
+    background:repeating-linear-gradient(0deg,transparent 0 30px,#a47c3817 31px 32px),var(--wallpaper-paper);
+  }
+  body:has(main) .site-shell {background:transparent}
+  body:has(main) main {isolation:isolate}
+  body:has(main) main::before {
+    content:"";
+    position:fixed;
+    inset:-7vh -3vw;
+    z-index:-1;
+    pointer-events:none;
+    background:
+      radial-gradient(ellipse at 90% 94%,#fff0c692 7%,#fff0c6db 44%,#fff0c6 73%),
+      var(--wallpaper-image) center 58% / cover no-repeat;
+    opacity:.68;
+  }
   .workspace-sections a[aria-current=location]{color:var(--copper)}
   .workspace-sections a[aria-current=location]::after{transform:scaleX(1)}
 }
+@media screen and (max-width:700px) {
+  :root {--wallpaper-image:url('/eclipse/instrument-engraving-mobile.webp')}
+  body:has(main) main::before {
+    background-position:60% 60%;
+    opacity:.53;
+  }
+}
 @media screen and (prefers-reduced-motion:no-preference){
   @supports(animation-timeline:scroll()){
-    body:has(main) main::before{inset:-28% 0;animation:reading-horizon linear both;animation-timeline:scroll(root)}
-    @keyframes reading-horizon{0%{transform:translateY(14%)}55%{transform:translateY(-4%)}100%{transform:translateY(-16%)}}
+    body:has(main) main::before{animation:reading-horizon linear both;animation-timeline:scroll(root);will-change:transform}
+    @keyframes reading-horizon{0%{transform:translate3d(1.5vw,5vh,0)}100%{transform:translate3d(-1.5vw,-5vh,0)}}
     body:has(main) :is(.site-header,.measure-header)::after{content:"";position:absolute;inset:auto 0 0;height:2px;
       background:linear-gradient(90deg,var(--tide),var(--ochre),var(--clay));pointer-events:none;transform-origin:left;
       animation:reading-distance linear both;animation-timeline:scroll(root)}
@@ -510,19 +532,19 @@ body :is(.button-primary,.run-button,.measure-button-primary,.search-mini):not(:
   body :is(.button-primary,.run-button,.measure-button-primary,.search-mini):not(:disabled)::before{
     transition:clip-path .42s cubic-bezier(.22,.85,.23,1)}
   body :is(.button-primary,.run-button,.measure-button-primary,.search-mini):not(:disabled)::after{transition:transform .22s var(--ease)}
-  body :is(.button-primary,.run-button,.measure-button-primary,.search-mini):not(:disabled):active{scale:.97}
+  body :is(.button-primary,.run-button,.measure-button-primary,.search-mini):not(:disabled):active{translate:0 2px}
   body :is(.button-primary,.run-button,.measure-button-primary,.search-mini):not(:disabled):active::after{transition-duration:.07s}
   @supports(animation-timeline:view()){
     :is(.tool-method-info,.converter-directory,.studio-compare,.measure-how){position:relative;isolation:isolate}
     :is(.tool-method-info,.converter-directory,.studio-compare,.measure-how)::before{content:"";position:absolute;inset:0;
       z-index:-1;pointer-events:none;background:linear-gradient(115deg,#fff0c4 0 58%,#f5d783 58% 73%,#e7e7c4 73%);
       animation:uncover-method linear both;animation-timeline:view();animation-range:entry 0% entry 85%}
-    @keyframes uncover-method{from{clip-path:polygon(0 0,0 0,0 100%,0 100%)}to{clip-path:polygon(0 0,112% 0,100% 100%,0 100%)}}
+    @keyframes uncover-method{from{opacity:.2;transform:translateY(5px)}to{opacity:1;transform:none}}
   }
 }
 .tool-page .currency-context-control{background:#f9ebbb;border:1px solid #a99268}
-.tool-page .currency-context-copy label{color:#193e4d}
-.tool-page .currency-context-copy small,.tool-page .currency-context-note{color:#38545d}
+.tool-page .currency-context-copy label{color:#59412f}
+.tool-page .currency-context-copy small,.tool-page .currency-context-note{color:#59412f}
 .tool-page .currency-context-control select{background:#fff7db;color:#362719;border-color:#8e7553}
 #historyDialog .history-list .history-empty{background:#f7ebc1;border-color:#9b815b;color:#59412f}
 @media(prefers-reduced-motion:no-preference){
@@ -533,7 +555,7 @@ body :is(.button-primary,.run-button,.measure-button-primary,.search-mini):not(:
  .unit-converter-form .swap-units:active{transform:rotate(12deg)}
 }
 .converter-directory .directory-group{padding:clamp(16px,2vw,28px)}
-.converter-directory .directory-links a{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;color:#185266;border-radius:3px}
+.converter-directory .directory-links a{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;color:#4d291c;border-radius:3px}
 .converter-directory .directory-links a::after{content:"↗";font-size:17px;color:#86472c;opacity:0}
 .converter-directory .directory-links a:is(:hover,:focus-visible){background:#f5d981;color:#402819;text-decoration:none;box-shadow:inset 3px 0 #b46742}
 .converter-directory .directory-links a:is(:hover,:focus-visible)::after{opacity:1}
@@ -556,7 +578,7 @@ body :is(.button-primary,.run-button,.measure-button-primary,.search-mini):not(:
     animation:chapter-heading linear both;animation-timeline:view();animation-range:entry 0% entry 100%}
   :where(main section,main article)>:is(header,.section-intro) p,:where(.workflow-section,.feedback-section)>div>h2{
     animation:chapter-copy linear both;animation-timeline:view();animation-range:entry 0% entry 100%}
-  @keyframes chapter-heading{from{transform:translateY(.19em);clip-path:inset(0 0 15% 0)}to{transform:none;clip-path:inset(-.15em)}}
+  @keyframes chapter-heading{from{transform:translateY(.19em);opacity:.8}to{transform:none;opacity:1}}
   @keyframes chapter-copy{from{transform:translateY(.42em)}to{transform:none}}
  }
 }
@@ -618,4 +640,94 @@ body :is(.button-primary,.run-button,.measure-button-primary,.search-mini):not(:
   :is(.calculator-form-card,.unit-converter-card,.studio-editor,.measure-panel,.result-card,.converter-directory,.tool-method-info) {
     border-radius:0;
   }
+}
+
+/* Shared press treatment for actions and navigation across the tool families. */
+@media screen {
+  :root {
+    --action-rule:#987044;
+    --action-paper:#fff4d2;
+    --action-hover:#f1cb68;
+    --action-ink:#4d291c;
+    --action-press:#7f3023;
+    --press-ease:cubic-bezier(.21,.78,.18,1);
+  }
+  :is(.button,.run-button,.measure-button,.measure-mode,.converter-quick-category,
+      .icon-action,.mobile-menu-button,.studio-text-button,.inspect-tool) {
+    border-radius:2px;
+  }
+  :is(.button,.run-button,.measure-button):not(.icon-action) {
+    font-weight:750;
+    letter-spacing:.005em;
+  }
+  :is(.button-quiet,.button-secondary,.measure-button-secondary,.inspect-tool,
+      .converter-quick-category) {
+    background:var(--action-paper);
+    border-color:var(--action-rule);
+    color:var(--action-ink);
+  }
+  :is(.button-quiet,.button-secondary,.measure-button-secondary,.inspect-tool,
+      .converter-quick-category):not(:disabled):is(:hover,:focus-visible) {
+    background:var(--action-hover);
+    border-color:var(--action-press);
+    color:var(--action-ink);
+  }
+  :is(.converter-quick-category,.measure-mode):is([aria-pressed=true],.active) {
+    background:var(--action-press);
+    border-color:var(--action-press);
+    color:var(--plate);
+  }
+  :is(.converter-quick-category,.measure-mode):is([aria-pressed=true],.active) :is(strong,span) {
+    color:inherit;
+  }
+  :is(.measure-mode,.workspace-sections a,.history-entry,.directory-links a,
+      .field-tool-card,.studio-template,.catalog-view button,.favorite-filter) {
+    outline-offset:3px;
+  }
+  :is(.measure-mode,.directory-links a,.field-tool-card,.history-entry):is(:hover,:focus-visible) {
+    border-color:var(--action-press);
+  }
+  :is(.calculator-form-card,.unit-converter-card,.currency-card,.studio-editor,.studio-library,
+      .tool-method-info,.converter-directory,.measure-panel,.measure-how,.app-dialog,
+      .tool-dialog,.input-assistant-dialog) {
+    border-color:var(--action-rule);
+    border-radius:2px;
+  }
+  :is(.tool-method-info,.measure-how,.converter-directory,.studio-library) h2,
+  :is(.studio-editor,.calculator-form-card,.unit-converter-card,.measure-panel) :is(h2,h3),
+  :is(.dialog-heading,.transfer-heading) h2 {
+    color:var(--action-ink);
+    font-family:var(--display);
+    letter-spacing:-.022em;
+  }
+  :is(.quantity-control,.dimension,.studio-editor,.measure-panel,.unit-converter-form,
+      .currency-card,.feedback-form) :is(input:not([type=range]):not([type=checkbox]),select,textarea) {
+    background:var(--action-paper);
+    border-color:var(--action-rule);
+    border-radius:2px;
+  }
+  :is(.quantity-control,.dimension,.studio-editor,.measure-panel,.unit-converter-form,
+      .currency-card,.feedback-form) :is(input,select,textarea):focus-visible {
+    border-color:var(--action-press);
+    outline-color:var(--action-press);
+  }
+  .converter-directory .directory-links a {color:var(--action-ink)}
+  .tool-page :is(.currency-context-copy label,.currency-context-copy small,.currency-context-note) {color:var(--fog)}
+  :is(.app-dialog,.tool-dialog,.input-assistant-dialog)::backdrop {
+    background:#342218bf;
+    backdrop-filter:none;
+  }
+}
+@media screen and (prefers-reduced-motion:no-preference) {
+  :is(.button,.run-button,.measure-button,.measure-mode,.converter-quick-category,
+      .icon-action,.inspect-tool):not(:disabled) {
+    transition:translate .18s var(--press-ease),border-color .18s,color .18s,background-color .18s;
+  }
+  :is(.button,.run-button,.measure-button,.converter-quick-category,.icon-action,.inspect-tool):not(:disabled):active {
+    translate:0 2px;
+  }
+  :is(.app-dialog,.tool-dialog,.input-assistant-dialog)[open] {
+    animation:open-press .23s var(--press-ease) both;
+  }
+  @keyframes open-press {from{opacity:.55;translate:0 9px}to{opacity:1;translate:0 0}}
 }

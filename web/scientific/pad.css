@@ -1,24 +1,29 @@
 #main{width:min(100% - 2rem,44rem);margin:auto;padding-block:clamp(1.5rem,4vw,3rem);color:#3b2d20}
 #main h1{font-size:clamp(2rem,6vw,3.6rem);line-height:1.05;margin:0 0 1rem}
-#pad{padding:clamp(.8rem,3vw,1.6rem);border:1px solid #a3895f;border-radius:1.25rem;background:#fff0c8;box-shadow:0 12px 32px #123c4a15}
+#pad{padding:clamp(.8rem,3vw,1.6rem);border:1px solid #a3895f;border-radius:2px;background:var(--action-paper);box-shadow:6px 6px 0 #8b342126}
 .pad-bar,.readout{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap}.pad-bar{margin-bottom:1.25rem}.pad-bar label,.expression-heading label{font-size:.84rem;font-weight:650}
 .expression-heading{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-bottom:.35rem}
-#expression{display:block;width:100%;box-sizing:border-box;min-height:48px;padding:.75rem;font:1.2rem monospace;color:#34251c;background:#fff;border:1px solid #a3895f;border-radius:.45rem}
-.readout{background:#39452f;color:#fff6df;border-radius:.6rem;justify-content:space-between;margin:.6rem 0;padding:1rem}
+#expression{display:block;width:100%;box-sizing:border-box;min-height:48px;padding:.75rem;font:1.2rem var(--numbers);color:var(--action-ink);background:#fff;border:1px solid #a3895f;border-radius:2px}
+.readout{background:#39452f;color:#fff6df;border-radius:2px;justify-content:space-between;margin:.6rem 0;padding:1rem}
 #answer{font-size:clamp(1.8rem,5vw,3.2rem);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 #keypad{display:grid;grid-template-columns:1fr 4fr;gap:.6rem}.keys{display:grid;gap:.3rem;align-content:start;grid-template-columns:repeat(4,minmax(0,1fr))}#scientific{grid-template-columns:1fr}#extra-keys{grid-template-columns:repeat(5,minmax(0,1fr));margin-block:.5rem}#keypad{margin-top:.6rem}
 #keypad.standard{grid-template-columns:1fr}#scientific[hidden],#notice:empty{display:none}
-#main button,#main select{min-width:0;min-height:44px;max-width:100%;font:inherit;border:1px solid #ae9769;border-radius:.45rem;background:#fff;color:#3b2d20;cursor:pointer}
+#main button,#main select{min-width:0;min-height:44px;max-width:100%;font:inherit;border:1px solid #ae9769;border-radius:2px;background:#fff;color:#3b2d20;cursor:pointer}
 #main #clear-entry{padding-inline:.75rem;background:transparent;font-size:.84rem}#main #clear-entry:is(:hover,:focus-visible){background:#f5dfa3}
 #scientific button{background:#f3dfa2}.keys button{font-variant-numeric:tabular-nums}.keys button:active{transform:translateY(1px)}#main button:focus-visible,#main select:focus-visible{outline:3px solid #a65229;outline-offset:1px}
 #main button[type=submit],#apply{background:#853424;color:white}#main button:disabled{opacity:.55}
 #main details{margin-top:.85rem}#main summary{cursor:pointer;padding:.65rem 0}#send label{display:grid;margin:.55rem 0}
 @media(max-width:520px){#main{width:calc(100% - 1rem)}#keypad{grid-template-columns:1fr 4fr;gap:.3rem}#keypad.standard{grid-template-columns:1fr}.keys button{font-size:.94rem}.pad-bar{gap:.4rem}}
-@media(hover:hover){#main button:not(:disabled):hover{background:#efcd7d;color:#3c291c}}
+@media(hover:hover){#main button:not(:disabled):hover{background:var(--action-hover);color:var(--action-ink)}}
 .answer-tools{display:flex;gap:.4rem}.answer-tools button{padding-inline:.85rem}#main #continue{background:#f5dfb4;color:#38291c}
-#send{width:min(34rem,calc(100vw - 1rem));max-height:85dvh;box-sizing:border-box;padding:clamp(1rem,4vw,1.6rem);border:1px solid #9ab4ba;border-radius:1rem;background:#fff1c8;color:#35291f;overscroll-behavior:contain}
-#send::backdrop{background:#112a38ab}.transfer-heading{display:flex;align-items:start;justify-content:space-between;gap:1rem;margin-bottom:1rem}.transfer-heading h2{margin:0;font-size:1.6rem;overflow-wrap:anywhere}.transfer-heading #transfer-value{font-variant-numeric:tabular-nums;color:#783821}#main #close-transfer{flex:0 0 44px;min-width:44px;font-size:1.25rem}
-#send label{font-weight:650}#destination{width:100%;box-sizing:border-box;min-height:46px;padding:.65rem .8rem;border:1px solid #70949c;border-radius:.5rem;background:white;color:#3b2d20;font:inherit}
-.transfer-list{display:grid;margin-block:.65rem;gap:.3rem}#main .transfer-list button{display:flex;align-items:center;justify-content:space-between;gap:.7rem;text-align:left;padding:.7rem .8rem;border:1px solid #c7d8d7;background:white}.transfer-list small{color:#5c4731;text-align:right}#main .transfer-list button:is(:hover,:focus-visible){background:#f5dfa3;border-color:#467676}#transfer-status{font-size:.85rem;color:#5c4731}#send [hidden],.answer-tools [hidden]{display:none}
+#send{width:min(34rem,calc(100vw - 1rem));max-height:85dvh;box-sizing:border-box;padding:clamp(1rem,4vw,1.6rem);border:1px solid var(--action-rule);border-radius:2px;background:#fff1c8;color:#35291f;overscroll-behavior:contain}
+#send::backdrop{background:#342218bf}.transfer-heading{display:flex;align-items:start;justify-content:space-between;gap:1rem;margin-bottom:1rem}.transfer-heading h2{margin:0;font-size:1.6rem;overflow-wrap:anywhere}.transfer-heading #transfer-value{font-variant-numeric:tabular-nums;color:#783821}#main #close-transfer{flex:0 0 44px;min-width:44px;font-size:1.25rem}
+#send label{font-weight:650}#destination{width:100%;box-sizing:border-box;min-height:46px;padding:.65rem .8rem;border:1px solid var(--action-rule);border-radius:2px;background:white;color:#3b2d20;font:inherit}
+.transfer-list{display:grid;margin-block:.65rem;gap:.3rem}#main .transfer-list button{display:flex;align-items:center;justify-content:space-between;gap:.7rem;text-align:left;padding:.7rem .8rem;border:1px solid var(--action-rule);background:white}.transfer-list small{color:#5c4731;text-align:right}#main .transfer-list button:is(:hover,:focus-visible){background:#f5dfa3;border-color:var(--action-press)}#transfer-status{font-size:.85rem;color:#5c4731}#send [hidden],.answer-tools [hidden]{display:none}
 #history li + li { margin-top: .4rem; }
 #history button { padding: .45rem .65rem; text-align: left; overflow-wrap: anywhere; }
+
+@media(prefers-reduced-motion:no-preference){
+  #main button:not(:disabled){transition:translate .16s var(--press-ease),background-color .18s,border-color .18s}
+  #main button:not(:disabled):active{translate:0 1px}
+}

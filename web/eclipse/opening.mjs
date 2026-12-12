@@ -3,30 +3,17 @@ const stage = document.querySelector('#opening-art');
 const motion = matchMedia('(prefers-reduced-motion: no-preference)');
 const switches = document.querySelector('.cover-switch');
 const covers = [...stage.querySelectorAll('.art-cover')];
-const plateMarks = ['∠', '⇄', 'ƒ'];
-const rearPlates = [...stage.querySelectorAll('.plate-side')];
+const reel = stage.querySelector('.plate-reel');
 let activeCover = 0;
-let turn;
 function selectCover(index) {
   if (index === activeCover) return;
-  turn?.cancel();
   activeCover = index;
-  rearPlates.forEach((plate, side) => {
-    plate.textContent = plateMarks[(index + side + 1) % plateMarks.length];
-  });
-  const incoming = covers[index];
+  reel.dataset.selection = String(index);
   covers.forEach((cover, i) => {
     cover.hidden = i !== index;
     cover.inert = i !== index;
-    cover.classList.toggle('front-cover', i === index);
     switches.children[i].setAttribute('aria-pressed', String(i === index));
   });
-  if (!motion.matches || !incoming.animate) return;
-  turn = incoming.animate([
-    {opacity:.55,transform:'rotateY(-68deg) translateZ(12px)'},
-    {opacity:1,transform:'rotateY(0deg) translateZ(0)'}
-  ], {duration:430,easing:'cubic-bezier(.22,.78,.18,1)'});
-
 }
 switches.hidden = false;
 [...switches.children].forEach((button,i) => button.addEventListener('click', () => selectCover(i)));
@@ -64,7 +51,6 @@ const observer = new MutationObserver(async () => {
 });
 observer.observe(menu, { attributes: true, attributeFilter: ['class'] });
 motion.addEventListener('change', () => {
-  turn?.cancel();
   covers.forEach((cover,i) => { cover.hidden = i !== activeCover; });
   menuAnimation?.progress(1).kill();
 });
@@ -171,14 +157,23 @@ for(const row of shelfRows){
 for (const [index, link] of shelfLinks.entries()) {
   link.addEventListener('click', () => showWorkspace(shelfRows[index]));
 }
-if(shelfPreview && 'IntersectionObserver' in window){
-  const shelfObserver = new IntersectionObserver(entries=>{
-    if(shelfRows.some(row=>row.matches(':hover,:focus')))return;
-    const entering=entries.filter(entry=>entry.isIntersecting);
-    if(entering.length)showWorkspace(entering[0].target);
-  },{rootMargin:'-45% 0px -45% 0px'});
-  for(const row of shelfRows)shelfObserver.observe(row);
+let shelfObserver;
+function observeShelf() {
+  shelfObserver?.disconnect();
+  if (!('IntersectionObserver' in window)) return;
+  // Vertical percentages in rootMargin are based on root width.
+  const line = Math.round(innerHeight * .45);
+  shelfObserver = new IntersectionObserver(entries => {
+    if (shelfRows.some(row => row.matches(':hover,:focus'))) return;
+    const entry = entries.find(item => item.isIntersecting);
+    if (entry) showWorkspace(entry.target);
+  }, { rootMargin: '-' + line + 'px 0px -' + Math.max(0, innerHeight - line - 4) + 'px 0px' });
+  for (const row of shelfRows) shelfObserver.observe(row);
 }
+observeShelf();
+window.addEventListener('resize', observeShelf);
+window.addEventListener('pagehide', () => shelfObserver?.disconnect());
+window.addEventListener('pageshow', event => { if (event.persisted) observeShelf(); });
 const expressionLinks = [...document.querySelectorAll('.expression-sheet a[data-example]')];
 const expressionPlots = [...document.querySelectorAll('.science-plot')];
 function previewExpression(link){
@@ -204,6 +199,8 @@ function loadScrollMotion() {
 let scrollSetup;
 let sceneMotion;
 const desktopScenes = matchMedia('(min-width: 801px) and (pointer: fine)');
+const nativeOpening = CSS.supports('animation-timeline:view()');
+let sceneObserver;
 async function registerScrollScenes() {
   if (!motion.matches || !desktopScenes.matches || sceneMotion) return;
   scrollSetup ??= loadMotion().then(async gsap => {
@@ -214,29 +211,33 @@ async function registerScrollScenes() {
   if (!motion.matches || !desktopScenes.matches || sceneMotion || !ScrollTrigger) return;
   gsap.registerPlugin(ScrollTrigger);
   sceneMotion = gsap.context(() => {
-    const opening = document.querySelector('.opening');
-    gsap.to('.opening-phrase', {
-      yPercent: -27,
-      ease: 'none',
-      scrollTrigger: { trigger: opening, start: 'top top', end: 'bottom top', scrub: .35 },
-    });
-    gsap.to('.opening-frame picture', {
-      yPercent: 12,
-      ease: 'none',
-      scrollTrigger: { trigger: opening, start: 'top top', end: 'bottom top', scrub: .35 },
-    });
-    gsap.fromTo('.plate-side-left', { rotateY: 45, xPercent: 8 }, {
-      rotateY: -37, xPercent: -10, ease: 'none',
-      scrollTrigger: { trigger: stage, start: 'top bottom', end: 'bottom top', scrub: .4 },
-    });
-    gsap.fromTo('.plate-side-right', { rotateY: -38, xPercent: -10 }, {
-      rotateY: 53, xPercent: 10, ease: 'none',
-      scrollTrigger: { trigger: stage, start: 'top bottom', end: 'bottom top', scrub: .4 },
-    });
-    gsap.fromTo('.plate-center', { yPercent: 12, z: -80 }, {
-      yPercent: -10, z: 64, ease: 'none',
-      scrollTrigger: { trigger: stage, start: 'top bottom', end: 'bottom top', scrub: .4 },
-    });
+    if (!nativeOpening) {
+      const opening = document.querySelector('.opening');
+      gsap.to('.opening-phrase', {
+        yPercent: -27,
+        ease: 'none',
+        scrollTrigger: { trigger: opening, start: 'top top', end: 'bottom top', scrub: .25 },
+      });
+      gsap.to('.opening-depth', {
+        xPercent: -18,
+        yPercent: -26,
+        ease: 'none',
+        scrollTrigger: { trigger: opening, start: 'top top', end: 'bottom top', scrub: .24 },
+      });
+      gsap.to('.opening-frame picture', {
+        yPercent: 12,
+        ease: 'none',
+        scrollTrigger: { trigger: opening, start: 'top top', end: 'bottom top', scrub: .25 },
+      });
+    }
+    const drive = stage.querySelector('.plate-drive');
+    gsap.timeline({
+      defaults: { ease: 'none' },
+      scrollTrigger: { trigger: stage, start: 'top bottom', end: 'bottom top', scrub: .22 },
+    })
+      .fromTo(drive, { rotationY: -132, yPercent: 12 }, { rotationY: 0, yPercent: 0, duration: .43 })
+      .to(drive, { rotationY: 0, yPercent: 0, duration: .15 })
+      .to(drive, { rotationY: 118, yPercent: -12, duration: .42 });
     const register = document.querySelector('.print-register');
     const registerWord = register.querySelector('.print-register-stage > span');
     gsap.fromTo(registerWord, { x: 0 }, {
@@ -256,9 +257,21 @@ function startScrollScenes() {
   registerScrollScenes();
 }
 function watchScrollScenes() {
+  sceneObserver?.disconnect();
   window.removeEventListener('scroll', startScrollScenes);
   if (!motion.matches || !desktopScenes.matches) {
     stopScrollScenes();
+    return;
+  }
+  if (nativeOpening && 'IntersectionObserver' in window) {
+    sceneObserver = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) {
+        sceneObserver.disconnect();
+        registerScrollScenes();
+      }
+    }, { rootMargin: '480px 0px' });
+    sceneObserver.observe(stage);
+    sceneObserver.observe(document.querySelector('.print-register'));
     return;
   }
   window.addEventListener('scroll', startScrollScenes, { passive: true });
@@ -267,6 +280,7 @@ function watchScrollScenes() {
 motion.addEventListener('change', watchScrollScenes);
 desktopScenes.addEventListener('change', watchScrollScenes);
 window.addEventListener('pagehide', () => {
+  sceneObserver?.disconnect();
   window.removeEventListener('scroll', startScrollScenes);
   stopScrollScenes();
 });
