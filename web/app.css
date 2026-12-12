@@ -36,7 +36,7 @@ button { color: inherit; }
 .skip-link { position: fixed; left: 14px; top: 10px; z-index: 100; padding: 10px 14px; background: var(--surface); border-radius: 10px; transform: translateY(-160%); }
 .skip-link:focus { transform: translateY(0); }
 
-.site-header { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 76px; padding: 0 max(24px, calc((100vw - 1240px) / 2)); border-bottom: 1px solid rgba(203, 218, 219, .72); background: color-mix(in srgb, var(--paper) 92%, transparent); backdrop-filter: blur(18px); }
+.site-header { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 76px; padding: 0 max(24px, calc((100vw - 1240px) / 2)); border-bottom: 1px solid rgba(203, 218, 219, .72); background: var(--paper); }
 .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--navy); font-size: 15px; font-weight: 830; letter-spacing: .105em; }
 .brand-symbol { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 11px; color: #c8f6e1; background: var(--navy); font-size: 17px; letter-spacing: -.04em; }
 .brand-period { color: #3aa584; }

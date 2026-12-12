@@ -1,4 +1,3 @@
-const menu = document.querySelector('#main-navigation');
 const stage = document.querySelector('#opening-art');
 const motion = matchMedia('(prefers-reduced-motion: no-preference)');
 const switches = document.querySelector('.cover-switch');
@@ -28,32 +27,6 @@ stage.addEventListener('touchend', e => {
   touchStart=null;
 }, {passive:true});
 stage.addEventListener('touchcancel', () => {touchStart=null;});
-let library;
-let menuAnimation;
-function loadMotion() {
-  if (!library) library = new Promise(resolve => {
-    const script = document.createElement('script');
-    script.src = '/vendor/gsap.min.js';
-    script.onload = () => resolve(window.gsap);
-    script.onerror = () => resolve(null);
-    document.head.append(script);
-  });
-  return library;
-}
-
-const observer = new MutationObserver(async () => {
-  menuAnimation?.kill();
-  if (!menu.classList.contains('open') || !motion.matches) return;
-  const gsap = await loadMotion();
-  if (!gsap || !menu.classList.contains('open') || !motion.matches) return;
-  menuAnimation = gsap.fromTo(menu.querySelectorAll('a'), { rotation: -9, y: 21, transformOrigin:'0% 100%' },
-    { rotation:0, y:0, duration:.42, stagger:.045, ease:'power3.out', clearProps:'transform,transformOrigin' });
-});
-observer.observe(menu, { attributes: true, attributeFilter: ['class'] });
-motion.addEventListener('change', () => {
-  covers.forEach((cover,i) => { cover.hidden = i !== activeCover; });
-  menuAnimation?.progress(1).kill();
-});
 // Let the heading lead and the explanation follow as each chapter arrives.
 // Observe stable sections only; search results can rerender independently.
 if ('IntersectionObserver' in window && typeof Element.prototype.animate === 'function') {
@@ -236,107 +209,6 @@ if (!CSS.supports('animation-timeline:view()') && 'IntersectionObserver' in wind
 } else {
   motion.addEventListener('change', () => graphSwap?.cancel());
 }
-
-function loadScrollMotion() {
-  const scrollScript = document.createElement('script');
-  return new Promise(resolve => {
-    scrollScript.src = '/vendor/ScrollTrigger.min.js';
-    scrollScript.onload = () => resolve(window.ScrollTrigger);
-    scrollScript.onerror = () => resolve(null);
-    document.head.append(scrollScript);
-  });
-}
-
-let scrollSetup;
-let sceneMotion;
-const desktopScenes = matchMedia('(min-width: 801px) and (pointer: fine)');
-const nativeOpening = CSS.supports('animation-timeline:view()');
-let sceneObserver;
-async function registerScrollScenes() {
-  if (!motion.matches || !desktopScenes.matches || sceneMotion) return;
-  scrollSetup ??= loadMotion().then(async gsap => {
-    const ScrollTrigger = gsap ? await loadScrollMotion() : null;
-    return { gsap, ScrollTrigger };
-  });
-  const { gsap, ScrollTrigger } = await scrollSetup;
-  if (!motion.matches || !desktopScenes.matches || sceneMotion || !ScrollTrigger) return;
-  gsap.registerPlugin(ScrollTrigger);
-  sceneMotion = gsap.context(() => {
-    if (!nativeOpening) {
-      const opening = document.querySelector('.opening');
-      gsap.to('.opening-phrase', {
-        yPercent: -27,
-        ease: 'none',
-        scrollTrigger: { trigger: opening, start: 'top top', end: 'bottom top', scrub: .25 },
-      });
-      gsap.to('.opening-depth', {
-        xPercent: -18,
-        yPercent: -26,
-        ease: 'none',
-        scrollTrigger: { trigger: opening, start: 'top top', end: 'bottom top', scrub: .24 },
-      });
-      gsap.to('.opening-frame picture', {
-        yPercent: 12,
-        ease: 'none',
-        scrollTrigger: { trigger: opening, start: 'top top', end: 'bottom top', scrub: .25 },
-      });
-    }
-    const drive = stage.querySelector('.plate-drive');
-    gsap.timeline({
-      defaults: { ease: 'none' },
-      scrollTrigger: { trigger: stage, start: 'top bottom', end: 'bottom top', scrub: .22 },
-    })
-      .fromTo(drive, { rotationY: -132, yPercent: 12 }, { rotationY: 0, yPercent: 0, duration: .43 })
-      .to(drive, { rotationY: 0, yPercent: 0, duration: .15 })
-      .to(drive, { rotationY: 118, yPercent: -12, duration: .42 });
-    const register = document.querySelector('.print-register');
-    const registerWord = register.querySelector('.print-register-stage > span');
-    gsap.fromTo(registerWord, { x: 0 }, {
-      x: () => Math.min(0, register.clientWidth - registerWord.offsetWidth),
-      ease: 'none',
-      scrollTrigger: { trigger: register, start: 'top top', end: 'bottom bottom', scrub: .36, invalidateOnRefresh: true },
-    });
-  }, document.querySelector('main'));
-}
-function stopScrollScenes() {
-  sceneMotion?.revert();
-  sceneMotion = null;
-}
-function startScrollScenes() {
-  if (window.scrollY < 24 || !motion.matches || !desktopScenes.matches) return;
-  window.removeEventListener('scroll', startScrollScenes);
-  registerScrollScenes();
-}
-function watchScrollScenes() {
-  sceneObserver?.disconnect();
-  window.removeEventListener('scroll', startScrollScenes);
-  if (!motion.matches || !desktopScenes.matches) {
-    stopScrollScenes();
-    return;
-  }
-  if (nativeOpening && 'IntersectionObserver' in window) {
-    sceneObserver = new IntersectionObserver(entries => {
-      if (entries.some(entry => entry.isIntersecting)) {
-        sceneObserver.disconnect();
-        registerScrollScenes();
-      }
-    }, { rootMargin: '480px 0px' });
-    sceneObserver.observe(stage);
-    sceneObserver.observe(document.querySelector('.print-register'));
-    return;
-  }
-  window.addEventListener('scroll', startScrollScenes, { passive: true });
-  startScrollScenes();
-}
-motion.addEventListener('change', watchScrollScenes);
-desktopScenes.addEventListener('change', watchScrollScenes);
-window.addEventListener('pagehide', () => {
-  sceneObserver?.disconnect();
-  window.removeEventListener('scroll', startScrollScenes);
-  stopScrollScenes();
-});
-window.addEventListener('pageshow', watchScrollScenes);
-watchScrollScenes();
 
 const chapterNavigation = document.querySelector('.print-chapters');
 let chapterWipe;

@@ -11,13 +11,13 @@ import { makeToolSpecimen } from './eclipse/tool-specimen.mjs';
 
 const calculators = listPublicCalculators();
 const catalogTopicIndex = catalogTopics(calculators);
-const converters = listPublicConverters();
-const converterLookup = makeConverterLookup(converters);
+let converters;
+let converterLookup;
 let converterSearchIndex;
 let converterIndexTask;
 let catalogRevision = 0;
 let converterResultsPending = false;
-const calculatorSearchIndex = makeSearchIndex(calculators);
+let calculatorSearchIndex;
 const measurementSearchIndex = makeSearchIndex(MEASUREMENT_TOOLS);
 const scientificSearchIndex = makeSearchIndex([{
   id: 'scientific-pad', title: 'Scientific calculator',
@@ -117,7 +117,7 @@ function calculatorPath(id) {
 
 function matchingCalculators(conversion) {
   const hasTokens = searchTokens(activeQuery).length > 0;
-  const candidates = hasTokens ? searchIndex(calculatorSearchIndex, activeQuery, Infinity) : calculators;
+  const candidates = hasTokens ? searchIndex(calculatorSearchIndex ??= makeSearchIndex(calculators), activeQuery, Infinity) : calculators;
   const related = conversion && !conversion.matches.length ? new Set(intentCalculatorIds(activeQuery)) : new Set();
   const topic = catalogTopicIndex.members.get(activeCategory);
   return candidates.filter(definition => {
@@ -254,6 +254,10 @@ function renderCatalog() {
   renderCategories();
   const query = activeQuery.trim();
   const searching = Boolean(query) && !favoritesOnly;
+  if (searching && !converters) {
+    converters = listPublicConverters();
+    converterLookup = makeConverterLookup(converters);
+  }
   const pair = searching ? parseConversionPair(query) : null;
   const conversion = pair ? converterLookup?.(pair) : null;
   const items = matchingCalculators(conversion);
@@ -601,6 +605,8 @@ function setMenuExpanded(expanded) {
   button.setAttribute('aria-expanded', String(expanded));
   button.setAttribute('aria-label', expanded ? 'Close navigation menu' : 'Open navigation menu');
   nav.classList.toggle('open', expanded);
+  nav.closest('.opening-header').classList.toggle('is-menu-open', expanded);
+  document.documentElement.classList.toggle('home-menu-open', expanded);
   document.querySelector('main').inert = expanded;
   if (expanded) nav.querySelector('a')?.focus({ preventScroll: true });
 }

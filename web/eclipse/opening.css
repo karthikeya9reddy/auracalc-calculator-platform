@@ -38,7 +38,7 @@
   display:block;
   -webkit-text-stroke:clamp(1px,.19vw,4px) #372219;
   paint-order:stroke fill;
-  text-shadow:0 .028em #372219, 0 0 14px #f0bd4599;
+  text-shadow:0 .028em #372219;
 }
 .opening-frame {
   grid-area:cover;
@@ -50,14 +50,6 @@
 }
 .opening-frame picture,.opening-frame img {display:block;width:100%;height:100%;pointer-events:none}
 .opening-frame img {object-fit:cover;object-position:center 55%}
-.opening-frame::after {
-  content:"";
-  position:absolute;
-  inset:0;
-  pointer-events:none;
-  background:linear-gradient(0deg,#d6a82c14,#ffdf6944 46%,#e1b02a16);
-  z-index:1;
-}
 .opening-foot {
   grid-area:rail;
   display:grid;
@@ -146,10 +138,6 @@
 .opening-header .nav-links.open a:is(:hover,:focus-visible)::after{color:inherit}
 .opening-header .nav-links.open::before{content:"";height:19px;background:linear-gradient(162deg,#edba69 0 27%,#c67351 27% 49%,#979b63 49% 73%,#603025 73%);transform-origin:100% 0}
 @media(prefers-reduced-motion:no-preference){
-  .opening-header .nav-links.open{transform-origin:94% 0;animation:folio-unfold .38s var(--ease)}
-  .opening-header .nav-links.open::before{animation:folio-band .5s var(--ease)}
-  @keyframes folio-unfold{from{clip-path:polygon(85% 0,100% 0,100% 15%,95% 5%);transform:rotate(-3deg)}to{clip-path:polygon(0 0,100% 0,100% 100%,0 100%);transform:none}}
-  @keyframes folio-band{from{transform:scaleX(.12) rotate(-8deg)}}
   .art-cover.front-cover .unit-bands i:nth-child(2){animation:scale-slide .72s var(--ease)}
   .art-cover.front-cover .type-imprint i:last-child{animation:type-print .72s var(--ease)}
   @keyframes scale-slide{from{translate:0 -10%}}
@@ -161,16 +149,8 @@
 }
 
 @media (prefers-reduced-motion:no-preference) {
-  /* Two plates slide away from artwork that is already visible between them. */
-  .opening-frame::before,.opening-frame::after {
-    content:""; position:absolute; inset:0 auto 0 0; width:26%; z-index:1;
-    pointer-events:none; background:var(--opening-paper);
-    animation:open-plate .88s cubic-bezier(.22,.78,.18,1) both;
-  }
-  .opening-frame::after { inset:0 0 0 auto; --plate-travel:102%; }
-  @keyframes open-plate { to { transform:translateX(var(--plate-travel,-102%)); visibility:hidden } }
-  .opening h1 { animation:opening-title .72s cubic-bezier(.16,.8,.2,1) both; }
-  @keyframes opening-title { from {transform:translateY(20px);opacity:.55} }
+  .opening h1 {animation:opening-title .42s cubic-bezier(.17,.75,.21,1) both}
+  @keyframes opening-title {from{transform:translateY(13px)}}
   .opening-foot a span, .opening-header button svg {transition:transform .32s var(--ease)}
   .opening-foot a:is(:hover,:focus-visible) span {transform:translate(3px,-3px)}
   .opening-foot .browse-instruments:is(:hover,:focus-visible) span {transform:translateY(5px)}
@@ -336,33 +316,59 @@
 [aria-expanded=true]>.menu-glyph i:first-child{transform:translateY(5.5px) rotate(45deg)}
 [aria-expanded=true]>.menu-glyph i:nth-child(2){transform:scaleX(0)}
 [aria-expanded=true]>.menu-glyph i:last-child{transform:translateY(-5.5px) rotate(-45deg)}
-.menu-planes{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0;visibility:hidden}
-.menu-planes i{position:absolute;right:0;top:0;width:155vmax;height:155vmax;transform-origin:100% 0;transform:rotate(100deg);background:#efd263}
-.menu-planes i:nth-child(2){background:#c47637}
-.menu-planes i:nth-child(3){background:#7e3525}
-.menu-planes i:last-child{background:#5e2118}
-.opening-header:has(.nav-links.open) .menu-planes{visibility:visible}
-.opening-header:has(.nav-links.open) .menu-planes i{transform:rotate(0)}
+
+.menu-planes {
+  position:fixed;
+  inset:0;
+  overflow:clip;
+  contain:paint;
+  pointer-events:none;
+  z-index:0;
+  visibility:hidden;
+}
+.menu-planes i {
+  position:absolute;
+  inset:0;
+  transform-origin:100% 0;
+  transform:rotate(98deg);
+  background:#efd263;
+  --open-delay:0ms;
+  --close-delay:54ms;
+}
+.menu-planes i:nth-child(2) {background:#c47637;--open-delay:18ms;--close-delay:36ms}
+.menu-planes i:nth-child(3) {background:#7e3525;--open-delay:36ms;--close-delay:18ms}
+.menu-planes i:last-child {background:#5e2118;--open-delay:54ms;--close-delay:0ms}
+.opening-header.is-menu-open .menu-planes {visibility:visible}
+.home-page .opening-header.is-menu-open::after {content:none}
+.opening-header.is-menu-open .menu-planes i {transform:none}
 .opening-header .header-actions,.opening-header .brand{z-index:3}
 .opening-header .nav-links.open{position:fixed;z-index:2;inset:clamp(68px,11vh,110px) var(--gutter) auto;width:auto;max-height:calc(100dvh - 116px);background:transparent;border:0;box-shadow:none;border-radius:0;padding:0}
-.opening-header .nav-links.open::before{display:none}
 .opening-header .nav-links.open a{font-size:clamp(29px,min(6vw,7vh),88px);padding:.14em .2em}
-@media(prefers-reduced-motion:no-preference){
-  .menu-glyph i{transition:transform .32s var(--ease)}
-  .menu-planes{transition:visibility 0s .7s}
-  .opening-header:has(.nav-links.open) .menu-planes{transition-delay:0s}
-  .menu-planes i{transition:transform .58s cubic-bezier(.67,0,.28,1);transition-delay:.12s}
-  .menu-planes i:nth-child(2){transition-delay:.08s}
-  .menu-planes i:nth-child(3){transition-delay:.04s}
-  .menu-planes i:last-child{transition-delay:0s}
-  .opening-header:has(.nav-links.open) .menu-planes i{transition-delay:0s}
-  .opening-header:has(.nav-links.open) .menu-planes i:nth-child(2){transition-delay:.06s}
-  .opening-header:has(.nav-links.open) .menu-planes i:nth-child(3){transition-delay:.12s}
-  .opening-header:has(.nav-links.open) .menu-planes i:last-child{transition-delay:.18s}
-  .opening-header .nav-links.open{animation:menu-lettering .36s .36s both}
-  @keyframes menu-lettering{from{opacity:0;translate:0 12px}to{opacity:1;translate:0 0}}
+html.home-menu-open {overflow:hidden}
+html {scrollbar-gutter:stable}
+@media(prefers-reduced-motion:no-preference) {
+  .menu-glyph i {transition:transform .23s var(--ease)}
+  .menu-planes {transition:visibility 0s .43s}
+  .opening-header.is-menu-open .menu-planes {transition-delay:0s}
+  .menu-planes i {
+    transition:transform .37s cubic-bezier(.64,.04,.27,1);
+    transition-delay:var(--close-delay);
+  }
+  .opening-header.is-menu-open .menu-planes i {
+    transform:rotate(0deg);
+    transition-delay:var(--open-delay);
+  }
+  .opening-header .nav-links.open > * {
+    animation:menu-lettering .26s var(--ease) calc(100ms + var(--item-delay,0ms)) both;
+  }
+  .opening-header .nav-links.open > :nth-child(2) {--item-delay:16ms}
+  .opening-header .nav-links.open > :nth-child(3) {--item-delay:32ms}
+  .opening-header .nav-links.open > :nth-child(4) {--item-delay:48ms}
+  .opening-header .nav-links.open > :nth-child(5) {--item-delay:64ms}
+  .opening-header .nav-links.open > :nth-child(6) {--item-delay:80ms}
+  .opening-header .nav-links.open > :nth-child(7) {--item-delay:96ms}
+  @keyframes menu-lettering {from{opacity:0;transform:translate3d(0,11px,0)}}
 }
-html:has(.opening-header .nav-links.open){overflow:hidden}
 
 /* This chapter turns from the pale directory into a deep-water field atlas.
    Only the background plates travel. The links stay put under the pointer. */
@@ -868,17 +874,42 @@ html:has(.opening-header .nav-links.open){overflow:hidden}
   text-transform:uppercase;
   letter-spacing:-.03em;
 }
+
+/* Keep the whole chapter name legible while its paper and ink drift. */
 .print-register {
   display:grid;
-  place-items:center;
-  overflow:clip;
-  padding:.12em 0 .22em;
+  padding:0;
   border-block:2px solid #34251b;
-  background:#3d4b32;
-  color:#f3ce59;
-  font:700 clamp(3.8rem,15vw,14rem)/.95 var(--display);
+  overflow:clip;
+  background:#d7ab53;
+  font:700 clamp(2.3rem,15vw,16rem)/.89 var(--display);
+  text-transform:uppercase;
 }
-.print-register span {white-space:nowrap}
+.print-register-stage {
+  position:relative;
+  isolation:isolate;
+  display:grid;
+  place-items:center;
+  min-height:clamp(190px,48svh,550px);
+  padding:clamp(1rem,3.25vw,3rem) var(--gutter);
+  color:#922d22;
+}
+.print-register-stage::before {
+  content:"";
+  position:absolute;
+  z-index:-1;
+  inset:-44px 0;
+  background:linear-gradient(#e6c16b30,#7b50274d),
+    var(--register-art,url('/eclipse/survey-print.webp')) center 67% / cover;
+}
+.print-register-stage > span {
+  max-width:100%;
+  text-align:center;
+  letter-spacing:-.025em;
+  -webkit-text-stroke:clamp(1px,.16vw,3px) #39241b;
+  paint-order:stroke fill;
+  text-shadow:0 .026em #39241b;
+}
 .home-page .workspace-shelf {width:auto;padding-inline:var(--gutter);background:#8c3023;color:#fff0c2}
 .home-page .workspace-spread {background:transparent;border-color:#dba25e;align-items:start}
 .home-page .workspace-choices .shelf-row {border-radius:0;border-color:#9f754c}
@@ -889,31 +920,6 @@ html:has(.opening-header .nav-links.open){overflow:hidden}
 .home-page .feedback-section>div:first-child :is(h2,p) {color:#fff0c2}
 .home-page .feedback-section .feedback-form {background:#fff1c5;color:#2e2017}
 @media(max-width:830px){.home-page .workspace-preview {position:relative;top:auto;min-height:220px}}
-
-@media (max-width: 800px) and (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: view()) {
-    .opening-frame {
-      view-timeline-name: --print-cover;
-    }
-    .opening-frame picture {
-      animation: phone-print-drift linear both;
-      animation-timeline: --print-cover;
-      animation-range: exit 0% exit 90%;
-    }
-    .print-register span {
-      animation: phone-register linear both;
-      animation-timeline: view();
-      animation-range: entry 0% exit 100%;
-    }
-    @keyframes phone-print-drift {
-      to { transform: translateY(12%); }
-    }
-    @keyframes phone-register {
-      from { transform: translateX(14%); }
-      to { transform: translateX(-14%); }
-    }
-  }
-}
 
 /* The cover runs into a printed chapter, followed by the plate gallery. */
 .print-foreword {
@@ -1050,7 +1056,7 @@ html:has(.opening-header .nav-links.open){overflow:hidden}
   .opening-caption {
     display:flex;
     justify-content:space-between;
-    margin:0 .45em .4em;
+    margin:0 .45em clamp(1.45rem,3.7vw,4.8rem);
     color:#882b21;
     font:700 clamp(.95rem,2.5vw,3.6rem)/1 var(--display);
     letter-spacing:0;
@@ -1071,7 +1077,7 @@ html:has(.opening-header .nav-links.open){overflow:hidden}
   pointer-events:none;
   clip-path:polygon(0 0,100% 0,100% 36%,96% 31%,92% 52%,88% 48%,85% 70%,81% 61%,77% 79%,74% 62%,70% 77%,66% 87%,62% 75%,58% 91%,54% 71%,50% 88%,46% 77%,42% 93%,38% 74%,34% 84%,30% 58%,27% 73%,24% 52%,20% 58%,16% 35%,12% 49%,7% 26%,4% 40%,0 25%);
 }
-.print-foreword::before {background:#e8be49}
+.print-foreword::before {background:var(--opening-paper)}
 .print-gallery::before {background:#6e271b}
 .foreword-registration {
   display:flex;
@@ -1087,34 +1093,6 @@ html:has(.opening-header .nav-links.open){overflow:hidden}
 }
 .print-gallery {
   background-position:center 36%;
-}
-.print-register {
-  display:block;
-  height:213svh;
-  overflow:visible;
-  padding:0;
-  font:700 clamp(14rem,105svh,69rem)/.84 var(--display);
-  text-transform:uppercase;
-}
-.print-register-stage {
-  position:sticky;
-  top:56px;
-  overflow:clip;
-  display:grid;
-  align-items:center;
-  min-height:calc(100svh - 56px);
-  background:
-    linear-gradient(#d1a3451f,#5b3c1f53),
-    url('/eclipse/survey-print.webp') center 70% / cover;
-  color:#942c20;
-}
-.print-register-stage > span {
-  display:block;
-  width:max-content;
-  letter-spacing:-.025em;
-  -webkit-text-stroke:clamp(2px,.25vw,5px) #39241b;
-  paint-order:stroke fill;
-  text-shadow:0 .02em #39241b;
 }
 .home-page .workspace-shelf {padding:0}
 .home-page .workspace-spread {
@@ -1206,9 +1184,6 @@ html:has(.opening-header .nav-links.open){overflow:hidden}
     url('/eclipse/survey-print.webp') center 94% / cover;
 }
 @media(max-width:830px) {
-  .print-register {height:auto;font-size:clamp(3rem,16vw,10rem)}
-  .print-register-stage {position:relative;top:auto;min-height:210px}
-  .print-register-stage > span {max-width:100%;font-size:.74em;margin-inline:auto;white-space:normal}
   .home-page .workspace-spread {grid-template-columns:1fr}
   .home-page .workspace-preview {position:relative;top:auto;min-height:0}
   .home-page .workspace-choices {grid-row:2}
@@ -1217,9 +1192,7 @@ html:has(.opening-header .nav-links.open){overflow:hidden}
 @media(max-width:650px) {
   .home-page {--instrument-engraving:url('/eclipse/instrument-engraving-mobile.webp')}
   .home-page #fields .field-intro {background-image:linear-gradient(#3b2a1e1a,#59391656),var(--instrument-engraving)}
-  .print-register-stage {
-    background-image:linear-gradient(#d1a3451f,#5b3c1f53),url('/eclipse/survey-mobile.webp');
-  }
+  .print-register {--register-art:url('/eclipse/survey-mobile.webp')}
   .home-page .site-footer {
     background-image:linear-gradient(#fff0c2eb,#fff0c2eb),url('/eclipse/survey-mobile.webp');
   }
@@ -1241,31 +1214,47 @@ html:has(.opening-header .nav-links.open){overflow:hidden}
   100% {transform:translateY(103%)}
 }
 .workspace-choices .shelf-row {scroll-margin-top:2rem}
-@media(prefers-reduced-motion:reduce), (pointer:coarse) {
-  .print-register {height:auto;font-size:clamp(3rem,15vw,15rem)}
-  .print-register-stage {position:relative;top:auto;min-height:clamp(200px,42vh,460px)}
-  .print-register-stage > span {max-width:100%;margin-inline:auto;white-space:normal}
-}
 @media(prefers-reduced-motion:reduce) {
   .chapter-wipe {display:none}
 }
 
-/* Separate background ink, paper edge and foreground plate keep the
-   reference's depth without introducing a second scrolling surface. */
+
+/* The edges belong to the paper. Only their position changes while scrolling. */
+.opening-frame {
+  --cover-edge-size:clamp(31px,6.4vw,102px);
+  --deckle:polygon(0 34%,3% 19%,6% 27%,9% 12%,12% 17%,15% 7%,18% 20%,21% 15%,24% 25%,27% 9%,30% 15%,33% 3%,36% 14%,39% 18%,42% 8%,45% 18%,48% 26%,51% 18%,54% 30%,57% 24%,60% 12%,63% 25%,66% 20%,69% 35%,72% 14%,75% 21%,78% 7%,81% 23%,84% 17%,87% 32%,90% 19%,93% 24%,96% 12%,100% 26%,100% 100%,0 100%);
+}
+.opening-frame::before,.opening-frame::after {
+  content:"";
+  position:absolute;
+  inset-inline:0;
+  pointer-events:none;
+  clip-path:var(--deckle);
+}
+.opening-frame::before {
+  z-index:3;
+  top:-1px;
+  height:clamp(13px,2.35vw,39px);
+  background:var(--opening-paper);
+  transform:rotate(180deg);
+}
+.opening-frame::after {
+  z-index:2;
+  bottom:calc(-1px - .65 * var(--cover-edge-size));
+  height:calc(1.65 * var(--cover-edge-size));
+  background:linear-gradient(165deg,#9b4229,#641e17 72%);
+}
 .opening-depth {
   position:absolute;
-  z-index:2;
-  width:clamp(110px,22vw,420px);
-  aspect-ratio:1.35;
-  left:-3%;
-  bottom:-4%;
+  z-index:1;
+  inset:auto -3% -3%;
+  height:clamp(120px,36%,340px);
   pointer-events:none;
-  background:
-    linear-gradient(#bc7e2a37,#4c301378),
-    var(--instrument-engraving) left bottom / 172% auto no-repeat;
-  clip-path:polygon(0 7%,15% 2%,26% 8%,37% 5%,49% 13%,59% 9%,76% 20%,81% 17%,98% 31%,95% 100%,0 100%);
-  opacity:.78;
-  mask-image:linear-gradient(102deg,#000 0 54%,#000a 70%,transparent 96%);
+  background:linear-gradient(#4f2e191a,#431e14b3),var(--instrument-engraving) center bottom / cover;
+  clip-path:polygon(0 30%,5% 33%,10% 39%,20% 45%,32% 49%,41% 44%,50% 53%,61% 39%,70% 28%,82% 27%,93% 17%,100% 12%,100% 100%,0 100%);
+}
+@media (max-width:650px) {
+  .opening-depth {height:30%}
 }
 .print-foreword {isolation:isolate}
 .print-foreword::after {
@@ -1320,9 +1309,6 @@ html:has(.opening-header .nav-links.open){overflow:hidden}
   opacity:.38;
   clip-path:polygon(0 63%,9% 56%,20% 70%,27% 45%,36% 51%,46% 22%,53% 45%,61% 35%,66% 48%,78% 26%,90% 19%,100% 0,100% 100%,0 100%);
 }
-@media(max-width:650px) {
-  .opening-depth {width:clamp(84px,29vw,130px);bottom:-2%}
-}
 @media(prefers-reduced-motion:no-preference){
   .print-chapters a::after,.specimen-nav a::after,.cover-switch button::after,
   .workspace-choices .shelf-row::after {transition:transform .34s var(--press-ease)}
@@ -1333,17 +1319,6 @@ html:has(.opening-header .nav-links.open){overflow:hidden}
       animation-range:entry 2% cover 47%;
     }
     @keyframes foreword-ink{from{transform:translateY(24%)}to{transform:none}}
-  }
-}
-
-@media (max-width:800px) and (prefers-reduced-motion:no-preference) {
-  @supports (animation-timeline:view()) {
-    .opening-depth {
-      animation:phone-depth linear both;
-      animation-timeline:--print-cover;
-      animation-range:exit 0% exit 90%;
-    }
-    @keyframes phone-depth {to{transform:translate3d(-12%,-14%,0)}}
   }
 }
 
@@ -1439,15 +1414,35 @@ html:has(.opening-header .nav-links.open){overflow:hidden}
 @media(prefers-reduced-motion:no-preference) {
   .plate-reel {transition:rotate .55s var(--press-ease)}
 }
-@media(max-width:800px) and (prefers-reduced-motion:no-preference) {
-  @supports(animation-timeline:view()) {
+
+@media (prefers-reduced-motion:no-preference) {
+  @supports (animation-timeline:view()) {
+    .opening {timeline-scope:--print-cover}
+    .opening-frame {view-timeline-name:--print-cover}
+    .opening-phrase,.opening-caption,.opening-frame picture,.opening-depth,.opening-frame::after {
+      animation-duration:auto;
+      animation-timing-function:linear;
+      animation-fill-mode:both;
+      animation-timeline:--print-cover;
+      animation-range:exit 0% exit 85%;
+    }
+    .opening-phrase {animation-name:press-type-departure}
+    .opening-caption {animation-name:press-caption-departure}
+    .opening-frame picture {animation-name:press-backdrop-departure}
+    .opening-depth {animation-name:press-foreground-departure}
+    .opening-frame::after {animation-name:press-edge-departure}
+    @keyframes press-type-departure {to{transform:translateY(-42%)}}
+    @keyframes press-caption-departure {to{transform:translateY(clamp(-132px,-8vw,-36px))}}
+    @keyframes press-backdrop-departure {to{transform:translateY(17%)}}
+    @keyframes press-foreground-departure {to{transform:translate3d(-2%,-38%,0)}}
+    @keyframes press-edge-departure {to{transform:translateY(-38%)}}
     .plate-orbit {view-timeline-name:--plate-stage}
     .plate-drive {
-      animation:phone-reel linear both;
+      animation:print-reel linear both;
       animation-timeline:--plate-stage;
       animation-range:entry 0% exit 100%;
     }
-    @keyframes phone-reel {
+    @keyframes print-reel {
       0% {transform:rotateY(-118deg) translateY(8%)}
       43%,58% {transform:rotateY(0) translateY(0)}
       100% {transform:rotateY(108deg) translateY(-8%)}
@@ -1455,22 +1450,17 @@ html:has(.opening-header .nav-links.open){overflow:hidden}
   }
 }
 
-@media (min-width:801px) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+@media (prefers-reduced-motion:no-preference) {
   @supports (animation-timeline:view()) {
-    .opening {view-timeline-name:--press-opening}
-    .opening-phrase,.opening-frame picture,.opening-depth {
-      animation-duration:auto;
-      animation-timing-function:linear;
-      animation-fill-mode:both;
-      animation-timeline:--press-opening;
-      animation-range:exit 0% exit 95%;
+    .print-register {view-timeline-name:--register-panel}
+    .print-register-stage > span,.print-register-stage::before {
+      animation:register-ink linear both;
+      animation-timeline:--register-panel;
+      animation-range:entry 0% exit 100%;
     }
-    .opening-phrase {animation-name:press-type-departure}
-    .opening-frame picture {animation-name:press-backdrop-departure}
-    .opening-depth {animation-name:press-foreground-departure}
-    @keyframes press-type-departure {to{transform:translate3d(0,-27%,0)}}
-    @keyframes press-backdrop-departure {to{transform:translate3d(0,12%,0)}}
-    @keyframes press-foreground-departure {to{transform:translate3d(-18%,-26%,0)}}
+    .print-register-stage::before {animation-name:register-paper}
+    @keyframes register-ink {from{transform:translateX(-2vw)}to{transform:translateX(2vw)}}
+    @keyframes register-paper {from{transform:translateY(30px)}to{transform:translateY(-30px)}}
   }
 }
 
