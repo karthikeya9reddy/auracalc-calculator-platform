@@ -103,7 +103,13 @@ function browserCheck(name, run) {
         saved: JSON.parse(localStorage.getItem('nexora.history.v1') || '[]').length,
       };
     })()`);
-    await run({send,evaluate,visit,enter,state});
+    const stopServer = async () => {
+      if (server.exitCode !== null || server.signalCode !== null) return;
+      const exited = once(server, 'exit');
+      server.kill();
+      await exited;
+    };
+    await run({send,evaluate,visit,enter,state,stopServer});
   } finally {
     if (browser && chrome.exitCode === null) {
       const exited = once(chrome, 'exit');
@@ -900,7 +906,7 @@ browserCheck('scientific pad can reload and calculate offline after a direct fir
   })()`),'28');
 });
 
-browserCheck('converter remains interactive offline after a direct visit with no HTTP cache', async ({send,visit,evaluate}) => {
+browserCheck('converter remains interactive offline after a direct visit with no HTTP cache', async ({send,visit,evaluate,stopServer}) => {
   await send('Network.setBypassServiceWorker', {bypass:false});
   await send('Network.setCacheDisabled', {cacheDisabled:true});
   await visit('/converters/', '#unitValue');
@@ -915,6 +921,7 @@ browserCheck('converter remains interactive offline after a direct visit with no
   })()`);
   await waitFor(allAssetsCached, 'converter module graph in Cache Storage');
   await evaluate('window.beforeOfflineReload=true');
+  await stopServer();
   await send('Network.emulateNetworkConditions', {offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
   await send('Page.reload');
   await waitFor(() => evaluate("!window.beforeOfflineReload && !!document.querySelector('#unitValue')"), 'offline converter controls');
@@ -927,14 +934,21 @@ browserCheck('converter remains interactive offline after a direct visit with no
   assert.match(answer, /^16\.404199 ft$/);
 });
 
-browserCheck('a directly opened photo workspace retains its practice board offline', async ({send,visit,evaluate}) => {
+browserCheck('a directly opened photo workspace retains its practice board offline', async ({send,visit,evaluate,stopServer}) => {
   await send('Network.setBypassServiceWorker', {bypass:false});
   await send('Network.setCacheDisabled', {cacheDisabled:true});
   await visit('/measure/photo/', '#load-demo');
   await waitFor(() => evaluate('!!navigator.serviceWorker.controller'), 'photo workspace service worker');
-  await waitFor(() => evaluate("caches.match('/catalog/public/physics-engineering-expansion.mjs').then(Boolean)"),
-    'photo workspace dependencies in Cache Storage');
+  await waitFor(() => evaluate(`(async () => {
+    const paths = [...new Set(performance.getEntriesByType('resource')
+      .map(entry => new URL(entry.name))
+      .filter(url => url.origin === location.origin && !url.search && /\\.(?:mjs|css)$/.test(url.pathname))
+      .map(url => url.pathname))];
+    if (!paths.includes('/catalog/public/physics-engineering-expansion.mjs')) return false;
+    return (await Promise.all(paths.map(path => caches.match(path)))).every(Boolean);
+  })()`), 'photo workspace dependency graph in Cache Storage');
   await evaluate('window.beforeOfflineReload=true');
+  await stopServer();
   await send('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
   await send('Page.reload');
   await waitFor(() => evaluate("!window.beforeOfflineReload && !!document.querySelector('#load-demo')"), 'offline photo workspace');
