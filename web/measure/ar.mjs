@@ -17,16 +17,15 @@ export function setupAR({ onResult, now = () => performance.now() }) {
   const stabilizer=createHitStabilizer();
   let freshnessTimer;
   function clearStaleHit() {
-    markerDistance=null;
-    hit=null;
-    stabilizer.reset();
-    place.disabled=true;
-    value.textContent='';
-    live.textContent='Tracking paused. Hold steady on the surface again.';
+    const hadFirstPoint = first !== null;
+    clearPoint();
+    live.textContent = hadFirstPoint
+      ? 'Tracking paused. Set the first point again.'
+      : 'Tracking paused. Hold steady on the target again.';
   }
   function checkFreshness() {
     freshnessTimer=undefined;
-    if (!session || (!hit && markerDistance===null)) return;
+    if (!session || (!first && !hit && markerDistance === null)) return;
     const remaining=maxTrackingGapMs-(now()-hitReceivedAt);
     if (remaining<=0) clearStaleHit();
     else freshnessTimer=setTimeout(checkFreshness,remaining);
@@ -63,9 +62,11 @@ export function setupAR({ onResult, now = () => performance.now() }) {
       const gl = canvas.getContext('webgl', { xrCompatible: true, alpha: true });
       if (!gl) throw new Error('WebGL is unavailable.');
       await gl.makeXRCompatible();
+      if (currentGeneration !== generation || session !== active) return;
       active.updateRenderState({ baseLayer: new XRWebGLLayer(active, gl) });
       const space = await active.requestReferenceSpace('local');
       const viewer = useMarker ? null : await active.requestReferenceSpace('viewer');
+      if (currentGeneration !== generation || session !== active) return;
       space.addEventListener?.('reset', () => {
         if (session !== active) return;
         clearPoint();
@@ -77,15 +78,23 @@ export function setupAR({ onResult, now = () => performance.now() }) {
       const source = useMarker ? null : await active.requestHitTestSource({ space: viewer });
       if (currentGeneration !== generation || session !== active) { source?.cancel(); return; }
       hitSource = source;
+      let previousFrameTime = null;
       const frameLoop = (time, frame) => {
-        if (session !== active) return;
+        if (currentGeneration !== generation || session !== active) return;
         active.requestAnimationFrame(frameLoop);
+        const receivedAt = now();
+        // The timer can pause with the browser. A gap in the frame stream still invalidates the pair.
+        if (!Number.isFinite(time) || (previousFrameTime !== null &&
+            (time < previousFrameTime || time - previousFrameTime > maxTrackingGapMs ||
+              receivedAt - hitReceivedAt >= maxTrackingGapMs))) clearStaleHit();
+        if (!Number.isFinite(time)) return;
+        previousFrameTime = time;
+        hitReceivedAt = receivedAt;
         const layer = active.renderState.baseLayer;
         gl.bindFramebuffer(gl.FRAMEBUFFER, layer.framebuffer);
         gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
         if(useMarker) {
           markerDistance=active.visibilityState==='visible' ? trackedImageRange(frame, space) : null;
-          hitReceivedAt=now();
           place.disabled=markerDistance===null;
           if(markerDistance!==null && freshnessTimer===undefined)freshnessTimer=setTimeout(checkFreshness,maxTrackingGapMs);
           const hint=markerDistance===null?'Target unavailable. Aim at the same printed image.':'Tracking image centre. Save to keep this range.';
@@ -99,7 +108,6 @@ export function setupAR({ onResult, now = () => performance.now() }) {
           (typeof frame.getViewerPose === 'function' && (!viewerPose || viewerPose.emulatedPosition));
         if (trackingLost && first) clearPoint();
         const p = pose && !trackingLost && active.visibilityState !== 'hidden' && active.visibilityState !== 'visible-blurred' ? pose.transform.position : null;
-        hitReceivedAt = now();
         hit = stabilizer.update(p && {x:p.x,y:p.y,z:p.z},time);
         place.disabled = !hit;
         if (hit && freshnessTimer===undefined) freshnessTimer=setTimeout(checkFreshness,maxTrackingGapMs);
@@ -122,7 +130,7 @@ export function setupAR({ onResult, now = () => performance.now() }) {
     }
   }
   place.addEventListener('click', () => {
-    if (!session || (!hit && markerDistance===null)) return;
+    if (!session || (!hit && markerDistance === null)) return;
     if (now()-hitReceivedAt >= maxTrackingGapMs) {
       clearStaleHit();
       return;
@@ -152,6 +160,9 @@ export function setupAR({ onResult, now = () => performance.now() }) {
     });
   };
   $('#ar-exit').addEventListener('click', stop);
-  window.addEventListener('pagehide', () => {stop();target?.release();});
+  window.addEventListener('pagehide', event => {
+    stop();
+    if (!event.persisted) target?.release();
+  });
   return { stop };
 }

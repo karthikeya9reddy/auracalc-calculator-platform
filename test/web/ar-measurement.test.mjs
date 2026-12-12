@@ -32,6 +32,17 @@ test('AR session requires tracking before points can be selected and returns the
     settle({ x: 0, y: 0, z: 0 });
     elements.get('#ar-place').click();
     assert.equal(elements.get('#ar-start').disabled,true);
+    clock += 300;
+    await new Promise(resolve=>setTimeout(resolve,300));
+    assert.equal(elements.get('#ar-place').textContent, 'Set first point');
+    assert.match(elements.get('#ar-live-status').textContent,/Tracking paused/);
+
+    settle({ x: 0, y: 0, z: 0 });
+    elements.get('#ar-place').click();
+    // A new frame after a gap must reset the pair even if the expiry timer has not run.
+    time += 300;
+    session.frame(time, frame({ x: 3, y: 4, z: 0 }));
+    assert.equal(elements.get('#ar-place').textContent, 'Set first point');
     localSpace.reset();
     settle({ x: 0, y: 0, z: 0 });
     clock+=300;
@@ -59,8 +70,17 @@ test('AR session requires tracking before points can be selected and returns the
     assert.equal(result, 5);
     assert.equal(elements.get('#ar-overlay').hidden, false);
     assert.equal(elements.get('#ar-place').textContent,'Set first point');
-    await elements.get('#ar-exit').click();
+    let finishStopping;
+    const originalEnd = session.end;
+    session.end = () => new Promise(resolve => { finishStopping = resolve; });
+    const stopping = elements.get('#ar-exit').click();
     assert.equal(elements.get('#ar-overlay').hidden,true);
+    settle({ x: 3, y: 4, z: 0 });
+    assert.equal(elements.get('#ar-place').disabled,true);
+    assert.equal(elements.get('#ar-start').disabled,true);
+    finishStopping();
+    await stopping;
+    session.end = originalEnd;
     let allowSession;
     navigator.xr.requestSession = () => new Promise(resolve => { allowSession = resolve; });
     const starting = elements.get('#ar-start').click();

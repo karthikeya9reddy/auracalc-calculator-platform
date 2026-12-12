@@ -1129,6 +1129,11 @@ browserCheck('optional photo AI waits for user interaction and recovers from a s
   })()`);
   await waitFor(()=>evaluate("document.querySelector('#vision-status').textContent.includes('timed out') && !document.querySelector('#vision-analyze').disabled"),'AI timeout recovery');
   assert.deepEqual(await evaluate('window.visionCalls'),['/api/vision/status','/api/vision/analyze']);
+  await evaluate("document.querySelector('#vision-analyze').click()");
+  await waitFor(()=>evaluate('window.visionCalls.length===3'),'retry started');
+  const restored=await evaluate("window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true})); [document.querySelector('#vision-analyze').disabled,document.querySelector('#vision-answer').hidden,document.querySelector('#vision-status').textContent]");
+  assert.deepEqual(restored.slice(0,2),[false,true]);
+  assert.match(restored[2],/AI is configured/);
   assert.match(await evaluate("document.querySelector('#scale-record').textContent"),/100 cm/);
 });
 
@@ -1153,7 +1158,7 @@ browserCheck('invalid replacement uploads preserve the original photo resource',
   assert.deepEqual(usable,[320,true,false]);
 });
 
-browserCheck('closing a live photo preview preserves the calibrated photo',async ({visit,evaluate})=>{
+browserCheck('navigating away releases a live photo preview and preserves the calibrated photo',async ({visit,evaluate})=>{
   await visit('/measure/photo/','#camera-start');
   await evaluate("import('/measure/measure.mjs').then(()=>true)");
   await evaluate(`(() => {
@@ -1169,7 +1174,7 @@ browserCheck('closing a live photo preview preserves the calibrated photo',async
   await waitFor(()=>evaluate("!document.querySelector('#capture-frame').hidden"),'live preview');
   const after=await evaluate(`(() => {
     clearInterval(window.paint);
-    document.querySelector('#camera-start').click();
+    window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true}));
     return [window.previewTrack.readyState,document.querySelector('#measurement-image').hidden,
       document.querySelector('#measurement-overlay .scale-line')!==null,
       document.querySelector('#scale-record').textContent,document.querySelector('#measure-area').disabled];
@@ -1196,10 +1201,11 @@ browserCheck('photo camera releases delayed permission after cancel or backgroun
     let grant,stops=0;
     Object.defineProperty(navigator.mediaDevices,'getUserMedia',{value:()=>new Promise(resolve=>grant=resolve)});
     const results=[];
-    for(const cancel of ['button','background']){
+    for(const cancel of ['button','background','pagehide']){
       start.click();
       results.push(start.textContent);
       if(cancel==='button') start.click();
+      else if(cancel==='pagehide') window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true}));
       else {
         Object.defineProperty(document,'hidden',{configurable:true,value:true});
         document.dispatchEvent(new Event('visibilitychange'));
@@ -1207,11 +1213,11 @@ browserCheck('photo camera releases delayed permission after cancel or backgroun
       }
       grant({getTracks:()=>[{stop:()=>stops++}]});
       await Promise.resolve();
-      results.push(start.textContent,captures.hidden,stops);
+      results.push(start.textContent,captures.hidden,stops,document.querySelector('#measurement-stage').hidden,!document.querySelector('#measure-empty').hidden);
     }
     return results;
   })()`);
-  assert.deepEqual(states,['Cancel camera request','Open camera',true,1,'Cancel camera request','Open camera',true,2]);
+  assert.deepEqual(states,[1,2,3].flatMap(stops=>['Cancel camera request','Open camera',true,stops,true,true]));
 });
 
 browserCheck('photo camera switching releases each stream and keeps the calibrated photo', async ({visit,evaluate})=>{
@@ -1399,9 +1405,10 @@ browserCheck('measurement instruments and calculator handoffs', async ({evaluate
         tick(-1,-6,'tracked');const moved=get('ar-live-value').textContent;
         tick(-1,-6,'emulated');get('ar-place').click();
         const missing=[get('ar-place').disabled,get('ar-live-value').textContent,get('ar-notebook').children.length];
-        get('ar-exit').click();
+        window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true}));
         return [settings.requiredFeatures,settings.trackedImages[0].widthInMeters,initial,moved,missing,
-          get('ar-value').textContent,get('ar-result-note').textContent,get('ar-notebook').textContent];
+          get('ar-value').textContent,get('ar-result-note').textContent,get('ar-notebook').textContent,
+          [get('ar-overlay').hidden,get('ar-target-start').disabled,get('ar-target-file').files.length]];
       } finally {
         HTMLCanvasElement.prototype.getContext=original;
         if(originalXR)Object.defineProperty(navigator,'xr',originalXR);else delete navigator.xr;
@@ -1411,6 +1418,7 @@ browserCheck('measurement instruments and calculator handoffs', async ({evaluate
     assert.deepEqual(markerJourney.slice(0,6),[['image-tracking','dom-overlay'],.12,'About 4.00 m','About 5.00 m',[true,'',1],'About 3 m']);
     assert.match(markerJourney[6],/camera-to-marker/i);
     assert.match(markerJourney[7],/Image range/);
+    assert.deepEqual(markerJourney[8],[true,false,1]);
     const transferred = await evaluate(`(() => {
       document.querySelector('#ar-notebook button').click();
       document.querySelector('#ar-handoffs button').click();

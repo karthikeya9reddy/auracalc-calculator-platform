@@ -187,7 +187,7 @@ function closePhotoCamera(message) {
 
 function setImageSource(source, width, height) {
   resetPhotoEdits();
-  visionRequest?.abort();
+  cancelVisionAnalysis();
   $('#vision-answer').hidden = true;
   releasePhoto();
   image.src = source;
@@ -216,6 +216,15 @@ function setImageSource(source, width, height) {
 
 function updateVisionButton() {
   $('#vision-analyze').disabled = !imageWidth || visionConfig !== 'ready' || Boolean(visionRequest);
+}
+
+function cancelVisionAnalysis() {
+  if (!visionRequest) return;
+  const request = visionRequest;
+  visionRequest = null;
+  request.abort();
+  $('#vision-status').textContent = visionMessage();
+  updateVisionButton();
 }
 
 function updateControls() {
@@ -958,7 +967,7 @@ stage.addEventListener('click', event => {
 }, true);
 $('#reset-measurement').addEventListener('click', () => {
   resetPhotoEdits();
-  visionRequest?.abort();
+  cancelVisionAnalysis();
   stopCamera();
   imageInput.value = '';
   releasePhoto();
@@ -987,7 +996,6 @@ $('#vision-analyze').addEventListener('click', async () => {
   if (!imageWidth || image.hidden || visionRequest) return;
   if (visionConfig !== 'ready') { $('#vision-status').textContent = visionMessage(); return; }
   const question = $('#vision-question').value.trim() || 'Identify the main object and explain how I can measure it.';
-  visionRequest?.abort();
   const controller = new AbortController(); visionRequest = controller;
   let timedOut = false;
   const timeout = setTimeout(() => { timedOut = true; controller.abort(); }, 50000);
@@ -1042,7 +1050,7 @@ for (const button of document.querySelectorAll('[data-measure-mode]')) button.ad
   const selected = button.dataset.measureMode;
   for (const choice of document.querySelectorAll('[data-measure-mode]')) { const active = choice === button; choice.classList.toggle('active', active); choice.setAttribute('aria-pressed', String(active)); }
   for (const panel of document.querySelectorAll('[data-measure-panel]')) panel.hidden = panel.dataset.measurePanel !== selected;
-  if (selected !== 'photo') { stopCamera(); visionRequest?.abort(); if (!imageWidth) { stage.hidden = true; $('#measure-empty').hidden = false; } $('#vision-status').textContent = visionMessage(); }
+  if (selected !== 'photo') { stopCamera(); cancelVisionAnalysis(); if (!imageWidth) { stage.hidden = true; $('#measure-empty').hidden = false; } $('#vision-status').textContent = visionMessage(); }
   if (selected !== 'ar') ar.stop();
   if (selected !== 'speed') { stopSpeed(); speedStatus.textContent = 'Stopped. Start again when you need a reading.'; }
 });
@@ -1193,9 +1201,14 @@ $('#trip-reset').addEventListener('click', () => {
   trip = createTripSummary();
   showSpeed();
 });
+function pauseLiveMeasurements() {
+  if (requestingCamera || stream) closePhotoCamera('Camera paused while the page was hidden. Open it again to resume.');
+  if (speedWatch !== null) stopSpeed('Paused while the page was hidden. Start again to resume.');
+  cancelVisionAnalysis();
+}
+
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && (requestingCamera || stream)) closePhotoCamera('Camera paused while the page was hidden. Open it again to resume.');
-  if (document.hidden && speedWatch !== null) stopSpeed('Paused while the page was hidden. Start again to resume.');
+  if (document.hidden) pauseLiveMeasurements();
 });
 
 $('#check-capabilities').addEventListener('click', async () => {
@@ -1207,9 +1220,7 @@ $('#check-capabilities').addEventListener('click', async () => {
 });
 
 window.addEventListener('pagehide', event => {
-  stopCamera();
-  stopSpeed();
-  visionRequest?.abort();
+  pauseLiveMeasurements();
   if (!event.persisted) releasePhoto();
 });
 
