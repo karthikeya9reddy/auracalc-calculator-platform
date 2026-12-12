@@ -15,6 +15,43 @@ Use the same experiment build throughout a test session. Record its Git commit, 
 
 For the Gmail check, confirm that the report ID shown in the feedback form matches the one delivered to the recipient inbox. The [relay instructions](../integrations/gmail/README.md) cover setup and verification. Keep inbox contents out of the repository.
 
+## Comparing photo and AR trials
+
+Keep one photo or AR mode and one set of conditions per study. Include every attempted trial, including those where the instrument withheld a result. Record the reference from an independent ruler, target or instrument and note its uncertainty in your protocol.
+
+Save the trials as a CSV with this header and plain decimal values. This example uses synthetic readings.
+
+```csv
+reference,reference_unit,reading,reading_unit,outcome,elapsed_ms
+100,cm,950,mm,measured,120
+200,cm,,,tracking-lost,400
+```
+
+Use `measured` for a displayed value. Use a short, consistent outcome such as `tracking-lost`, `no-outline` or `unsupported` for a withheld result and leave its reading cells blank. The timing column is optional. Define its start, end and timing method consistently, and leave it blank when you did not time a trial. Avoid storing photos, coordinates, camera poses or personal details in either input file.
+
+Save the conditions as JSON. For an actual trial, set `evidence` to `physical` and keep the full SHA of the build you tested. The modes are `photo-length`, `photo-area`, `photo-angle`, `ar-surface-distance` and `ar-marker-distance`. This example is synthetic.
+
+```json
+{
+  "commit": "29d79659789712bb7df07da0979f291382287f45",
+  "date": "2026-12-12",
+  "evidence": "simulated",
+  "mode": "ar-surface-distance",
+  "device": "Synthetic input",
+  "operatingSystem": "Controlled fixture",
+  "browser": "None",
+  "calibration": "Known points on a virtual plane",
+  "referenceSource": "Fixture specification",
+  "conditions": "One successful trial and one interrupted trial",
+  "confidenceBehavior": "Reading withheld after tracking loss",
+  "latencyMethod": "Synthetic timestamps"
+}
+```
+
+Run `node scripts/reforge-physical-study.mjs trials.csv protocol.json`. The report normalizes length to metres, area to square metres and angle to degrees using AuraCalc's unit registry. It reports reference range, outcome counts, withheld fraction, mean and worst error, and p95 and worst elapsed time. Relative error is a fraction over positive reference values. A zero reference still contributes absolute error. Timing summarizes the trial intervals you supplied and uses the method in the protocol.
+
+To record a predeclared acceptance check, add a `criteria` object to the protocol with `minimumCompared`, `maximumAbsoluteError` in the report's unit, `maximumWithheldFraction` between 0 and 1, and a `rationale` tied to the intended use. Without a criterion the report leaves the verdict open. A passing simulated report does not establish physical accuracy.
+
 ## Device travel speed
 
 Open /measure/speed/ on the experiment build over HTTPS. Choose Record this session, then Start. Logging is optional and memory-only. Download the CSV before resetting or leaving. Report browser/version, date, device, environment and reference method separately. The log excludes coordinates.

@@ -12,18 +12,19 @@ You can search by task or unit, run a formula, then carry a result into the scie
 
 | Workspace | What it measures | What it needs |
 | --- | --- | --- |
-| Photo | Distance between selected points on the reference plane | An image and a known reference length |
+| Photo | Length, area and angle on a reference plane, with on-device outline suggestions for distinct subjects | An image and a known reference for physical length or area |
 | Live AR | Separation of tracked surface points or distance to a tracked reference image | A compatible device and browser with support for the selected tracking mode |
 | Device speed | Travel speed and distance over observed intervals | Location permission and recent, usable fixes |
 | Camera-motion prototype | Apparent target motion relative to a landmark, with optional planar calibration | Development server, textured targets and a stable reference plane |
 
-The camera-motion prototype is available locally. Physical-device accuracy checks for camera motion, GPS and AR are pending. The [field test record](docs/REFORGE_FIELD_CHECKS.md) describes the reference measurements needed for each.
+The camera-motion prototype is available through the local development server. Physical accuracy checks for photo measurement, camera motion, GPS and AR are pending. The [field test record](docs/REFORGE_FIELD_CHECKS.md) gives the procedures and local reporting tools.
 
 ## Run the website locally
 
 Install Node.js 20 or newer, open a terminal in this folder, and run:
 
 ```text
+npm.cmd ci
 npm.cmd run dev
 ```
 
@@ -44,7 +45,7 @@ Remove-Variable auraSecret
 npm.cmd run dev
 ```
 
-The static build has no AI server. Public deployment requires a separately engineered authenticated backend, rate limits, cost controls, and privacy policy; do not expose the local endpoint to the internet. Live AR needs HTTPS (or localhost), browser support for immersive AR, hit testing and DOM overlays, and camera permission. It estimates the distance between two user-selected tracked surface points and has not been validated on physical devices.
+Hosted photo measurement and outline suggestions run on-device. The hosted preview reports that optional AI guidance is disabled. Live AR needs HTTPS or localhost and camera permission. Surface distance requires hit testing and a DOM overlay. Camera-to-marker distance requires support for image tracking. Both modes still require physical-device validation.
 
 ## Build a static deployment bundle
 
@@ -53,7 +54,7 @@ npm run build
 npm run preview
 ```
 
-The build creates `dist/`. The build script replaces that folder only when it recognizes an AuraCalc-generated marker (or the previous Nexora marker). You can deploy the contents of `dist/` to a static host that serves clean URLs and static ES modules. If a public HTTPS domain is configured, set `AURACALC_PUBLIC_URL` before building to generate a sitemap. No provider account, paid service, or public deployment is configured in this workspace.
+The build creates `dist/`. The build script replaces that folder only when it recognizes an AuraCalc-generated marker (or the previous Nexora marker). You can deploy the contents of `dist/` to a static host that serves clean URLs and static ES modules. If a public HTTPS domain is configured, set `AURACALC_PUBLIC_URL` before building to generate a sitemap. Cloudflare Pages serves [production](https://auracalc-calculator-platform.pages.dev/) from `main` and the [Reforge preview](https://aura-v1-1.auracalc-calculator-platform.pages.dev/) from `aura-v1.1`. The preview is excluded from indexing. See the [deployment guide](deployment-and-maintenance.md) for release and rollback checks.
 
 ## Run checks
 
@@ -61,7 +62,7 @@ The build creates `dist/`. The build script replaces that folder only when it re
 npm test
 ```
 
-The checks use Node’s built-in test runner. Scrolling is native. The homepage loads its local GSAP animation bundle on demand.
+The checks use Node’s built-in test runner. Set `AURACALC_CHROME_PATH` to a Chrome executable to include the browser checks. After a public-origin build, run `node scripts/audit-eclipse-build.mjs` for canonical URL, sitemap and internal-link coverage. Scrolling is native. The homepage loads its local GSAP animation bundle on demand.
 
 ## What works in this stage
 
@@ -74,7 +75,8 @@ The checks use Node’s built-in test runner. Scrolling is native. The homepage 
 - Typed, dimension-checked area-to-volume handoff with formula-version provenance
 - Localized numeric input/display options, responsive layout, shared light theme, keyboard search shortcut, and reduced-motion styling
 - Device-local result history with view, restore, delete, pause, and clear controls
-- Readable print/Save as PDF reports and text downloads containing inputs, recorded method steps, results, precision notes and sources; local feedback capture/export, generated calculator information pages, and a static build
+- Print, Save as PDF and text reports include inputs, method steps, results, precision notes and sources.
+- Feedback supports local drafts and direct delivery in a configured preview.
 - Shared search with bounded typo tolerance, selected natural-language intents, and exact conversion-quantity prefill such as `500 N to lbf`. Prefilled values remain editable and require Calculate.
 - Scientific display for tiny nonzero and very large results, malformed-history isolation, and stricter range/semantic checks on connected calculations
 - A consent-gated advertising adapter interface; no ad provider is connected
@@ -86,9 +88,9 @@ The checks use Node’s built-in test runner. Scrolling is native. The homepage 
 - Starter release records show developer self-review and executable reference cases; no independent domain review is recorded. “Published” here means included in this local product catalog, not deployed publicly.
 - The unit registry and locale support are curated subsets, not exhaustive global coverage. Precision and rounding metadata do not yet select decimal or arbitrary-precision backends.
 - Search uses local metadata and synonyms. Photo AI requires the optional local server configuration. AR and planar photo measurements are estimates. Unrestricted 3D reconstruction from a single photograph is outside their scope.
-- History and feedback are stored in the current browser profile. Visitors can open an addressed email draft and send it to the project owner through their mail app. Sensitive values should not be stored on a shared device.
+- History and feedback drafts are stored in the current browser profile. The production form can open an email draft for the visitor to review and send. When the optional relay is enabled, an explicit submission sends the report text, category and ID to the owner's Gmail inbox. [Feedback delivery and data handling](integrations/gmail/README.md)
 - The service worker installs a small shell and bounds its visited-resource cache to 180 entries. It does not download the whole catalog on install. Chrome verified that the scientific pad reloads and evaluates expressions offline after a direct visit completes cache installation. Physical-device offline checks are pending.
-- Browser checks cover selected calculator, Studio, photo measurement, navigation, export and responsive flows. Public deployment, real-device AR, load testing and production-host verification remain outstanding. No million-user capacity claim has been established.
+- Browser checks cover selected calculator, Studio, photo measurement, navigation, export and responsive flows. Physical measurement trials, load validation and the Reforge production release are pending. [Current verification record](V1_1_VISION_FIDELITY.md)
 
 ## Project map
 
@@ -100,12 +102,13 @@ The checks use Node’s built-in test runner. Scrolling is native. The homepage 
 - `prototype/` — earlier product interaction demo, kept separate from the calculator website
 - `calculation-assurance-policy.md` — source, verification, risk, and release requirements
 - `baseline-engineering-report.md` — original workspace audit and implementation-stage records
-- `deployment-and-maintenance.md` — provider-neutral static deployment and monthly maintenance guide
-- `TITAN_RECONSTRUCTION.md` — latest change record, verification evidence, measured search performance and unresolved release gates
+- `deployment-and-maintenance.md` — deployment, preview and monthly maintenance guide
+- `functions/` and `integrations/gmail/` — optional hosted endpoints and the owner-managed feedback relay
+- `V1_1_VISION_FIDELITY.md` — Reforge verification evidence and unresolved release gates
 
 ## Status and next checks
 
-The development record covers the post-Aegis baseline, the Eclipse interface and the Reforge experiment. Catalog expansion stopped at 344 formulas and 3,080 conversion pages. Current release work focuses on measurement validation, mobile usability and confirmed feedback delivery. [Development history](DEVELOPMENT_PROGRESS.md) · [Field checks](docs/REFORGE_FIELD_CHECKS.md)
+The development record covers the post-Aegis baseline, the Eclipse interface and the Reforge experiment. Catalog expansion stopped at 344 formulas and 3,080 conversion pages. Current release work focuses on physical measurement validation, independent review and Search Console confirmation. The preview relay test reached the owner's Gmail inbox. [Development history](DEVELOPMENT_PROGRESS.md) · [Field checks](docs/REFORGE_FIELD_CHECKS.md)
 
 Use the homepage feedback form to report an issue or suggest an improvement. The email option opens a draft for the visitor to review and send.
 

@@ -1,6 +1,6 @@
 # AuraCalc deployment and monthly maintenance
 
-This guide covers the current static-site foundation. AuraCalc is not deployed, and no hosting account, domain, feedback endpoint, consent manager, or advertising provider is configured.
+Cloudflare Pages serves the existing release from `main`. Development continues on `aura-v1.1`, which publishes a separate preview with a `noindex` response header. A preview test confirmed delivery to the owner's Gmail inbox. [Production](https://auracalc-calculator-platform.pages.dev/) · [Reforge preview](https://aura-v1-1.auracalc-calculator-platform.pages.dev/)
 
 ## Run and review the site locally
 
@@ -14,7 +14,7 @@ npm run preview
 
 Open `http://127.0.0.1:4173` in a browser and review the home page, calculator pages, converter, history controls, feedback form, keyboard flow, and narrow-screen layout. Selected desktop and narrow-screen browser checks have been completed locally; real mobile hardware, camera permissions, AR tracking and screen readers remain release checks. Stop the preview with `Ctrl+C`.
 
-## Prepare a static deployment
+## Prepare a static deployment bundle
 
 1. Choose a static host and domain, then confirm it supports HTTPS, clean directory URLs (for example `/calculators/rectangle-area/`), and JavaScript ES modules with the correct MIME type.
 2. Set `AURACALC_PUBLIC_URL` to the site's final HTTPS origin before building if sitemap and canonical links are wanted. For PowerShell:
@@ -25,7 +25,7 @@ Open `http://127.0.0.1:4173` in a browser and review the home page, calculator p
    ```
 
    Use the real domain only. The build rejects non-HTTPS values and paths beyond the origin.
-3. Upload the **contents of `dist/`** as the static site's document root. Do not publish the project root, `sources/`, or development files.
+3. Use **`dist/`** as the document root. Configure any Pages Functions through Pages and keep Preview and Production bindings separate. Keep the project root, `sources/` and development files out of the document root.
 4. Verify the deployed home page, every generated calculator route, unit converter, module loading, HTTPS, service-worker registration, canonical URLs, sitemap, and `robots.txt` in a browser.
 5. Keep a copy of the last known-good deployment bundle so it can be restored if a release has a problem.
 
@@ -44,15 +44,15 @@ The current starter calculators record developer self-review and automated/refer
 ## Monthly maintenance routine
 
 - Check whether referenced equations, standards, data sources, supported units, or software dependencies changed. Immediately revisit affected methods when a source correction, bug report, or scope change is found.
-- Review feedback exports for suspected result issues and missing tools. Feedback currently stays on the user's device until the user exports it; the website owner does not receive submissions automatically.
+- Review feedback for suspected result issues and missing tools. Device drafts remain local until the visitor exports them or sends a report. For a configured environment, verify that the report ID from an authorized test appears in the owner's inbox. [Relay runbook](integrations/gmail/README.md)
 - Run the automated checks, build the bundle, review changed pages on desktop and mobile browsers, and confirm links, units, warnings, and result provenance.
 - Retain the current and prior release bundles, record the changed calculator versions, and verify that a rollback copy is usable.
 - Recheck privacy and consent before adding analytics, AI, camera uploads, account services, or advertising. The advertising adapter is disabled unless explicit consent and an adapter are supplied; no consent platform or provider is installed.
 - Revisit accessibility, security headers/content policy, backups, uptime monitoring, incident reporting, and operational ownership before inviting public traffic.
 
-## Not yet ready for public launch
+## Reforge production release checks
 
-The website builds a static bundle and has local browser checks. Photo measurement and supported-device AR are implemented as estimates; the optional photo AI endpoint is local-only. A public authenticated AI backend, cost limits and privacy arrangements are not deployed. Physical-device accuracy, screen-reader, security, load and production-host verification remain outstanding. Feedback stays on the user's device, and there is no synchronized history or connected advertising network. Do not claim an established production service level or million-user capacity.
+Reforge remains on the preview branch. Confirm the reviewed build, device evidence, independent release review and Search Console sitemap status before promoting it. The existing live XML sitemap is accessible over HTTPS. The separate Sitemaps report still needs a successful processing result. After an authorized release, verify the homepage, `robots.txt`, XML sitemap and representative tool routes on production. [Current evidence](V1_1_VISION_FIDELITY.md) · [Release recovery](docs/RELEASE_RECOVERY.md)
 
 The bundle includes a `_headers` file for hosts that support it. The camera, location and XR permissions are limited to the same origin. Microphone access is disabled.
 
