@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#edf1f7">
+  <meta name="theme-color" content="#fff0c2">
   <meta name="description" content="AuraCalc is a traceable calculation workspace. Find a tool, check its method and sources, and carry results into your next step.">
   <meta property="og:title" content="AuraCalc — Calculate beautifully">
   <meta property="og:description" content="A growing library of source-backed calculators for everyday questions and technical work.">
@@ -30,6 +30,7 @@
         <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 34 34"><path d="M7 4h20v5H12v5h11v5H12v5h15v5H7V4Z" /></svg></span>
         <span>AuraCalc</span>
       </a>
+      <nav class="print-chapters" aria-label="Page chapters"><a href="#explore">Tools</a><a href="#workspaces">Workspaces</a><a href="#fields">Fields</a></nav>
       <nav class="nav-links" id="main-navigation" aria-label="Main navigation">
 
         <a href="#explore">Tools</a>
@@ -58,32 +59,68 @@
 
     <main id="main" tabindex="-1">
       <section class="opening" id="top" aria-labelledby="hero-title">
-        <h1 id="hero-title">Calculators for <span class="opening-phrase">everyday questions</span> and <span class="opening-phrase">technical work</span><span>.</span></h1>
-        <div class="opening-frame" id="opening-art">
-          <div class="art-cover art-operators" role="group" aria-label="Arithmetic artwork">
-          <canvas class="prism-surface" aria-hidden="true" hidden></canvas>
-          <button type="button" class="turn-prism" hidden>Turn the prism <span aria-hidden="true">↻</span></button>
-          <picture><source media="(max-width: 650px)" srcset="/eclipse/operators-mobile.webp">
-          <img src="/eclipse/operators-wide.webp" alt="" width="1536" height="740" fetchpriority="high"></picture>
-          </div>
-          <div class="art-cover art-convert" hidden>
-            <div class="unit-bands" aria-hidden="true"><i>mm</i><i>cm</i><i>m</i></div>
-            <a href="/converters/">Unit converters <span aria-hidden="true">↗</span></a>
-          </div>
-          <div class="art-cover art-studio" hidden>
-            <div class="type-imprint" aria-hidden="true"><i>ƒ</i><i>ƒ</i><i>ƒ</i></div>
-            <a href="/builder/">Formula Studio <span aria-hidden="true">↗</span></a>
-          </div>
+        <h1 id="hero-title"><span class="opening-caption">For everyday questions and technical work</span><span class="opening-phrase">Calculators.</span></h1>
+        <div class="opening-frame" aria-hidden="true">
+          <picture><source media="(max-width: 650px)" srcset="/eclipse/survey-mobile.webp"><img src="/eclipse/survey-print.webp" alt="" width="960" height="640" fetchpriority="high"></picture>
         </div>
         <div class="opening-foot">
           <span><strong id="hero-tool-count">Formula</strong> calculators</span>
-          <div class="cover-switch" role="group" aria-label="Explore homepage artwork" hidden>
-            <button type="button" aria-pressed="true" aria-controls="opening-art">Prism</button>
-            <button type="button" aria-pressed="false" aria-controls="opening-art">Units</button>
-            <button type="button" aria-pressed="false" aria-controls="opening-art">Studio</button>
-          </div>
+
           <a class="browse-instruments" href="#explore">Explore tools <span aria-hidden="true">↓</span></a>
           <a href="/scientific/">Scientific calculator <span aria-hidden="true">↗</span></a>
+        </div>
+      </section>
+
+
+      <section class="print-foreword" aria-labelledby="foreword-title">
+        <h2 id="foreword-title"><span>Measure.</span><span>Calculate.</span><span>Check the method.</span></h2>
+        <p>Find a tool by what you know. See how the answer was made.</p>
+      </section>
+
+      <section class="print-gallery" aria-labelledby="gallery-title">
+        <h2 id="gallery-title" class="sr-only">Explore AuraCalc workspaces</h2>
+        <div class="plate-orbit" id="opening-art">
+          <div class="plate-side plate-side-left" aria-hidden="true">⇄</div>
+          <div class="plate-side plate-side-right" aria-hidden="true">ƒ</div>
+          <div class="plate-center">
+            <div class="art-cover art-operators">
+              <span aria-hidden="true">∠</span><a href="/measure/">Measurement Lab <b aria-hidden="true">↗</b></a>
+            </div>
+            <div class="art-cover art-convert" hidden>
+              <span aria-hidden="true">⇄</span><a href="/converters/">Unit converters <b aria-hidden="true">↗</b></a>
+            </div>
+            <div class="art-cover art-studio" hidden>
+              <span aria-hidden="true">ƒ</span><a href="/builder/">Formula Studio <b aria-hidden="true">↗</b></a>
+            </div>
+          </div>
+        </div>
+        <div class="cover-switch" role="group" aria-label="Choose a workspace plate" hidden>
+          <button type="button" aria-pressed="true" aria-controls="opening-art">Measure</button>
+          <button type="button" aria-pressed="false" aria-controls="opening-art">Convert</button>
+          <button type="button" aria-pressed="false" aria-controls="opening-art">Build</button>
+        </div>
+      </section>
+
+      <div class="print-register" aria-hidden="true"><span>× &nbsp; ÷ &nbsp; √ &nbsp; ∠ &nbsp; =</span></div>
+      <section class="workspace-shelf" id="workspaces" aria-labelledby="workspaces-title">
+        <h2 id="workspaces-title">Choose a workspace</h2>
+        <div class="workspace-spread">
+          <div class="workspace-choices"><a class="shelf-row shelf-measure" href="/measure/">
+          <strong>Measurement Lab</strong>
+          <span class="shelf-description">Measure a photo using an object of known length.</span><span class="shelf-arrow" aria-hidden="true">↗</span>
+        </a>
+        <a class="shelf-row shelf-studio" href="/builder/">
+          <strong>Formula Studio</strong>
+          <span class="shelf-description">Build your own formula and compare what happens when a value changes.</span><span class="shelf-arrow" aria-hidden="true">↗</span>
+        </a>
+        <a class="shelf-row shelf-convert" href="/converters/">
+          <strong>Unit converters</strong>
+          <span class="shelf-description">See the same length, mass, or temperature in another unit.</span><span class="shelf-arrow" aria-hidden="true">↗</span>
+        </a>
+</div>
+          <div class="workspace-preview" data-scene="measure" aria-hidden="true">
+            <div class="engraved-specimen"><span class="specimen-ring"></span><span class="specimen-glyph">∠</span></div>
+          </div>
         </div>
       </section>
 
@@ -142,6 +179,8 @@
         </div>
       </section>
 
+
+
       <section class="field-section" id="fields" aria-labelledby="fields-title" data-scroll-reveal>
         <div class="section-intro field-intro"><div><p class="eyebrow">Browse by discipline</p><h2 id="fields-title">Research fields</h2></div><p class="section-note">A field appears in the live catalog as its tools pass source, verification, and risk review.</p></div>
         <div class="field-toolbar"><p id="field-status" aria-live="polite">Showing highlighted fields.</p><button class="text-button" type="button" id="toggle-fields" aria-expanded="false">View all 48 fields <span aria-hidden="true">↓</span></button></div>
@@ -149,29 +188,7 @@
         <div class="field-note"><span aria-hidden="true">i</span><div><strong>Mapped does not mean covered.</strong><p>Medicine, mining, civil and mechanical engineering, software, hardware, AI, chemistry, physics, VFX/CGI, business, and everyday use are in the research map. Specialized and consequential calculations need appropriate evidence and review before release.</p></div></div>
       </section>
 
-      <section class="workspace-shelf" aria-labelledby="workspaces-title">
-        <h2 id="workspaces-title">Choose a workspace</h2>
-        <div class="workspace-spread">
-          <div class="workspace-choices"><a class="shelf-row shelf-measure" href="/measure/">
-          <strong>Measurement Lab</strong>
-          <span class="shelf-description">Measure a photo using an object of known length.</span><span class="shelf-arrow" aria-hidden="true">↗</span>
-        </a>
-        <a class="shelf-row shelf-studio" href="/builder/">
-          <strong>Formula Studio</strong>
-          <span class="shelf-description">Build your own formula and compare what happens when a value changes.</span><span class="shelf-arrow" aria-hidden="true">↗</span>
-        </a>
-        <a class="shelf-row shelf-convert" href="/converters/">
-          <strong>Unit converters</strong>
-          <span class="shelf-description">See the same length, mass, or temperature in another unit.</span><span class="shelf-arrow" aria-hidden="true">↗</span>
-        </a>
-</div>
-          <div class="workspace-preview" data-scene="measure">
-            <div class="shelf-scene scene-measure" aria-hidden="true"><div class="paper-boat"><i></i><b></b></div><div class="measure-span"><span>12 cm</span></div></div>
-            <div class="shelf-scene scene-studio" aria-hidden="true"><div class="proof-sheet"><i>a</i><i>b</i><b>c</b></div><strong>a² + b² = c²</strong></div>
-            <div class="shelf-scene scene-convert" aria-hidden="true"><div class="ruler ruler-cm">1 cm</div><div class="ruler ruler-mm">10 mm</div></div>
-          </div>
-        </div>
-      </section>
+
 
       <section class="workflow-section" id="workflow" aria-labelledby="workflow-title" data-scroll-reveal>
         <div class="workflow-copy"><p class="eyebrow">Calculation Flow</p><h2 id="workflow-title">From area to volume</h2><p>Use a compatible result in a related calculator. Values stay editable, and the source method version travels with them.</p><a class="workflow-link" href="/calculators/rectangle-area/">See the area to volume workflow <span aria-hidden="true">↗</span></a></div>

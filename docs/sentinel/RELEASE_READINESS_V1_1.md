@@ -77,3 +77,12 @@ The final pre-redesign candidate passed all 262 automated tests. The static buil
 
 The owner requested a new visual reconstruction after these checks. This is a remediation checkpoint. Repeat interactive, accessibility, performance and deployment verification on the redesigned candidate before issuing a new release verdict.
 
+## Print redesign candidate
+
+The owner confirmed permission to reproduce the reference design and requested AuraCalc-specific artwork and palette. The experiment candidate uses an original engraved surveying scene, a yellow and oxide-red page rhythm, and restrained green in secondary chapters. The real homepage retains calculator search, history, and its existing hamburger choreography. The redesign replaces the prism and workspace illustrations with a red typographic chapter, scroll-linked perspective plates, and a sticky mathematical specimen beside the workspace articles. The shared utility templates use the same palette and ruled headings.
+
+The existing automated suite completed with 262 passes on the first redesign candidate. The revised plate sequence passed targeted browser regressions for scientific transfers, mobile artwork selectors, search, category browsing, and converter submission. After the mobile artwork and motion startup refinements, Chrome route checks passed at 320, 390, and 1,440 pixels across the homepage and eight representative workspaces. These checks exercised search focus, menu dismissal, and motion startup. The generated layout audit examined 3,472 routes at two widths with no missing headings or horizontal overflow. The final package audit verified 3,514 sitemap entries and 35 assets. The desktop and mobile engravings weigh 121,298 and 41,276 bytes respectively.
+
+An intermediate mobile Lighthouse run after artwork compression and deferred motion measured 3.29 seconds LCP and 2.87 seconds TBT. This was a local lab run before the final plate sequence. It does not clear the performance gate.
+
+This is a local experiment candidate. The existing production release verdict and physical-device, field-performance, and indexing limitations still apply. The audit did not change production configuration.

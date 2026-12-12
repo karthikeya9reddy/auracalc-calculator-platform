@@ -1,16 +1,19 @@
 const menu = document.querySelector('#main-navigation');
-const stage = document.querySelector('.opening-frame');
+const stage = document.querySelector('#opening-art');
 const motion = matchMedia('(prefers-reduced-motion: no-preference)');
 const switches = document.querySelector('.cover-switch');
 const covers = [...stage.querySelectorAll('.art-cover')];
+const plateMarks = ['∠', '⇄', 'ƒ'];
+const rearPlates = [...stage.querySelectorAll('.plate-side')];
 let activeCover = 0;
 let turn;
 function selectCover(index) {
   if (index === activeCover) return;
   turn?.cancel();
   activeCover = index;
-  scrollPositionDirty = true;
-  updatePrism();
+  rearPlates.forEach((plate, side) => {
+    plate.textContent = plateMarks[(index + side + 1) % plateMarks.length];
+  });
   const incoming = covers[index];
   covers.forEach((cover, i) => {
     cover.hidden = i !== index;
@@ -20,9 +23,9 @@ function selectCover(index) {
   });
   if (!motion.matches || !incoming.animate) return;
   turn = incoming.animate([
-    {opacity:.75,transform:'scale(1.015)'},
-    {opacity:1,transform:'scale(1)'}
-  ], {duration:240,easing:'cubic-bezier(.22,.78,.18,1)'});
+    {opacity:.55,transform:'rotateY(-68deg) translateZ(12px)'},
+    {opacity:1,transform:'rotateY(0deg) translateZ(0)'}
+  ], {duration:430,easing:'cubic-bezier(.22,.78,.18,1)'});
 
 }
 switches.hidden = false;
@@ -61,7 +64,6 @@ const observer = new MutationObserver(async () => {
 });
 observer.observe(menu, { attributes: true, attributeFilter: ['class'] });
 motion.addEventListener('change', () => {
-  updatePrism();
   turn?.cancel();
   covers.forEach((cover,i) => { cover.hidden = i !== activeCover; });
   menuAnimation?.progress(1).kill();
@@ -136,148 +138,6 @@ if (!CSS.supports('animation-timeline: view()') && 'IntersectionObserver' in win
   window.addEventListener('pageshow', observeScenes);
 }
 
-// Each strip joins two cross-sections of the same twisted ribbon. Draw the
-// back facets first so the edges occlude one another as the visitor turns it.
-const surface = stage.querySelector('.prism-surface');
-const desktopArt = matchMedia('(min-width: 801px) and (pointer:fine)');
-const pen = desktopArt.matches ? surface.getContext('2d', {alpha:false}) : null;
-const prismButton = stage.querySelector('.turn-prism');
-if (!pen) switches.children[0].textContent='Artwork';
-let angle = -.8;
-let targetAngle = .95;
-let scrollTurn = 0;
-let scrollPositionDirty = true;
-let elevation = 0;
-let targetElevation = 0;
-let visible = true;
-let prismFrame = 0;
-let previousTime = 0;
-let width = 0;
-let height = 0;
-// A sampled reflection strip gives all facets the same enamel, copper and ice highlights.
-const reflectionStops = [[14,29,49],[33,63,100],[52,123,152],[154,213,207],
-  [245,235,198],[191,111,71],[95,61,82],[33,47,76],[14,29,49]];
-const reflection = Array.from({length:256}, (_,i) => {
-  const x = i/255*(reflectionStops.length-1);
-  const low = reflectionStops[Math.floor(x)], high = reflectionStops[Math.ceil(x)];
-  const rgb = low.map((c,j) => Math.round(c+(high[j]-c)*(x%1)));
-  return 'rgb('+rgb.join(',')+')';
-});
-function paintPrism() {
-  const backdrop = pen.createLinearGradient(0,0,width,height);
-  backdrop.addColorStop(0,'#162f48');
-  backdrop.addColorStop(.52,'#102333');
-  backdrop.addColorStop(1,'#291e37');
-  pen.fillStyle = backdrop;
-  pen.fillRect(0,0,width,height);
-  const bands = 9;
-  const steps = Math.max(28, Math.min(54, Math.ceil(width / 25)));
-  const facets = [];
-  function section(t) {
-    const phase = t*7.6 + angle + scrollTurn;
-    const axisY = height*(.54 + .20*Math.sin(t*6.1 + elevation*.65));
-    const radius = height*(.16 + .30*Math.pow(Math.sin(Math.PI*t),2));
-    return Array.from({length:bands+1}, (_,j) => {
-      const latitude = (j/bands-.5)*2;
-      const turn = phase + latitude*.8;
-      return [width*(t*1.26-.13) + radius*latitude*.36*Math.sin(turn),
-        axisY + radius*latitude*Math.cos(turn), latitude*Math.sin(turn)];
-    });
-  }
-  let left = section(0);
-  for(let i=1;i<=steps;i++){
-    const t=i/steps;
-    const right=section(t);
-    for(let j=0;j<bands;j++){
-      const points=[left[j],right[j],right[j+1],left[j+1]];
-      const phase=t*7.6+angle+scrollTurn+(j/bands-.5)*1.6;
-      const reflectionAngle = phase + .36*Math.sin(phase*2.2+j*.11);
-      const sample = Math.round(127.5*(1+Math.sin(reflectionAngle)));
-      facets.push({points,depth:(left[j][2]+right[j+1][2])/2,color:reflection[sample]});
-    }
-    left=right;
-  }
-  facets.sort((a,b)=>a.depth-b.depth);
-  pen.lineWidth=.65;
-  for(const facet of facets){
-    pen.beginPath();
-    const [a,b,c,d] = facet.points;
-    pen.moveTo(a[0],a[1]);
-    pen.lineTo(b[0],b[1]);
-    pen.lineTo(c[0],c[1]);
-    pen.lineTo(d[0],d[1]);
-    pen.closePath();
-    pen.strokeStyle=pen.fillStyle=facet.color;
-    pen.fill();pen.stroke();
-  }
-}
-function updatePrism(){
-  if(!desktopArt.matches || !pen || !width || !visible || activeCover || document.hidden){
-    cancelAnimationFrame(prismFrame);prismFrame=previousTime=0;return;
-  }
-  if(!motion.matches){
-    cancelAnimationFrame(prismFrame);prismFrame=previousTime=0;
-    angle=targetAngle;elevation=targetElevation;scrollTurn=0;paintPrism();return;
-  }
-  if(!prismFrame)prismFrame=requestAnimationFrame(tickPrism);
-}
-function tickPrism(time){
-  const elapsed=previousTime?Math.min(time-previousTime,64):16;
-  previousTime=time;
-  const fraction=1-Math.exp(-elapsed/230);
-  angle+=(targetAngle-angle)*fraction;
-  elevation+=(targetElevation-elevation)*fraction;
-  if (scrollPositionDirty) {
-    const bottom = stage.getBoundingClientRect().bottom + window.scrollY;
-    scrollTurn = Math.max(0, Math.min(1, window.scrollY / Math.max(1, bottom))) * 2.8;
-    scrollPositionDirty = false;
-  }
-  paintPrism();
-  prismFrame=(Math.abs(targetAngle-angle)+Math.abs(targetElevation-elevation)>.003)
-    ? requestAnimationFrame(tickPrism) : 0;
-  if(!prismFrame)previousTime=0;
-}
-if(pen){
-  const cover=surface.closest('.art-cover');
-  function showAvailableArtwork() {
-    const enabled = desktopArt.matches;
-    if (!enabled && document.activeElement === prismButton) switches.children[0].focus({ preventScroll: true });
-    cover.classList.toggle('has-prism', enabled);
-    surface.hidden = !enabled;
-    prismButton.hidden = !enabled;
-    switches.children[0].textContent = enabled ? 'Prism' : 'Artwork';
-    updatePrism();
-  }
-  showAvailableArtwork();
-  desktopArt.addEventListener('change', showAvailableArtwork);
-  new ResizeObserver(([entry])=>{
-    width=entry.contentRect.width;height=entry.contentRect.height;
-    scrollPositionDirty = true;
-    if(!width||!height)return;
-    const density=Math.min(devicePixelRatio,1.5);
-    surface.width=Math.round(width*density);surface.height=Math.round(height*density);
-    pen.setTransform(density,0,0,density,0,0);updatePrism();
-  }).observe(stage);
-  new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;scrollPositionDirty=true;updatePrism()}).observe(stage);
-  function steer(event){
-    if(!motion.matches || event.target.closest('button'))return;
-    const rect=stage.getBoundingClientRect();
-    targetAngle=(event.clientX-rect.left)/rect.width*5-1.7;
-    targetElevation=(event.clientY-rect.top)/rect.height*3-1.5;
-    updatePrism();
-  }
-  cover.addEventListener('pointermove',steer,{passive:true});
-  cover.addEventListener('pointerdown',steer,{passive:true});
-  prismButton.addEventListener('click',()=>{targetAngle+=Math.PI*.7;updatePrism()});
-  // Fold the ribbon with the page as its stage leaves the viewport.
-  function requestScrollTurn() {
-    scrollPositionDirty = true;
-    if (motion.matches && visible && !activeCover && !document.hidden) updatePrism();
-  }
-  window.addEventListener('scroll',requestScrollTurn,{passive:true});
-  document.addEventListener('visibilitychange',updatePrism);
-}
-
 if (!CSS.supports('animation-timeline:view()') && 'IntersectionObserver' in window) {
   const fields = document.querySelector('#fields');
   new IntersectionObserver(([entry]) => fields.classList.toggle('atlas-visible',entry.isIntersecting),
@@ -289,7 +149,15 @@ const shelfRows = [...document.querySelectorAll('.workspace-choices a')];
 const shelfScenes = ['measure','studio','convert'];
 function showWorkspace(row) {
   const index = shelfRows.indexOf(row);
-  if(index >= 0) shelfPreview.dataset.scene = shelfScenes[index];
+  if (index < 0 || shelfPreview.dataset.scene === shelfScenes[index]) return;
+  shelfPreview.dataset.scene = shelfScenes[index];
+  const glyph = shelfPreview.querySelector('.specimen-glyph');
+  glyph.textContent = ['∠', 'ƒ', '⇄'][index];
+  if (motion.matches) {
+    glyph.getAnimations().forEach(animation => animation.cancel());
+    glyph.animate([{ transform: 'rotateY(-65deg)' }, { transform: 'rotateY(0)' }],
+      { duration: 400, easing: 'cubic-bezier(.22,.78,.18,1)' });
+  }
 }
 for(const row of shelfRows){
   row.addEventListener('pointerenter',()=>showWorkspace(row));
@@ -314,3 +182,80 @@ for(const link of expressionLinks){
   link.addEventListener('pointerenter',event=>{if(event.pointerType!=='touch')previewExpression(link);});
 }
 if(expressionLinks.length) previewExpression(expressionLinks[0]);
+
+function loadScrollMotion() {
+  const scrollScript = document.createElement('script');
+  return new Promise(resolve => {
+    scrollScript.src = '/vendor/ScrollTrigger.min.js';
+    scrollScript.onload = () => resolve(window.ScrollTrigger);
+    scrollScript.onerror = () => resolve(null);
+    document.head.append(scrollScript);
+  });
+}
+
+let scrollSetup;
+let sceneMotion;
+const desktopScenes = matchMedia('(min-width: 801px) and (pointer: fine)');
+async function registerScrollScenes() {
+  if (!motion.matches || !desktopScenes.matches || sceneMotion) return;
+  scrollSetup ??= loadMotion().then(async gsap => {
+    const ScrollTrigger = gsap ? await loadScrollMotion() : null;
+    return { gsap, ScrollTrigger };
+  });
+  const { gsap, ScrollTrigger } = await scrollSetup;
+  if (!motion.matches || !desktopScenes.matches || sceneMotion || !ScrollTrigger) return;
+  gsap.registerPlugin(ScrollTrigger);
+  sceneMotion = gsap.context(() => {
+    const opening = document.querySelector('.opening');
+    gsap.to('.opening-phrase', {
+      yPercent: -27,
+      ease: 'none',
+      scrollTrigger: { trigger: opening, start: 'top top', end: 'bottom top', scrub: .35 },
+    });
+    gsap.to('.opening-frame picture', {
+      yPercent: 12,
+      ease: 'none',
+      scrollTrigger: { trigger: opening, start: 'top top', end: 'bottom top', scrub: .35 },
+    });
+    gsap.fromTo('.plate-side-left', { rotateY: 45, xPercent: 8 }, {
+      rotateY: -37, xPercent: -10, ease: 'none',
+      scrollTrigger: { trigger: stage, start: 'top bottom', end: 'bottom top', scrub: .4 },
+    });
+    gsap.fromTo('.plate-side-right', { rotateY: -38, xPercent: -10 }, {
+      rotateY: 53, xPercent: 10, ease: 'none',
+      scrollTrigger: { trigger: stage, start: 'top bottom', end: 'bottom top', scrub: .4 },
+    });
+    const register = document.querySelector('.print-register');
+    gsap.fromTo(register.firstElementChild, { xPercent: 18 }, {
+      xPercent: -18,
+      ease: 'none',
+      scrollTrigger: { trigger: register, start: 'top bottom', end: 'bottom top', scrub: .4 },
+    });
+  }, document.querySelector('main'));
+}
+function stopScrollScenes() {
+  sceneMotion?.revert();
+  sceneMotion = null;
+}
+function startScrollScenes() {
+  if (window.scrollY < 24 || !motion.matches || !desktopScenes.matches) return;
+  window.removeEventListener('scroll', startScrollScenes);
+  registerScrollScenes();
+}
+function watchScrollScenes() {
+  window.removeEventListener('scroll', startScrollScenes);
+  if (!motion.matches || !desktopScenes.matches) {
+    stopScrollScenes();
+    return;
+  }
+  window.addEventListener('scroll', startScrollScenes, { passive: true });
+  startScrollScenes();
+}
+motion.addEventListener('change', watchScrollScenes);
+desktopScenes.addEventListener('change', watchScrollScenes);
+window.addEventListener('pagehide', () => {
+  window.removeEventListener('scroll', startScrollScenes);
+  stopScrollScenes();
+});
+window.addEventListener('pageshow', watchScrollScenes);
+watchScrollScenes();

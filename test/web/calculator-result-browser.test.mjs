@@ -793,21 +793,18 @@ browserCheck('scientific transfers and mobile homepage examples', async ({send,e
         tabs[i].click();
         steps.push([...document.querySelectorAll('.art-cover')].filter(c=>getComputedStyle(c).display!=='none').length);
       }
-      return [steps, getComputedStyle(document.querySelector('.turn-prism')).display,
-        document.querySelector('.art-cover').classList.contains('has-prism'),
-        document.documentElement.scrollWidth<=innerWidth];
+      return [steps, document.querySelectorAll('.turn-prism, .prism-surface').length,
+        tabs[0].getAttribute('aria-pressed'), document.documentElement.scrollWidth<=innerWidth];
     })()`);
-    assert.deepEqual(mobile,[[1,1,1,1],'none',false,true]);
+    assert.deepEqual(mobile,[[1,1,1,1],0,'true',true]);
     const unstyled = await evaluate(`(async () => {
       const source = await (await fetch(location.pathname)).text();
       const initial = new DOMParser().parseFromString(source, 'text/html');
-      document.querySelector('link[href="/eclipse/opening.css"]').remove();
-      return ['.turn-prism', '.prism-surface'].map(selector => {
-        const control = document.querySelector(selector);
-        return initial.querySelector(selector).hidden && control.hidden && getComputedStyle(control).display === 'none';
-      });
+      return [initial.querySelector('.cover-switch').hidden,
+        initial.querySelectorAll('.art-cover:not([hidden])').length,
+        initial.querySelector('.art-cover a').getAttribute('href')];
     })()`);
-    assert.deepEqual(unstyled,[true,true]);
+    assert.deepEqual(unstyled,[true,1,'/measure/']);
     assert.equal(await evaluate("document.querySelector('#scientific-calculator').previousElementSibling.id"),'explore');
     await send('Emulation.setFocusEmulationEnabled',{enabled:true});
     await evaluate("document.querySelector('.expression-sheet [data-example=root]').focus({preventScroll:true})");
