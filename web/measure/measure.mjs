@@ -229,8 +229,9 @@ function cancelVisionAnalysis() {
 
 function updateControls() {
   const hasImage = imageWidth > 0 && imageHeight > 0;
-  $('#suggest-width').disabled = !hasImage;
-  $('#suggest-outline').disabled = !hasImage || !image.complete || !image.naturalWidth;
+  const pixelsReady = hasImage && image.complete && image.naturalWidth > 0;
+  $('#suggest-width').disabled = !pixelsReady;
+  $('#suggest-outline').disabled = !pixelsReady;
   updateOutlineChoices();
   updateOutlineControls();
   $('#review-width').hidden = mode !== 'review-width';

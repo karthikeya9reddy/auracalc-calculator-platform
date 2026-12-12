@@ -140,8 +140,15 @@
 }
 
 @media (prefers-reduced-motion:no-preference) {
-  .opening h1 {animation:opening-title .42s cubic-bezier(.17,.75,.21,1) both}
-  @keyframes opening-title {from{transform:translateY(13px)}}
+  .opening h1 {
+    animation:opening-title .74s cubic-bezier(.2,.72,.22,1) backwards;
+    transform-origin:center bottom;
+  }
+  @keyframes opening-title {
+    0% {transform:translateY(clamp(16px,2.3vh,30px)) scale(.988)}
+    73% {transform:translateY(-2px) scale(1.002)}
+    100% {transform:none}
+  }
   .opening-foot a span, .opening-header button svg {transition:transform .32s var(--ease)}
   .opening-foot a:is(:hover,:focus-visible) span {transform:translate(3px,-3px)}
   .opening-foot .browse-instruments:is(:hover,:focus-visible) span {transform:translateY(5px)}
@@ -978,7 +985,7 @@ html {scrollbar-gutter:stable}
 }
 .home-page .workspace-shelf {width:auto;padding-inline:var(--gutter);background:#8c3023;color:#fff0c2}
 .home-page .workspace-spread {background:transparent;border-color:#dba25e;align-items:start}
-.home-page .workspace-choices .shelf-row {border-radius:0;border-color:#9f754c}
+.home-page .workspace-choices .shelf-row {border-radius:var(--shape-fold);border-color:#9f754c}
 .home-page .workspace-choices .shelf-row strong {font-family:var(--display);font-size:clamp(1.85rem,4.1vw,4.8rem);line-height:.94}
 .home-page .workspace-preview {position:sticky;top:76px;min-height:clamp(260px,38vw,540px)}
 .home-page .feedback-section {background:#6b251a;color:#fff0c2}
@@ -1174,10 +1181,6 @@ html {scrollbar-gutter:stable}
 .home-page .workspace-chapter h2 {
   font-size:clamp(2.5rem,7.35vw,9rem);
   color:inherit;
-}
-.workspace-chapter p {
-  color:#ffda8d;
-  font:700 clamp(1.05rem,2.05vw,2rem)/1.18 var(--display);
 }
 .home-page .workspace-preview {
   display:grid;
@@ -1607,9 +1610,10 @@ html {scrollbar-gutter:stable}
 }
 .home-page .workspace-chapter h2 {font-size:clamp(2.95rem,6.55vw,8.25rem);margin-bottom:.28em}
 .home-page .workspace-choices .shelf-row {
-  min-height:clamp(145px,25vh,285px);
-  padding:clamp(1rem,3.5vw,3.75rem);
-  border-top:1px solid #68291e;
+  min-height:clamp(132px,22vh,254px);
+  margin:clamp(.5rem,1.15vw,1rem);
+  padding:clamp(1rem,3vw,3.1rem);
+  border:1px solid #68291e;
 }
 .home-page .workspace-choices .shelf-row::after {
   inset-inline:auto 0;

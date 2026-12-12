@@ -348,7 +348,7 @@ function renderCalculatorPage(definition, runtime) {
   const formCard = node('section', 'calculator-form-card');
   const formHeading = node('div', 'runtime-card-heading');
   const headingCopy = node('div');
-  headingCopy.append(node('h2', '', 'Your inputs'), node('p', '', `Enter values and choose a unit for each quantity. Number format: ${locale}.`));
+  headingCopy.append(node('h2', '', 'Your inputs'), node('p', '', `Number format: ${locale}.`));
   formHeading.append(headingCopy, node('span', 'risk-label', `${definition.riskClass} · ${definition.release.status.toUpperCase()}`));
   formCard.append(formHeading);
 
@@ -491,7 +491,7 @@ function takeSessionValue(key) {
   } catch { return null; }
 }
 
-function renderEmptyResult(message = 'Your result and its method will appear here.') {
+function renderEmptyResult(message = 'Calculate to see the result and method.') {
   const empty = node('div', 'result-empty');
   empty.append(node('strong', '', 'Result'), node('p', '', message));
   return empty;
@@ -910,7 +910,7 @@ function initCalculatorPage() {
         { allowMagnitudeWords: field.allowMagnitudeWords === true });
     }
     const localeHint = runtime.querySelector('.runtime-card-heading p');
-    if (localeHint) localeHint.textContent = `Enter values and choose a unit for each quantity. Number format: ${locale}.`;
+    if (localeHint) localeHint.textContent = `Number format: ${locale}.`;
     if (currentCalculation?.definition.id === definition.id) {
       const resultCard = runtime.querySelector('.result-card');
       if (resultCard) clearCalculationResult(resultCard, 'Number format changed. Calculate again to display an updated result.');

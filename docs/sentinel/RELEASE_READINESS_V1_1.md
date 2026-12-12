@@ -127,7 +127,7 @@ The cold mobile browser sample transferred 1,248,286 encoded bytes for local scr
 - Generated layout audit examined 3,472 calculator, converter and field pages at 390 and 1,440 pixels. It reported zero issues across 6,944 layouts.
 - The initial browser suite exposed a stale offline dependency probe, an assertion that read the converter loading state too early, a multi-route timeout and an image-readiness race. The offline probe now checks the actual converter registry. The directed search test waits for the result and verifies the original value carries through. The reference forms passed in isolation.
 - The new browser regression verifies lazy wheel loading, intermediate scroll positions and the return to native behavior when reduced motion is enabled. Scoped WCAG A/AA scans on the homepage reported zero violations at 390 and 1,017 pixels after the catalog caption change. These were automated scans.
-- The photo width and outline controls share the same readiness gate for decoded pixels. The measurement handoff and photo outline browser tests both passed after this correction. Hosted AI and independent physical measurements still require their separate checks.
+- The measurement handoff and photo outline browser tests passed in this round. The width and outline controls did not yet share the decoded-image readiness guard. The release polishing pass below applies and verifies that guard.
 
 ### Menu follow-up and visitor check
 
@@ -136,3 +136,13 @@ The December 12 reference shows the panels sweeping into place first, masked let
 The visitor walkthrough used the menu to open converters, converted 5 m to 16.404199 ft, returned to the homepage, closed the menu through the search shortcut, found Rectangle area and perimeter, calculated an area of 36 m² from 12 m and 3 m, and confirmed the saved result after reloading. It also covered quick reversals and checked that closing preserved the scroll position. The journeys passed in desktop and touch-width Chromium and in WebKit at 390 pixels. Chromium also passed the 320-pixel reduced-motion journey. Chromium initially reported an invalid-state error during cross-page snapshot transitions. Navigation now uses the browser's ordinary document change with the existing page-heading and in-page animations. The open-menu keyboard and automated accessibility check passed at 320 and 1,440 pixels.
 
 A read-only production fetch returned HTTP 200 for robots.txt and application/xml for the sitemap. Robots identifies the singular sitemap, which contains 3,514 entries. This establishes public reachability. Search Console indexing, physical GPS and AR validation, owner review, rights clearance and sustained 90 FPS remain open. The preview remains on the experiment branch.
+
+### Release polishing and first-time use
+
+The homepage title now settles once with a short transform-only movement. It remains stationary with reduced motion enabled. Workspace links use inset rounded surfaces, while shared controls and result panels use distinct shapes. The homepage, calculator setup, directory and Studio copy was shortened where nearby content already explains the next action. Sources, limits, privacy notices and functional links were retained.
+
+A fresh Chromium session found a calculator from “room area,” calculated 36 square metres, downloaded its report and restored its history after reopening. It also checked saved formulas and pinned scenarios, scientific expressions, field discovery, local feedback drafts and export, the practice photo and the AR support and speedometer entry points. The width and outline tools now both wait for a decoded image. The complete automated run at this checkpoint passed 263 tests, including the measurement handoff and photo outline workflows.
+
+The narrow-screen route audit found measurement navigation spilling past a 320-pixel viewport and clipping on the expanded AR target form. The shared navigation can now wrap, and both inputs fit the form. The generated layout audit checked 3,472 calculator, converter and field pages at 390 and 1,440 pixels and found zero issues across 6,944 layouts. The build audit verified 3,514 sitemap entries.
+
+The production promotion remains on hold. The browser run did not exercise GPS, AR or moving-image tracking on supported hardware. Brand and rights clearance remain open. The release candidate stays on the experiment branch.
