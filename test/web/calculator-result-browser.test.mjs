@@ -1358,7 +1358,16 @@ browserCheck('suggested photo outlines support correction, undo and safe area ha
       el('place-coordinate').click();
     };
     el('suggest-outline').click();
-    pick(50,18);
+    const offered = [
+      ...el('outline-choices').querySelectorAll('button'),
+    ].map(button => button.textContent);
+    const proposals = el('measurement-overlay').querySelectorAll('.outline-proposal').length;
+    const beforeReview = el('measurement-output').hidden;
+    el('outline-choices').querySelector('button').click();
+    const reviewFocus = document.activeElement.id;
+    el('undo-point').click();
+    const proposalsAfterUndo = el('measurement-overlay').querySelectorAll('.outline-proposal').length;
+    el('redo-point').click();
     const outline = () => el('measurement-overlay').querySelector('polygon.measure-polygon-active').getAttribute('points');
     const initial = outline();
     const [x,y] = initial.split(' ')[0].split(',').map(Number);
@@ -1377,14 +1386,20 @@ browserCheck('suggested photo outlines support correction, undo and safe area ha
     pick(20,60);
     pick(70,60);
     el('suggest-outline').click();
+    el('mark-outline-subject').click();
     pick(50,18);
     el('accept-outline').click();
     const metric = el('measurement-value').textContent;
     const fits = document.documentElement.scrollWidth <= 390;
     el('measurement-handoffs').querySelector('button').click();
-    return { initial, changed, restored, redone, pixelResult, metric, fits,
+    return { initial, changed, restored, redone, pixelResult, metric, fits, offered, proposals, beforeReview, proposalsAfterUndo, reviewFocus,
       carry:JSON.parse(sessionStorage.getItem('auracalc.visual-measurement.v1')) };
   })()`);
+  assert.deepEqual(result.offered, ['Outline 1 · middle centre','Outline 2 · middle right']);
+  assert.equal(result.proposals,2);
+  assert.equal(result.proposalsAfterUndo,2);
+  assert.equal(result.beforeReview,true);
+  assert.equal(result.reviewFocus,'outline-vertex');
   assert.notEqual(result.changed, result.initial);
   assert.equal(result.restored, result.initial);
   assert.equal(result.redone, result.changed);

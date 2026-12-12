@@ -3,7 +3,7 @@ import { listPublicCalculators } from '../../catalog/public/index.mjs';
 import { convertValue } from '../../src/calculation-core/index.mjs';
 import { createTravelEstimator, createTripSummary, maxFixAgeMs } from './speed-core.mjs';
 import { setupAR } from './ar.mjs';
-import { suggestImageSpan, suggestImageOutline } from './color-span.mjs';
+import { suggestImageSpan, suggestImageOutline, findImageOutlines } from './color-span.mjs';
 import { measurementMode } from '../measurement-search.mjs';
 import { measurementInputValue, measurementTargets } from '../measurement-handoff.mjs';
 import { outputConversionPayload } from '../conversion-handoff.mjs';
@@ -55,6 +55,7 @@ let locale = 'en-US';
 let visionRequest = null;
 let visionConfig = 'unchecked';
 let selectedMeasurement = null;
+let outlineCandidates = [];
 let outlineVertex = 0;
 let movingOutlineVertex = false;
 const photoEdits = [];
@@ -64,6 +65,7 @@ function resetPhotoEdits() {
   photoEdits.length = 0;
   editIndex = -1;
   selectedMeasurement = null;
+  outlineCandidates = [];
 }
 
 function sameEntries(a, b) {
@@ -74,10 +76,10 @@ function rememberPhotoEdit() {
   if (!imageWidth) return;
   const last = photoEdits[editIndex];
   if (last && last.mode === mode && last.calibration === calibration &&
-      sameEntries(last.points, points) && sameEntries(last.readings, history)) return;
+      last.candidates === outlineCandidates && sameEntries(last.points, points) && sameEntries(last.readings, history)) return;
   // Individual marks, readings and scale records are immutable once recorded.
   photoEdits.splice(editIndex + 1);
-  photoEdits.push({mode, points:[...points], calibration, readings:[...history],
+  photoEdits.push({mode, points:[...points], calibration, readings:[...history], candidates:outlineCandidates,
     selectedMeasurement, referenceLength:referenceLength.value, referenceUnit:referenceUnit.value,
     referenceWidth:referenceWidth.value, referenceHeight:referenceHeight.value, outlineVertex});
   if (photoEdits.length > 100) photoEdits.shift();
@@ -93,6 +95,7 @@ function restorePhotoEdit(direction) {
   history = [...next.readings];
   calibration = next.calibration;
   outlineVertex = next.outlineVertex;
+  outlineCandidates = next.candidates;
   movingOutlineVertex = false;
   selectedMeasurement = next.selectedMeasurement;
   referenceLength.value = next.referenceLength;
@@ -119,7 +122,7 @@ function restorePhotoEdit(direction) {
 function visionMessage() {
   if (visionConfig === 'unchecked') return 'Open AI guidance to check availability.';
   if (visionConfig === 'checking') return 'Checking the AI connection…';
-  if (visionConfig === 'unconfigured') return 'Photo AI is not enabled by this site yet. You can still measure locally with a known reference.';
+  if (visionConfig === 'unconfigured') return 'AI guidance is disabled here. You can find outlines and measure photos on this device.';
   if (visionConfig === 'unavailable') return 'Photo AI is unavailable right now. Local photo measurement is still available.';
   return imageWidth ? 'AI is configured. Add a question if you like, then choose Analyze.' : 'AI is configured. Choose a photo to begin.';
 }
@@ -128,14 +131,19 @@ async function checkVisionConnection() {
   const check = $('#vision-check');
   check.disabled = true;
   visionConfig = 'checking';
+  updateVisionButton();
   $('#vision-status').textContent = visionMessage();
   try {
     const response = await fetch('/api/vision/status', { cache: 'no-store', ...(typeof AbortSignal.timeout === 'function' ? { signal: AbortSignal.timeout(5000) } : {}) });
-    if (!response.ok) throw new Error();
-    const data = await response.json();
-    visionConfig = data.configured === true ? 'ready' : 'unconfigured';
+    if (response.status === 404) visionConfig = 'unconfigured';
+    else {
+      if (!response.ok) throw new Error();
+      const data = await response.json();
+      visionConfig = data.configured === true ? 'ready' : 'unconfigured';
+    }
   } catch { visionConfig = 'unavailable'; }
   check.disabled = false;
+  updateVisionButton();
   $('#vision-status').textContent = visionMessage();
 }
 $('#vision-check').addEventListener('click', checkVisionConnection);
@@ -203,15 +211,20 @@ function setImageSource(source, width, height) {
   setStatus('Photo ready. Set a known reference length in the same plane before measuring real-world dimensions.');
 }
 
+function updateVisionButton() {
+  $('#vision-analyze').disabled = !imageWidth || visionConfig !== 'ready' || Boolean(visionRequest);
+}
+
 function updateControls() {
   const hasImage = imageWidth > 0 && imageHeight > 0;
   $('#suggest-width').disabled = !hasImage;
-  $('#suggest-outline').disabled = !hasImage;
+  $('#suggest-outline').disabled = !hasImage || !image.complete || !image.naturalWidth;
+  updateOutlineChoices();
   updateOutlineControls();
   $('#review-width').hidden = mode !== 'review-width';
   $('#set-scale').disabled = !hasImage;
   $('#set-rectangle-scale').disabled = !hasImage;
-  $('#vision-analyze').disabled = !hasImage;
+  updateVisionButton();
   $('#measure-length').disabled = !hasImage;
   $('#measure-area').disabled = !hasImage;
   $('#measure-angle').disabled = !hasImage;
@@ -224,7 +237,45 @@ function updateControls() {
   const controls = { 'set-scale': 'scale', 'set-rectangle-scale': 'rectangle-scale', 'measure-length': 'length', 'measure-area': 'area', 'measure-angle': 'angle' };
   for (const [id, activeMode] of Object.entries(controls)) $('#'+id).setAttribute('aria-pressed', String(mode === activeMode));
   $('#clear-marks').disabled = points.length === 0 && history.length === 0 && !calibration;
-  $('#place-coordinate').disabled = !mode || mode === 'review-width' || (mode === 'review-outline' && !movingOutlineVertex);
+  $('#place-coordinate').disabled = !mode || mode === 'outline-candidates' || mode === 'review-width' || (mode === 'review-outline' && !movingOutlineVertex);
+}
+
+image.addEventListener('load', updateControls);
+
+function outlinePosition({ x, y }) {
+  const row = y < imageHeight / 3 ? 'upper' : y < imageHeight * 2 / 3 ? 'middle' : 'lower';
+  const column = x < imageWidth / 3 ? 'left' : x < imageWidth * 2 / 3 ? 'centre' : 'right';
+  return row + ' ' + column;
+}
+
+function updateOutlineChoices() {
+  const choices = $('#outline-choices');
+  const show = mode === 'outline-candidates';
+  $('#choose-outline').hidden = !show;
+  choices.replaceChildren();
+  if (!show) return;
+  outlineCandidates.forEach((candidate, index) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'measure-button measure-button-secondary';
+    button.dataset.outlineChoice = String(index);
+    button.textContent = 'Outline ' + (index + 1) + ' · ' + outlinePosition(candidate.center);
+    button.addEventListener('click', () => {
+      reviewOutline(candidate.points);
+      $('#outline-vertex').focus();
+    });
+    choices.append(button);
+  });
+}
+
+function reviewOutline(outline) {
+  polygonPixelArea(outline);
+  points = outline;
+  outlineVertex = 0;
+  movingOutlineVertex = false;
+  mode = 'review-outline';
+  renderMeasurements();
+  setStatus('Check the proposed outline. Adjust a point or use it to measure area.');
 }
 
 function updateOutlineControls() {
@@ -256,6 +307,14 @@ function renderMeasurements() {
     if (text !== null) el.textContent = text;
     return el;
   };
+  if (mode === 'outline-candidates') {
+    outlineCandidates.forEach(({ points: boundary, center }, index) => {
+      overlay.append(make('polygon', {
+        points: boundary.map(point => point.x + ',' + point.y).join(' '),
+        class: 'outline-proposal', 'data-outline-choice': index,
+      }), make('text', { x: center.x, y: center.y, class: 'marker-label outline-proposal-label' }, String(index + 1)));
+    });
+  }
   if (mode === 'review-width') {
     for (const point of points) overlay.append(make('line', {x1:point.x,x2:point.x,y1:0,y2:imageHeight,class:'scale-line'}));
   }
@@ -321,7 +380,7 @@ function pickPoint(event) {
 
 
 function addPoint(point) {
-  if (!mode || mode === 'review-width') return;
+  if (!mode || mode === 'outline-candidates' || mode === 'review-width') return;
   if (mode === 'review-outline') {
     if (!movingOutlineVertex) return;
     const revised = points.map((mark, index) => index === outlineVertex ? point : mark);
@@ -335,15 +394,8 @@ function addPoint(point) {
     return;
   }
   if (mode === 'suggest-outline') {
-    try {
-      const outline = suggestImageOutline(image, point);
-      polygonPixelArea(outline);
-      points = outline;
-      outlineVertex = 0;
-      mode = 'review-outline';
-      setStatus('Outline suggested. Check the boundary before measuring.');
-      renderMeasurements();
-    } catch (error) { setStatus(error.message, 'error'); }
+    try { reviewOutline(suggestImageOutline(image, point)); }
+    catch (error) { setStatus(error.message, 'error'); }
     return;
   }
   if (mode === 'suggest-width') {
@@ -711,11 +763,34 @@ $('#measure-area').addEventListener('click', () => {
   setStatus(calibration ? 'Tap around the boundary in order, then finish the area.' : 'Tap around the boundary to measure square pixels. Set a reference for physical area.');
 });
 
-$('#suggest-outline').addEventListener('click', () => {
+function startMarkedOutline(message = 'Select a point inside a single-colour subject with a contrasting background.') {
   points = [];
+  outlineCandidates = [];
   mode = 'suggest-outline';
   renderMeasurements();
-  setStatus('Select a point inside a single-colour subject with a contrasting background.');
+  setStatus(message);
+}
+
+$('#suggest-outline').addEventListener('click', () => {
+  try {
+    const candidates = findImageOutlines(image);
+    if (candidates.length) {
+      outlineCandidates = candidates;
+      points = [];
+      mode = 'outline-candidates';
+      renderMeasurements();
+      setStatus('Choose a numbered outline and review it before measuring.');
+      return;
+    }
+  } catch {
+    // The marked-point and manual tools remain available if scanning fails.
+  }
+  startMarkedOutline('No clear outlines found. Mark a point inside a distinct subject or trace its edge.');
+});
+
+$('#mark-outline-subject').addEventListener('click', () => {
+  startMarkedOutline();
+  overlay.focus({ preventScroll: true });
 });
 $('#outline-vertex').addEventListener('change', event => {
   outlineVertex = Number(event.target.value);
@@ -805,7 +880,15 @@ $('#clear-marks').addEventListener('click', () => {
   renderMeasurements();
   setStatus('Marks and scale cleared.');
 });
-$('#measurement-overlay').addEventListener('click', pickPoint);
+overlay.addEventListener('click', event => {
+  if (mode !== 'outline-candidates') {
+    pickPoint(event);
+    return;
+  }
+  const index = event.target.closest('[data-outline-choice]')?.dataset.outlineChoice;
+  const candidate = outlineCandidates[index];
+  if (candidate) reviewOutline(candidate.points);
+});
 
 $('#place-coordinate').addEventListener('click', () => {
   const xPercent = Number(coordinates.x.value);
@@ -898,7 +981,7 @@ $('#reset-measurement').addEventListener('click', () => {
 });
 
 $('#vision-analyze').addEventListener('click', async () => {
-  if (!imageWidth || image.hidden) return;
+  if (!imageWidth || image.hidden || visionRequest) return;
   if (visionConfig !== 'ready') { $('#vision-status').textContent = visionMessage(); return; }
   const question = $('#vision-question').value.trim() || 'Identify the main object and explain how I can measure it.';
   visionRequest?.abort();
@@ -931,7 +1014,7 @@ $('#vision-analyze').addEventListener('click', async () => {
     if (visionRequest === controller) {
       if (timedOut) $('#vision-status').textContent = 'AI guidance timed out. Try again or continue measuring locally.';
       visionRequest = null;
-      button.disabled = !imageWidth;
+      updateVisionButton();
     }
   }
 });

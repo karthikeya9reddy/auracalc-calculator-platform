@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { polygonPixelArea } from '../../web/measurement-core.mjs';
-import {horizontalSpan,colourOutline} from '../../web/measure/color-span.mjs';
+import {horizontalSpan,colourOutline,foregroundOutlines} from '../../web/measure/color-span.mjs';
 import {planarSpeed} from '../../prototype/reforge-motion/tracker.mjs';
 
 function testImage(width,height,object) {
@@ -67,4 +67,28 @@ test('colour outlines decline holes, clipped subjects and an indistinct backgrou
   const clipped = testImage(64,64,(x,y)=>x<20&&y<30);
   assert.throws(()=>colourOutline(clipped,8,10), /frame edge/i);
   assert.throws(()=>colourOutline(testImage(64,64,()=>true),32,32), /frame edge/i);
+});
+
+test('automatic outlines recover separate silhouettes, including a portrait rotation', () => {
+  const shape = (x,y) => (x >= 8 && x < 48 && y >= 10 && y < 34)
+    || (x >= 95 && x < 115 && y >= 32 && y < 52);
+  for (const image of [
+    testImage(128,80,shape),
+    testImage(80,128,(x,y)=>shape(y,79-x)),
+  ]) {
+    const outlines = foregroundOutlines(image);
+    assert.deepEqual(outlines.map(outline => polygonPixelArea(outline.points)), [960,400]);
+  }
+});
+
+test('automatic outlines decline clipped, faint and perforated silhouettes', () => {
+  const clippedAndIntact = testImage(96,80,(x,y)=>(x<24 && y<39) || (x>=55 && x<75 && y>=35 && y<52));
+  assert.deepEqual(foregroundOutlines(clippedAndIntact).map(outline=>polygonPixelArea(outline.points)), [340]);
+  const ring = testImage(80,80,(x,y)=>x>=20&&x<65&&y>=10&&y<60 && !(x>=35&&x<45&&y>=20&&y<30));
+  assert.deepEqual(foregroundOutlines(ring), []);
+  const faint = testImage(80,80,()=>false);
+  for(let y=25;y<55;y++) for(let x=23;x<53;x++) faint.data.set([60,60,60,255],(y*80+x)*4);
+  assert.deepEqual(foregroundOutlines(faint), []);
+  const uneven = testImage(80,80,(x,y)=>x>40||y>40);
+  assert.deepEqual(foregroundOutlines(uneven), []);
 });

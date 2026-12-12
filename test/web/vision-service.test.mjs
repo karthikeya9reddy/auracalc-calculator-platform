@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { Readable } from 'node:stream';
 import { analyzeVisionPhoto, handleLocalVision, handleVisionStatus } from '../../scripts/vision-service.mjs';
 
+import { onRequestGet as hostedVisionStatus } from '../../functions/api/vision/status.js';
+
 const photo = { image: 'data:image/jpeg;base64,YWJj', question: 'How do I measure the table?' };
 
 test('vision service requires configuration and rejects malformed input', async () => {
@@ -48,4 +50,11 @@ test('vision endpoint rejects cross-origin and non-local requests', async () => 
   assert.equal(await call('https://attacker.example', '127.0.0.1'), 403);
   assert.equal(await call('http://localhost:4173', '192.0.2.1'), 403);
   assert.equal(await call('http://localhost:4173', '127.0.0.1'), 503);
+});
+
+test('hosted vision reports its disabled capability without caching', async () => {
+  const response = hostedVisionStatus();
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('Cache-Control'), 'no-store');
+  assert.deepEqual(await response.json(), {configured:false});
 });

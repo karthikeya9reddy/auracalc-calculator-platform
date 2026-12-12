@@ -12,3 +12,14 @@
 @media(prefers-reduced-motion:reduce){.measure-button{transition:none;transform:none!important}}
 }
 #camera-video:not([hidden]) { display: block; width: 100%; max-height: 40svh; object-fit: contain; background: #173743; border-radius: .6rem; margin-block: .75rem; }
+
+.outline-proposal {
+  cursor: pointer;
+  fill: rgb(208 137 62 / .22);
+  stroke: #ffc476;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+.outline-proposal:hover { fill: rgb(208 137 62 / .4); }
+.outline-proposal-label { pointer-events: none; text-anchor: middle; }
+#outline-choices { display: flex; flex-wrap: wrap; margin-block: .65rem; }
