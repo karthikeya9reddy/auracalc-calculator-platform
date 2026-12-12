@@ -900,6 +900,60 @@ browserCheck('scientific pad can reload and calculate offline after a direct fir
   })()`),'28');
 });
 
+browserCheck('converter remains interactive offline after a direct visit with no HTTP cache', async ({send,visit,evaluate}) => {
+  await send('Network.setBypassServiceWorker', {bypass:false});
+  await send('Network.setCacheDisabled', {cacheDisabled:true});
+  await visit('/converters/', '#unitValue');
+  await waitFor(() => evaluate('!!navigator.serviceWorker.controller'), 'controlled converter');
+  const allAssetsCached = () => evaluate(`(async () => {
+    const urls = [...new Set(performance.getEntriesByType('resource')
+      .map(entry => new URL(entry.name))
+      .filter(url => url.origin === location.origin && !url.search && url.pathname.endsWith('.mjs'))
+      .map(url => url.href))];
+    const entries = await Promise.all(urls.map(url => caches.match(url)));
+    return urls.includes(location.origin + '/catalog/public/index.mjs') && entries.every(Boolean);
+  })()`);
+  await waitFor(allAssetsCached, 'converter module graph in Cache Storage');
+  await evaluate('window.beforeOfflineReload=true');
+  await send('Network.emulateNetworkConditions', {offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
+  await send('Page.reload');
+  await waitFor(() => evaluate("!window.beforeOfflineReload && !!document.querySelector('#unitValue')"), 'offline converter controls');
+  const answer = await evaluate(`(() => {
+    const amount = document.querySelector('#unitValue');
+    amount.value = '5';
+    amount.dispatchEvent(new Event('input', {bubbles:true}));
+    return document.querySelector('.unit-result strong').textContent;
+  })()`);
+  assert.match(answer, /^16\.404199 ft$/);
+});
+
+browserCheck('a directly opened photo workspace retains its practice board offline', async ({send,visit,evaluate}) => {
+  await send('Network.setBypassServiceWorker', {bypass:false});
+  await send('Network.setCacheDisabled', {cacheDisabled:true});
+  await visit('/measure/photo/', '#load-demo');
+  await waitFor(() => evaluate('!!navigator.serviceWorker.controller'), 'photo workspace service worker');
+  await waitFor(() => evaluate("caches.match('/catalog/public/physics-engineering-expansion.mjs').then(Boolean)"),
+    'photo workspace dependencies in Cache Storage');
+  await evaluate('window.beforeOfflineReload=true');
+  await send('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
+  await send('Page.reload');
+  await waitFor(() => evaluate("!window.beforeOfflineReload && !!document.querySelector('#load-demo')"), 'offline photo workspace');
+  await evaluate("import('/measure/measure.mjs').then(()=>true)");
+  await evaluate("document.querySelector('#load-demo').click()");
+  await waitFor(() => evaluate("document.querySelector('#measurement-image').naturalWidth > 0"), 'cached practice image');
+  const reading = await evaluate(`(() => {
+    const el = id => document.getElementById(id);
+    el('measure-length').click();
+    for (const x of [25,75]) {
+      el('point-x').value = x;
+      el('point-y').value = 50;
+      el('place-coordinate').click();
+    }
+    return el('measurement-value').textContent;
+  })()`);
+  assert.equal(reading, '100 cm');
+});
+
 browserCheck('feedback retries use one report ID and preserve edits during delivery',async ({visit,evaluate})=>{
   await visit('/','#feedbackForm');
   await evaluate(`(() => {

@@ -8,6 +8,9 @@ import { measurementMode } from '../measurement-search.mjs';
 import { measurementInputValue, measurementTargets } from '../measurement-handoff.mjs';
 import { outputConversionPayload } from '../conversion-handoff.mjs';
 import { makeSearchIndex, matchesSearchText, searchIndex } from '../unified-search.mjs';
+import { registerServiceWorker } from '../offline-registration.mjs';
+
+registerServiceWorker();
 
 const $ = selector => document.querySelector(selector);
 const units = { mm: 0.001, cm: 0.01, m: 1, in: 0.0254, ft: 0.3048 };

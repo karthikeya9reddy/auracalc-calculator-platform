@@ -1,5 +1,5 @@
-const CACHE_NAME = 'auracalc-shell-v38';
-const RUNTIME_CACHE = 'auracalc-runtime-v19';
+const CACHE_NAME = 'auracalc-shell-v39';
+const RUNTIME_CACHE = 'auracalc-runtime-v20';
 const RUNTIME_LIMIT = 180;
 const APP_SHELL = [
   '/', '/offline-registration.mjs', '/app.css', '/aura-theme.css', '/lenis.css', '/scroll.mjs', '/eclipse/system.css', '/eclipse/opening.mjs', '/eclipse/tool-specimen.mjs', '/eclipse/formula-thumb.mjs', '/eclipse/annular-section.mjs', '/eclipse/opening.css', '/eclipse/workspace-nav.mjs', '/eclipse/sensitivity.mjs', '/eclipse/operators-mobile.webp', '/eclipse/dmsans-regular.woff2', '/eclipse/barlow-condensed-bold.woff2', '/eclipse/operators-wide.webp', '/app.mjs', '/home-app.mjs', '/catalog-topics.mjs', '/unified-search.mjs', '/search-spelling.mjs', '/conversion-query.mjs', '/measurement-search.mjs', '/result-report.mjs', '/conversion-handoff.mjs', '/currency-core.mjs', '/currency/', '/currency/currency.mjs', '/scientific/', '/scientific/pad.css', '/scientific/pad.mjs', '/builder-core.mjs', '/builder/', '/result-number.mjs', '/field-directory-page.mjs', '/storage.mjs', '/ads.mjs', '/manifest.webmanifest', '/icon.svg', '/unit-converter/', '/converters/', '/fields/', '/measure/', '/measure/photo/', '/measure/ar/', '/measure/speed/', '/measure/measure.css', '/measure/measure.mjs', '/measure/speed-core.mjs', '/measure/color-span.mjs', '/measure/ar.mjs', '/measure/ar-core.mjs', '/measure/ar-image-target.mjs', '/measurement-core.mjs', '/measurement-handoff.mjs',
@@ -36,6 +36,47 @@ function supportsNavigationQuery(url) {
 }
 
 let cacheWrite = Promise.resolve();
+
+function writeRuntime(entries) {
+  cacheWrite = cacheWrite.then(async () => {
+    const cache = await caches.open(RUNTIME_CACHE);
+    for (const [key, response] of entries) await cache.put(key, response);
+    const keys = await cache.keys();
+    for (const key of keys.slice(0, Math.max(0, keys.length - RUNTIME_LIMIT))) await cache.delete(key);
+  }).catch(() => {}); // A full/private browser cache must not break calculations.
+  return cacheWrite;
+}
+
+async function cacheVisitedWorkspace(page, assets) {
+  const assetPath = /^\/(?:[\w-]+\/)*[\w.-]+\.(?:mjs|css)$/;
+  const requested = [page, ...new Set(assets.slice(0, RUNTIME_LIMIT - 1)
+    .filter(path => typeof path === 'string' && assetPath.test(path) && !path.startsWith('/api/')))];
+  for (let i = 0; i < requested.length; i += 8) {
+    const entries = await Promise.all(requested.slice(i, i + 8).map(async path => {
+      if (await caches.match(path)) return null;
+      try {
+        const response = await fetch(path, { redirect: 'error' });
+        const type = response.headers.get('Content-Type')?.split(';')[0].trim();
+        const expected = path === page ? ['text/html'] : path.endsWith('.css')
+          ? ['text/css'] : ['text/javascript', 'application/javascript'];
+        return response.ok && expected.includes(type) ? [path, response] : null;
+      } catch { return null; }
+    }));
+    const available = entries.filter(Boolean);
+    if (available.length) await writeRuntime(available);
+  }
+}
+
+self.addEventListener('message', event => {
+  if (event.data?.type !== 'cache-visited-workspace' || event.source?.type !== 'window' ||
+      !Array.isArray(event.data.assets)) return;
+  const url = new URL(event.source.url);
+  if (url.origin !== self.location.origin || (url.search && !supportsNavigationQuery(url))) return;
+  const page = url.pathname;
+  const catalogPage = /^\/(?:calculators|converters|fields|conversion-directory)\/[a-z0-9-]+\/$/;
+  if (!catalogPage.test(page) && !(page.endsWith('/') && APP_SHELL.includes(page))) return;
+  event.waitUntil(cacheVisitedWorkspace(page, event.data.assets).catch(() => {}));
+});
 self.addEventListener('fetch', event => {
   const requestUrl = new URL(event.request.url);
   if (requestUrl.pathname.startsWith('/api/')) return;
@@ -45,15 +86,7 @@ self.addEventListener('fetch', event => {
   // the page to interpret. The worker fetches and caches only the bare route.
   const cacheKey = requestUrl.search ? requestUrl.origin + requestUrl.pathname : event.request;
   const responseTask = fetch(cacheKey).then(response => {
-    if (response.ok) {
-      const copy = response.clone();
-      cacheWrite = cacheWrite.catch(() => {}).then(async () => {
-        const cache = await caches.open(RUNTIME_CACHE);
-        await cache.put(cacheKey, copy);
-        const keys = await cache.keys();
-        for (const key of keys.slice(0, Math.max(0, keys.length - RUNTIME_LIMIT))) await cache.delete(key);
-      }).catch(() => {}); // A full/private browser cache must not break calculations.
-    }
+    if (response.ok) writeRuntime([[cacheKey, response.clone()]]);
     return response;
   }).catch(async () => {
     const cached = await caches.match(cacheKey, { cacheName: RUNTIME_CACHE })
