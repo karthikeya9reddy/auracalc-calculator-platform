@@ -610,6 +610,7 @@ browserCheck('scientific transfers and mobile homepage examples', async ({send,e
     assert.deepEqual(keypad,['15',true,true,true]);
     await send('Emulation.setDeviceMetricsOverride',{width:360,height:780,deviceScaleFactor:1,mobile:true});
     await visit('/','#opening-art');
+    await waitFor(() => evaluate("document.readyState !== 'loading' && !!document.querySelector('link[href=\"/eclipse/opening.css\"]').sheet"), 'mobile opening styles');
     await evaluate("import('/eclipse/opening.mjs').then(()=>true)");
     const mobile=await evaluate(`(() => {
       const tabs=[...document.querySelectorAll('.cover-switch button')];
@@ -623,6 +624,16 @@ browserCheck('scientific transfers and mobile homepage examples', async ({send,e
         document.documentElement.scrollWidth<=innerWidth];
     })()`);
     assert.deepEqual(mobile,[[1,1,1,1],'none',false,true]);
+    const unstyled = await evaluate(`(async () => {
+      const source = await (await fetch(location.pathname)).text();
+      const initial = new DOMParser().parseFromString(source, 'text/html');
+      document.querySelector('link[href="/eclipse/opening.css"]').remove();
+      return ['.turn-prism', '.prism-surface'].map(selector => {
+        const control = document.querySelector(selector);
+        return initial.querySelector(selector).hidden && control.hidden && getComputedStyle(control).display === 'none';
+      });
+    })()`);
+    assert.deepEqual(unstyled,[true,true]);
     assert.equal(await evaluate("document.querySelector('#scientific-calculator').previousElementSibling.id"),'explore');
     await send('Emulation.setFocusEmulationEnabled',{enabled:true});
     await evaluate("document.querySelector('.expression-sheet [data-example=root]').focus({preventScroll:true})");

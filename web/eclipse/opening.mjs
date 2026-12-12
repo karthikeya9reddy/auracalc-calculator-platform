@@ -239,8 +239,17 @@ function tickPrism(time){
 }
 if(pen){
   const cover=surface.closest('.art-cover');
-  cover.classList.add('has-prism');
-  desktopArt.addEventListener('change',()=>{cover.classList.toggle('has-prism',desktopArt.matches);updatePrism();});
+  function showAvailableArtwork() {
+    const enabled = desktopArt.matches;
+    if (!enabled && document.activeElement === prismButton) switches.children[0].focus({ preventScroll: true });
+    cover.classList.toggle('has-prism', enabled);
+    surface.hidden = !enabled;
+    prismButton.hidden = !enabled;
+    switches.children[0].textContent = enabled ? 'Prism' : 'Artwork';
+    updatePrism();
+  }
+  showAvailableArtwork();
+  desktopArt.addEventListener('change', showAvailableArtwork);
   new ResizeObserver(([entry])=>{
     width=entry.contentRect.width;height=entry.contentRect.height;
     scrollPositionDirty = true;

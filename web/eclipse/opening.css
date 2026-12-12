@@ -321,8 +321,8 @@
 [aria-expanded=true]>.menu-glyph i:last-child{transform:translateY(-5.5px) rotate(-45deg)}
 .prism-surface,.turn-prism{display:none}
 .has-prism picture{display:none}
-.has-prism .prism-surface{display:block;position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y}
-.has-prism .turn-prism{display:inline-flex;align-items:center;gap:1em;position:absolute;bottom:6%;left:4%;min-height:44px;border:1px solid #ffe8c888;border-radius:24px;background:#132435;color:#fff0d6;padding:0 18px;font:600 14px var(--sans);cursor:pointer}
+.has-prism .prism-surface:not([hidden]){display:block;position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y}
+.has-prism .turn-prism:not([hidden]){display:inline-flex;align-items:center;gap:1em;position:absolute;bottom:6%;left:4%;min-height:44px;border:1px solid #ffe8c888;border-radius:24px;background:#132435;color:#fff0d6;padding:0 18px;font:600 14px var(--sans);cursor:pointer}
 .turn-prism span{font-size:1.5em}
 .turn-prism:focus-visible{outline:3px solid #f3bd65;outline-offset:3px}
 .menu-planes{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0;visibility:hidden}
