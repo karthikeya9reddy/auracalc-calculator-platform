@@ -13,6 +13,14 @@ test('offline cache installs a small shell, bypasses APIs and bounds visited res
   vm.runInNewContext(await readFile(new URL('../../web/sw.js',import.meta.url),'utf8'),{URL,Response,caches,fetch:async r=>{fetched.push(normalize(r));if(!online)throw new Error('Offline');const path=normalize(r);const type=path.endsWith('.mjs') && path!=='/html-error.mjs'?'text/javascript':'text/html';return new Response('live',{headers:{'Content-Type':type}});},self:{location:{origin:'https://test.local'},addEventListener:(n,f)=>events.set(n,f),skipWaiting:async()=>{},clients:{claim:async()=>{}}}});
   let done;events.get('install')({waitUntil:p=>done=p});await done;
   assert.ok(downloaded.length<100,`Installed ${downloaded.length} resources`);
+  await caches.open('auracalc-shell-v1');
+  await caches.open('auracalc-runtime-v1');
+  await caches.open('unrelated-cache');
+  events.get('activate')({waitUntil:task=>done=task});
+  await done;
+  assert.equal(stores.has('auracalc-shell-v1'), false);
+  assert.equal(stores.has('auracalc-runtime-v1'), false);
+  assert.equal(stores.has('unrelated-cache'), true);
   assert.ok(downloaded.includes('/builder/studio.mjs'));
   assert.ok(downloaded.includes('/src/calculation-core/rectangle-projection.mjs'));
   assert.ok(!downloaded.some(r=>r.startsWith('/calculators/')||r.startsWith('/converters/')&&r!=='/converters/'));

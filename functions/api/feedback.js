@@ -1,5 +1,5 @@
 const types = new Set(['idea','usability','calculation','accessibility']);
-const response = (status, data) => Response.json(data, {status,headers:{'Cache-Control':'no-store'}});
+const response = (status, data) => Response.json(data, {status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Strict-Transport-Security':'max-age=86400'}});
 function configured(env) {
   return /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(env.FEEDBACK_SCRIPT_URL ?? '') &&
     typeof env.FEEDBACK_SECRET === 'string' && env.FEEDBACK_SECRET.length >= 32;

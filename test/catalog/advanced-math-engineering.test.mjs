@@ -32,7 +32,10 @@ test('projectile model converts degrees before solving and covers angle boundari
 test('wave, period, photon, and electrical-energy methods use expected SI outputs', () => {
   assert.equal(run('wave-speed-frequency-wavelength', { frequency: { value: 2, unit: 'Hz' }, wavelength: { value: 3, unit: 'm' } }).outputs['wave-speed'].value, 6);
   assert.equal(run('period-from-frequency', { frequency: { value: 50, unit: 'Hz' } }).outputs.period.value, 0.02);
-  close(run('photon-energy-from-frequency', { frequency: { value: 1, unit: 'Hz' } }).outputs.energy.value, 6.62607015e-34, 1e-14);
+  const photon = run('photon-energy-from-frequency', { frequency: { value: 1, unit: 'Hz' } });
+  // At 1 Hz the result equals the exact SI Planck constant in joule-seconds.
+  assert.equal(photon.outputs.energy.value, 6.62607015e-34);
+  assert.equal(photon.outputs.energy.unit, 'J');
   assert.equal(run('electrical-energy-power-time', { power: { value: 100, unit: 'W' }, duration: { value: 2, unit: 'h' } }).outputs.energy.value / 3_600_000, 0.2);
   assert.throws(() => run('period-from-frequency', { frequency: { value: 0, unit: 'Hz' } }), { code: 'POSITIVE_VALUE_REQUIRED' });
 });

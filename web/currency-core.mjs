@@ -9,7 +9,11 @@ export async function fetchCurrencyList(fetcher = fetch) {
   if (!response.ok) throw new Error('Currency list unavailable.');
   const data = await response.json();
   if (!Array.isArray(data)) throw new Error('Invalid currency list.');
-  return data.filter(item => item.type === 'currency' && /^[A-Z]{3}$/.test(item.iso_code) && typeof item.name === 'string').map(item => ({ code: item.iso_code, name: item.name })).sort((a, b) => a.code.localeCompare(b.code));
+  return data
+    .filter(item => item?.type === 'currency' && typeof item.iso_code === 'string'
+      && /^[A-Z]{3}$/.test(item.iso_code) && typeof item.name === 'string' && item.name.trim())
+    .map(item => ({ code: item.iso_code, name: item.name }))
+    .sort((a, b) => a.code.localeCompare(b.code));
 }
 export async function fetchCurrencyRate(base, quote, fetcher = fetch) {
   const from = currencyCode(base), to = currencyCode(quote);

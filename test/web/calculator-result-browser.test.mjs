@@ -124,7 +124,8 @@ function browserCheck(name, run) {
       chrome.kill();
       await Promise.race([exited, delay(2_000, null, { ref: false })]);
     }
-    await rm(profile, { recursive: true, force: true, maxRetries: 5 });
+    // Chrome's crash reporter can briefly hold profile files after the browser exits on Windows.
+    await rm(profile, { recursive: true, force: true, maxRetries: 8, retryDelay: 250 });
   }
 });
 }
@@ -1040,13 +1041,13 @@ browserCheck('mobile browse groups find a topic and list all percentage tools on
     const shown = group?.querySelector('.topic-family-label')?.textContent;
     group?.querySelector('[data-topic="Network estimates"]').click();
     return {fits,shown,selected:document.activeElement.dataset.topic,
-       courses:[...document.querySelectorAll('.calc-card')].map(link=>link.getAttribute('aria-label'))};
+       titles:[...document.querySelectorAll('.calc-card .card-name')].map(title=>title.textContent)};
   })()`);
   assert.equal(choice.fits,true);
   assert.match(choice.shown,/Computing and digital media/);
   assert.equal(choice.selected,'Network estimates');
-  assert.ok(choice.courses.some(label=>label.includes('Network link utilization')));
-  assert.ok(!choice.courses.some(label=>label.includes('Concurrent requests')));
+  assert.ok(choice.titles.some(label=>label.includes('Network link utilization')));
+  assert.ok(!choice.titles.some(label=>label.includes('Concurrent requests')));
 
   const result = await evaluate(`(() => {
     document.querySelector('.topic-featured [data-topic="Percentages"]').click();

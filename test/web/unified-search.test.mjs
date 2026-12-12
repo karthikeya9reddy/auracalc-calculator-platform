@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { makeSearchIndex, searchIndex, matchesSearchText } from '../../web/unified-search.mjs';
+import { makeSearchIndex, makeSearchIndexInBatches, searchIndex, matchesSearchText } from '../../web/unified-search.mjs';
 import { listPublicConverters } from '../../catalog/public/index.mjs';
+import { makeConverterLookup } from '../../web/conversion-query.mjs';
 import { listPublicCalculators } from '../../catalog/public/index.mjs';
 
 test('unified search finds converter pages using everyday terms and abbreviations', () => {
@@ -68,4 +69,20 @@ test('word boundaries and practical questions lead to relevant calculators', () 
     ['find the travelling speed from distance and time','average-speed'],
   ]) assert.equal(searchIndex(index, query)[0]?.id, expected, query);
   assert.ok(searchIndex(index, 'tile').every(tool => tool.title.toLowerCase().startsWith('tile')));
+});
+
+test('batched converter indexing yields without changing matching or ranking', async () => {
+  const converters = listPublicConverters();
+  const synchronous = makeSearchIndex(converters);
+  let finished = false;
+  const building = makeSearchIndexInBatches(converters, makeConverterLookup(converters)).then(index => {
+    finished = true;
+    return index;
+  });
+  await Promise.resolve();
+  assert.equal(finished, false);
+  const batched = await building;
+  for (const query of ['12 ft in m', '8 Mb to MB', 'micorvolts to mV', 'kilometre', 'temperature', 'converter', '10 kg to meters']) {
+    assert.deepEqual(searchIndex(batched, query).map(tool => tool.id), searchIndex(synchronous, query).map(tool => tool.id), query);
+  }
 });

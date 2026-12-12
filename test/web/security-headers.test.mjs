@@ -14,5 +14,6 @@ test('preview CSP permits the known application origins and retains permission l
   assert.deepEqual(directives.get('style-src-attr'), ["'none'"]);
   assert.ok(directives.get('img-src').includes('blob:'));
   assert.match(headers, /Permissions-Policy: camera=\(self\), geolocation=\(self\), xr-spatial-tracking=\(self\), microphone=\(\)/);
+  assert.match(headers, /^\s*Strict-Transport-Security: max-age=86400$/m);
   assert.doesNotMatch(headers, /^\s*Content-Security-Policy:/m);
 });

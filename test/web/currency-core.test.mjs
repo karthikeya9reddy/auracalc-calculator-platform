@@ -22,7 +22,7 @@ test('currency conversion fails closed for invalid, mismatched or unavailable ra
 });
 
 test('currency list excludes non-currency assets and malformed entries', async () => {
-  const items = await fetchCurrencyList(async () => ({ ok: true, json: async () => [{ iso_code: 'USD', name: 'US Dollar', type: 'currency' }, { iso_code: 'XAU', name: 'Gold', type: 'metal' }, { iso_code: '../', name: 'Bad', type: 'currency' }] }));
+  const items = await fetchCurrencyList(async () => ({ ok: true, json: async () => [null, { iso_code: 'USD', name: 'US Dollar', type: 'currency' }, { iso_code: 'XAU', name: 'Gold', type: 'metal' }, { iso_code: '../', name: 'Bad', type: 'currency' }, { iso_code: ['EUR'], name: 'Malformed code', type: 'currency' }, { iso_code: 'CAD', name: ' ', type: 'currency' }] }));
   assert.deepEqual(items, [{ code: 'USD', name: 'US Dollar' }]);
 });
 
