@@ -391,6 +391,107 @@ browserCheck('browser calculator exposes actions only for the current valid inpu
     assert.match((await state()).output, /^6\.21.* mi$/);
 });
 
+browserCheck('converter Enter converts without saving and locale changes preserve the quantity', async ({visit, evaluate, enter}) => {
+  await visit('/converters/', '#unitValue');
+  await evaluate(`(() => {
+    const value = document.querySelector('#unitValue');
+    value.value = '1,234';
+    value.dispatchEvent(new Event('input', {bubbles:true}));
+    value.focus();
+  })()`);
+  await enter();
+  const stored = () => evaluate("JSON.parse(localStorage.getItem('nexora.history.v1') || '[]')");
+  assert.equal((await stored()).length, 0);
+  const localized = await evaluate(`(() => {
+    const locale = document.querySelector('#localeSelect');
+    locale.value = 'de-DE';
+    locale.dispatchEvent(new Event('change', {bubbles:true}));
+    [...document.querySelectorAll('.unit-converter-form .form-actions button')]
+      .find(button => button.textContent === 'Save to history').click();
+    return document.querySelector('#unitValue').value;
+  })()`);
+  assert.equal(localized, '1234');
+  const [record] = await stored();
+  assert.deepEqual(record.rawInputs, {value:1234, from:'m', to:'ft'});
+  assert.ok(Math.abs(record.result.outputs.converted.value - 1234/0.3048) < 1e-9);
+
+  const temperatures = await evaluate(`(() => {
+    const change = (control, value) => {
+      control.value = value;
+      control.dispatchEvent(new Event('change', {bubbles:true}));
+    };
+    const value = document.querySelector('#unitValue');
+    const type = document.querySelector('#unitCategory');
+    const output = () => document.querySelector('.unit-result strong').textContent;
+    const error = () => document.querySelector('.unit-error').textContent;
+    const setValue = next => {
+      value.value = next;
+      value.dispatchEvent(new Event('input', {bubbles:true}));
+    };
+    [...document.querySelectorAll('.converter-quick-category')].find(button => button.textContent === 'Temperature').click();
+    change(document.querySelector('#unitFrom'), 'degC');
+    setValue('-274');
+    const absolute = [output(), error(), document.querySelector('.unit-copy-result').disabled];
+    setValue('-273,15');
+    const zero = [output(), error()];
+    change(document.querySelector('#unitFrom'), 'degF');
+    change(document.querySelector('#unitTo'), 'K');
+    setValue('-459,67');
+    const zeroF = [output(), error()];
+    const difference = [...type.options].find(option => option.textContent === 'Temperature difference');
+    change(type, difference.value);
+    setValue('-274');
+    return {absolute, zero, zeroF, difference:[output(), error()]};
+  })()`);
+  assert.equal(temperatures.absolute[0], '—');
+  assert.match(temperatures.absolute[1], /absolute zero/);
+  assert.equal(temperatures.absolute[2], true);
+  assert.notEqual(temperatures.zero[0], '—');
+  assert.equal(temperatures.zero[1], '');
+  assert.deepEqual(temperatures.zeroF, ['0 K', '']);
+  assert.notEqual(temperatures.difference[0], '—');
+  assert.equal(temperatures.difference[1], '');
+  assert.equal((await stored()).length, 1);
+});
+
+browserCheck('calculator drafts and saved inputs retain their quantities across number formats', async ({visit, evaluate}) => {
+  await visit('/calculators/rectangle-area/');
+  const run = await evaluate(`(() => {
+    const form = document.querySelector('.calculator-form');
+    const values = () => [form.elements.namedItem('length').value, form.elements.width.value];
+    form.elements.namedItem('length').value = '1,234';
+    form.elements.width.value = '1.5k';
+    form.requestSubmit();
+    document.querySelector('.result-actions button').click();
+    const format = document.querySelector('#localeSelect');
+    format.value = 'de-DE';
+    format.dispatchEvent(new Event('change', {bubbles:true}));
+    const current = values();
+    const pending = !document.querySelector('.result-main strong');
+    form.requestSubmit();
+    const result = document.querySelector('.result-main strong').textContent;
+    return {current, pending, result};
+  })()`);
+  assert.deepEqual(run, {current:['1234','1500'], pending:true, result:'1.851.000 m²'});
+  await evaluate(`(() => {
+    window.originalCalculatorPage = true;
+    document.querySelector('#historyButton').click();
+    [...document.querySelectorAll('.history-entry button')]
+      .find(button => button.textContent === 'Restore inputs').click();
+  })()`);
+  await waitFor(() => evaluate("!window.originalCalculatorPage && !!document.querySelector('.calculator-form')"), 'restored inputs in German number format');
+  const restored = await evaluate(`(() => {
+    const form = document.querySelector('.calculator-form');
+    const values = [form.elements.namedItem('length').value, form.elements.width.value];
+    const pending = !document.querySelector('.result-main strong');
+    form.requestSubmit();
+    return {values, pending, area:document.querySelector('.result-main strong').textContent,
+      original:JSON.parse(localStorage.getItem('nexora.history.v1'))[0].rawInputs};
+  })()`);
+  assert.deepEqual(restored, {values:['1234','1500'], pending:true, area:'1.851.000 m²',
+    original:{length:{value:'1,234',unit:'m'},width:{value:'1.5k',unit:'m'}}});
+});
+
 browserCheck('published calculator forms reproduce reference answers', async ({visit,evaluate})=>{
     for (const [slug,values,expected,selector] of [
       ['prime-factorization',{n:360},'2^3 × 3^2 × 5','.result-representation'],
@@ -535,7 +636,7 @@ browserCheck('calculator navigation exposes the scientific pad on a phone',async
 
 browserCheck('scientific transfers and mobile homepage examples', async ({send,evaluate,visit})=>{
     await visit('/calculators/rectangle-area/');
-    await evaluate(`(() => { const f=document.querySelector('.calculator-form');f.elements.namedItem('length').value=34500;f.elements.namedItem('length-unit').value='cm';f.elements.width.value=345;f.requestSubmit(); })()`);
+    await evaluate(`(() => { const f=document.querySelector('.calculator-form');f.elements.namedItem('length').value='34,500';f.elements.namedItem('length-unit').value='cm';f.elements.width.value=345;f.requestSubmit(); })()`);
     assert.match(await evaluate("document.querySelector('.calculation-visual svg').textContent"),/119,025/);
     await evaluate("document.querySelector('.pad-transfer').click()");
     await waitFor(()=>evaluate("location.pathname==='/scientific/' && document.querySelector('#keys')?.children.length>0"),'scientific keypad after transfer');
@@ -563,6 +664,7 @@ browserCheck('scientific transfers and mobile homepage examples', async ({send,e
       document.querySelector('#choices button').click();
       const width=[...document.querySelectorAll('#target button')].find(b=>b.querySelector('strong').textContent==='Width');
       if(!width?.textContent.includes('119,025 m'))throw Error('Missing value or unit');
+      localStorage.setItem('nexora.locale.v1','de-DE');
       width.click();
     })()`);
     await waitFor(()=>evaluate("document.querySelector('.calculator-form')?.elements.width?.value.replace(/,/g,'')==='119025'"),'transfer pad result to width');

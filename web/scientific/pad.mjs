@@ -185,7 +185,7 @@ function choose(tool) {
         const original = tool.id === returnTo?.calculatorId && tool.version === returnTo.version ? returnTo : null;
         sessionStorage.setItem('nexora.restore.v1', JSON.stringify({
           calculatorId:tool.id, fromScientific:input.id,
-          currencyCode:original?.currencyCode,
+          currencyCode:original?.currencyCode, locale:original?.locale,
           inputs:{...original?.inputs,[input.id]:{value:result,unit:input.canonicalUnit}}
         }));
         location.href='/calculators/'+encodeURIComponent(tool.id)+'/';

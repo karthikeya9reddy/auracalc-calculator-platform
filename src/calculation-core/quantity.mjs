@@ -33,10 +33,11 @@ export function convertQuantity(quantity, targetUnitId) {
   if (quantity.temperatureKind !== target.temperatureKind) {
     throw new CalculationError('TEMPERATURE_KIND_MISMATCH', 'Absolute temperatures and temperature differences cannot be converted into each other.', { targetUnitId });
   }
-  const value = quantity.baseValue
-    ? (quantity.value - target.offset) / target.scale
-    : convertValue(quantity.value, quantity.unit, targetUnitId);
-  return createQuantity(value, targetUnitId);
+  if (quantity.baseValue && quantity.temperatureKind !== 'absolute') {
+    return createQuantity((quantity.value - target.offset) / target.scale, targetUnitId);
+  }
+  const sourceUnit = quantity.baseValue ? 'K' : quantity.unit;
+  return createQuantity(convertValue(quantity.value, sourceUnit, targetUnitId), targetUnitId);
 }
 
 export function addQuantities(left, right) {
@@ -111,7 +112,9 @@ export function toBaseQuantity(quantity) {
   assertQuantity(quantity);
   if (quantity.baseValue) return quantity;
   const unit = getUnit(quantity.unit);
-  const value = quantity.value * unit.scale + unit.offset;
+  const value = quantity.temperatureKind === 'absolute'
+    ? convertValue(quantity.value, unit.id, 'K')
+    : quantity.value * unit.scale + unit.offset;
   return baseQuantity(finiteResult(value), quantity.dimension, quantity.temperatureKind);
 }
 

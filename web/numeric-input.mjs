@@ -1,5 +1,19 @@
+import { parseLocalizedNumber } from '../src/calculation-core/number-input.mjs';
+
 const numericCharacters = /[^\p{Nd}eE+\-−.,/\s\u066B\u066C'’]/u;
 const magnitudeCharacters = /[^\p{Nd}a-zA-Z+\-−.,/\s\u066B\u066C'’]/u;
+
+/** Reformat valid values without reinterpreting their original decimal and grouping separators. */
+export function formatNumericEntry(value, locale, sourceLocale = locale, options) {
+  let number = value;
+  if (typeof value !== 'number') {
+    const text = String(value ?? '');
+    if (!text.trim() || sourceLocale === locale) return text;
+    try { number = parseLocalizedNumber(text, sourceLocale, options); }
+    catch { return text; }
+  }
+  return new Intl.NumberFormat(locale, { useGrouping: false, maximumSignificantDigits: 17 }).format(number);
+}
 
 /** Keep localized numeric entry and allow scale words only on explicitly opted-in fields. */
 export function configureNumericInput(input, { allowMagnitudeWords = false } = {}) {

@@ -37,6 +37,9 @@ test('absolute temperatures and temperature differences use distinct arithmetic 
   assert.ok(Math.abs(quantityAsUnitValue(difference, 'deltaC') - 10) < 1e-12);
   assert.throws(() => addQuantities(absolute, createQuantity(10, 'degC')), { code: 'INVALID_ABSOLUTE_TEMPERATURE_ADDITION' });
   assert.throws(() => subtractQuantities(delta, absolute), { code: 'INVALID_TEMPERATURE_SUBTRACTION' });
+  const absoluteZero = addQuantities(createQuantity(-459.67, 'degF'), createQuantity(0, 'deltaK'));
+  assert.equal(quantityAsUnitValue(absoluteZero, 'K'), 0);
+  assert.equal(quantityAsUnitValue(absoluteZero, 'degRe'), -218.52);
 });
 
 test('quantity arithmetic rejects incompatible dimensions and division by zero', () => {

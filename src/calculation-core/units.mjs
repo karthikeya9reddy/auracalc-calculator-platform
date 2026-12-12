@@ -7,16 +7,16 @@ import {
   powerDimension,
 } from './dimensions.mjs';
 
-export const UNIT_REGISTRY_VERSION = 'si-core-6';
+export const UNIT_REGISTRY_VERSION = 'si-core-7';
 
 const units = new Map();
 
-function addUnit(id, symbol, dimension, scale = 1, offset = 0, temperatureKind = 'linear') {
+function addUnit(id, symbol, dimension, scale = 1, offset = 0, temperatureKind = 'linear', anchors) {
   if (!Number.isFinite(scale) || scale <= 0 || !Number.isFinite(offset)) {
     throw new CalculationError('INVALID_UNIT_DEFINITION', 'Unit scale and offset must be finite; scale must be positive.', { id });
   }
   if (units.has(id)) throw new CalculationError('DUPLICATE_UNIT', 'Unit identifiers must be unique.', { id });
-  units.set(id, Object.freeze({ id, symbol, dimension, scale, offset, temperatureKind }));
+  units.set(id, Object.freeze({ id, symbol, dimension, scale, offset, temperatureKind, ...anchors }));
 }
 
 const L = BASE_DIMENSIONS.length;
@@ -163,11 +163,15 @@ addUnit('year_julian', 'Julian year', T, 31_557_600);
 addUnit('us', 'µs', T, 1e-6);
 addUnit('ns', 'ns', T, 1e-9);
 
-addUnit('K', 'K', TH, 1, 0, 'absolute');
-addUnit('degC', '°C', TH, 1, 273.15, 'absolute');
-addUnit('degF', '°F', TH, 5 / 9, (459.67 * 5) / 9, 'absolute');
-addUnit('degR', '°R', TH, 5 / 9, 0, 'absolute');
-addUnit('degRe', '°Ré', TH, 5 / 4, 273.15, 'absolute');
+function addAbsoluteTemperature(id, symbol, scale, absoluteZero, zeroCelsius) {
+  addUnit(id, symbol, TH, scale, -absoluteZero * scale || 0, 'absolute', { absoluteZero, zeroCelsius });
+}
+
+addAbsoluteTemperature('K', 'K', 1, 0, 273.15);
+addAbsoluteTemperature('degC', '°C', 1, -273.15, 0);
+addAbsoluteTemperature('degF', '°F', 5 / 9, -459.67, 32);
+addAbsoluteTemperature('degR', '°R', 5 / 9, 0, 491.67);
+addAbsoluteTemperature('degRe', '°Ré', 5 / 4, -218.52, 0);
 addUnit('deltaK', 'ΔK', TH, 1, 0, 'difference');
 addUnit('deltaC', 'Δ°C', TH, 1, 0, 'difference');
 addUnit('deltaF', 'Δ°F', TH, 5 / 9, 0, 'difference');
@@ -413,14 +417,21 @@ export function convertValue(value, fromUnitId, toUnitId) {
   }
   if (from === to) return value;
   const linear = from.offset === 0 && to.offset === 0;
-  const baseValue = value * from.scale + from.offset;
-  const throughBase = (baseValue - to.offset) / to.scale;
-  // Keep the established rounding at ordinary magnitudes. A direct ratio
-  // rescues linear conversions whose base intermediate is outside normal range.
-  const baseLosesRange = !Number.isFinite(baseValue) || Math.abs(baseValue) < 2 ** -1022;
-  const converted = linear && value !== 0 && (baseLosesRange || !Number.isFinite(throughBase) || throughBase === 0)
-    ? value * (from.scale / to.scale)
-    : throughBase;
+  let converted;
+  if (from.temperatureKind === 'absolute') {
+    // Use the nearer exact reference point to avoid cancellation at scale boundaries.
+    const anchor = Math.abs(value - from.absoluteZero) < Math.abs(value - from.zeroCelsius)
+      ? 'absoluteZero' : 'zeroCelsius';
+    converted = (value - from[anchor]) * (from.scale / to.scale) + to[anchor];
+  } else {
+    const baseValue = value * from.scale + from.offset;
+    const throughBase = (baseValue - to.offset) / to.scale;
+    // Keep ordinary rounding and rescue linear conversions with an out-of-range base value.
+    const baseLosesRange = !Number.isFinite(baseValue) || Math.abs(baseValue) < 2 ** -1022;
+    converted = linear && value !== 0 && (baseLosesRange || !Number.isFinite(throughBase) || throughBase === 0)
+      ? value * (from.scale / to.scale)
+      : throughBase;
+  }
   if (!Number.isFinite(converted)) {
     throw new CalculationError('NON_FINITE_RESULT', 'Unit conversion produced a non-finite result.', { fromUnitId, toUnitId });
   }
