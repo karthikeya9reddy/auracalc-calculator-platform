@@ -710,6 +710,47 @@ browserCheck('homepage search finds measurement and scientific workspaces from t
   await waitFor(()=>evaluate("location.pathname==='/scientific/' && !!document.querySelector('#keys button')"),'open scientific result with Enter');
 });
 
+browserCheck('mobile browse groups find a topic and list all percentage tools once', async ({visit,evaluate,send}) => {
+  await send('Emulation.setDeviceMetricsOverride', {width:360,height:800,deviceScaleFactor:1,mobile:true});
+  await visit('/','#catalog-search');
+  await evaluate("import('/home-app.mjs').then(()=>true)");
+  await evaluate("document.querySelector('.topic-disclosure summary').click()");
+  await waitFor(() => evaluate("document.querySelectorAll('.topic-family').length === 10"), 'topic families');
+  const choice = await evaluate(`(() => {
+    const field = document.querySelector('#topic-search');
+    field.value = 'link utilization';
+    field.dispatchEvent(new Event('input',{bubbles:true}));
+    const group = [...document.querySelectorAll('.topic-family')].find(family => family.open && family.querySelector('[data-topic="Network estimates"]'));
+    const fits = document.documentElement.scrollWidth <= innerWidth;
+    const shown = group?.querySelector('.topic-family-label')?.textContent;
+    group?.querySelector('[data-topic="Network estimates"]').click();
+    return {fits,shown,selected:document.activeElement.dataset.topic,
+       courses:[...document.querySelectorAll('.calc-card')].map(link=>link.getAttribute('aria-label'))};
+  })()`);
+  assert.equal(choice.fits,true);
+  assert.match(choice.shown,/Computing and digital media/);
+  assert.equal(choice.selected,'Network estimates');
+  assert.ok(choice.courses.some(label=>label.includes('Network link utilization')));
+  assert.ok(!choice.courses.some(label=>label.includes('Concurrent requests')));
+
+  const result = await evaluate(`(() => {
+    document.querySelector('.topic-featured [data-topic="Percentages"]').click();
+    for (let page = 0; page < 5; page++) {
+      const more = document.querySelector('#catalog-load-more');
+      if (!more || more.hidden) break;
+      more.click();
+    }
+    const ids = [...document.querySelectorAll('.calc-card')].map(link=>link.dataset.testid);
+    return {ids,pressed:document.querySelector('.topic-featured [data-topic="Percentages"]').getAttribute('aria-pressed')};
+  })()`);
+  assert.equal(result.pressed,'true');
+  assert.equal(result.ids.length,31);
+  assert.equal(new Set(result.ids).size,result.ids.length);
+  assert.ok(result.ids.includes('calculator-card-discount-price'));
+  assert.ok(result.ids.includes('calculator-card-final-exam-score-needed'));
+  assert.ok(!result.ids.includes('calculator-card-logistic-percentile-cutoff'));
+});
+
 browserCheck('directed unit search opens the right converter with the original input', async ({visit, evaluate, enter, send}) => {
   await send('Emulation.setDeviceMetricsOverride', {width:390,height:844,deviceScaleFactor:1,mobile:true});
   await send('Emulation.setFocusEmulationEnabled',{enabled:true});

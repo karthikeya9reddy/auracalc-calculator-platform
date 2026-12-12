@@ -5,7 +5,7 @@ export const foodEnergyFromLabel = equation({
   title: 'Food calories from a nutrition label',
   discipline: 'Everyday food and nutrition',
   fields: ['Everyday conversions, cooking, and household projects', 'Education, assessment, and learning'],
-  category: 'Food and cooking',
+  category: 'Food labels',
   description: 'Estimate the food Calories in a portion using the serving mass and calories shown on its nutrition label.',
   keywords: ['grams to calories', 'grams to kcal', 'food calories', 'nutrition label', 'serving size', 'calories per 100 grams', 'food energy'],
   formula: 'Food energy = portion mass ÷ label serving mass × label Calories per serving.',

@@ -1,3 +1,4 @@
+import { topicsForTool } from '../catalog/topic-index.mjs';
 import { nearWord } from './search-spelling.mjs';
 import { makeConverterLookup, parseConversionPair } from './conversion-query.mjs';
 
@@ -55,7 +56,7 @@ const indexes = new WeakMap();
 export function makeSearchIndex(definitions) {
   const vocabulary = new Map();
   const index = definitions.map(definition => {
-    const text = normalizeSearch([definition.title, definition.id, definition.category, definition.discipline, definition.description, definition.method?.description, ...(definition.keywords || []), ...(definition.fields || [])].join(' '));
+    const text = normalizeSearch([definition.title, definition.id, ...topicsForTool(definition), definition.discipline, definition.description, definition.method?.description, ...(definition.keywords || []), ...(definition.fields || [])].join(' '));
     const words = new Set(text.split(/[^\p{L}\p{N}]+/u));
     for (const word of words) {
       if (word.length < 4) continue;
@@ -63,7 +64,7 @@ export function makeSearchIndex(definitions) {
       vocabulary.get(word.length).add(word);
     }
     const title = normalizeSearch(definition.title);
-    return { definition, title, titleWords: new Set(title.split(/[^\p{L}\p{N}]+/u)), keywords: ' ' + normalizeSearch((definition.keywords || []).join(' | ')) + ' ', text, words };
+    return { definition, title, primaryTopic: normalizeSearch(definition.category), titleWords: new Set(title.split(/[^\p{L}\p{N}]+/u)), keywords: ' ' + normalizeSearch((definition.keywords || []).join(' | ')) + ' ', text, words };
   });
   indexes.set(index, { vocabulary, conversions: makeConverterLookup(definitions) });
   return index;
@@ -101,6 +102,7 @@ export function searchIndex(index, query, limit = 8) {
     const score = (intent ? 100 : 0)
       + tokens.reduce((sum, token) => sum + (entry.titleWords.has(token) ? 6 : tokenMatch(entry.title, entry.titleWords, token, []) ? 3 : entry.words.has(token) ? 1 : 0), 0)
       + (entry.title === effectiveQuery ? 150 : 0)
+      + (entry.primaryTopic === effectiveQuery ? 14 : 0)
       + (entry.title.includes(effectiveQuery) ? 10 : 0)
       + (entry.keywords.includes(' ' + effectiveQuery + ' ') ? 15 : 0);
     matches.push({ definition: entry.definition, score });

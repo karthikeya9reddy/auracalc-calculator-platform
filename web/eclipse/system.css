@@ -253,8 +253,17 @@ input::placeholder,textarea::placeholder{color:#516970}
 .index-layout .topic-chip.active{color:var(--copper);border-inline-start-color:var(--copper);background:var(--plate)}
 .index-layout .topic-summary,.index-layout .favorite-filter{border:1px solid var(--rule);border-radius:4px;color:var(--glacier);background:var(--plate);margin-top:8px}
 .index-layout .topic-panel{position:static;box-shadow:none;background:var(--plate);max-height:none;overflow:visible;border:1px solid var(--rule);color:var(--ink)}
-.index-layout .topic-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));align-content:start;gap:3px 8px;max-height:230px;overflow:auto;scrollbar-color:#648192 #e2edf0}
-.index-layout .topic-panel .topic-chip{white-space:normal;overflow-wrap:anywhere;width:100%;text-align:start}
+.index-layout .topic-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:8px;align-items:start}
+.index-layout .topic-family{min-width:0;border:1px solid var(--rule);border-radius:7px;background:var(--ground);overflow:clip}
+.index-layout .topic-family[open]{background:var(--plate);border-color:var(--tide)}
+.index-layout .topic-family-label{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:9px;align-items:center;min-height:44px;padding:9px 11px;cursor:pointer;list-style:none;color:var(--ink)}
+.index-layout .topic-family-label::-webkit-details-marker{display:none}
+.index-layout .topic-family-label::before{content:'';width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg)}
+.index-layout .topic-family[open]>.topic-family-label::before{transform:rotate(45deg)}
+.index-layout .topic-family-label:focus-visible{outline-offset:-3px}
+.index-layout .topic-family-count,.index-layout .topic-chip-count{color:var(--fog);font-size:.75rem;white-space:nowrap;font-variant-numeric:tabular-nums}
+.index-layout .topic-family-choices{padding:5px 9px 9px;border-top:1px solid var(--rule)}
+.index-layout .topic-panel .topic-chip{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px;padding:7px 9px;white-space:normal;overflow-wrap:anywhere;width:100%;text-align:start}
 .index-layout .topic-search{background:#edf4f4;color:var(--ink);border-color:#849da8}
 .index-layout .topic-result,.index-layout .topic-search-label{color:var(--fog)}
 .search-result-group{border:1px solid var(--rule);background:var(--plate);color:var(--ink);border-radius:5px;padding:16px}

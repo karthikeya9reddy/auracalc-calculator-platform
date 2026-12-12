@@ -2,7 +2,7 @@ import { listPublicCalculators, listPublicConverters } from '/catalog/public/ind
 import { FIELD_DIRECTORY } from '/catalog/field-directory.mjs';
 import { createFieldToolIndex } from '/catalog/field-tool-index.mjs';
 import { fieldRoute } from '/catalog/field-route.mjs';
-import { catalogTopics } from './catalog-topics.mjs';
+import { catalogTopics, featuredTopics, searchTopics } from './catalog-topics.mjs';
 import { makeSearchIndex, searchIndex, searchTokens, matchesSearchText, directedConversionSearch, intentCalculatorIds } from './unified-search.mjs';
 import { MEASUREMENT_TOOLS } from './measurement-search.mjs';
 import { formatResultNumber } from './result-number.mjs';
@@ -10,6 +10,7 @@ import { attachConversionQuery } from './conversion-query.mjs';
 import { makeToolSpecimen } from './eclipse/tool-specimen.mjs';
 
 const calculators = listPublicCalculators();
+const catalogTopicIndex = catalogTopics(calculators);
 const converters = listPublicConverters();
 const converterSearchIndex = makeSearchIndex(converters);
 const calculatorSearchIndex = makeSearchIndex(calculators);
@@ -114,9 +115,10 @@ function matchingCalculators(conversion) {
   const hasTokens = searchTokens(activeQuery).length > 0;
   const candidates = hasTokens ? searchIndex(calculatorSearchIndex, activeQuery, Infinity) : calculators;
   const related = conversion && !conversion.matches.length ? new Set(intentCalculatorIds(activeQuery)) : new Set();
+  const topic = catalogTopicIndex.members.get(activeCategory);
   return candidates.filter(definition => {
     if (conversion && !related.has(definition.id)) return false;
-    if (activeCategory !== 'All tools' && definition.category !== activeCategory) return false;
+    if (topic && !topic.has(definition)) return false;
     if (favoritesOnly && !favorites.includes(definition.id)) return false;
     return hasTokens || !/convert|conversion/i.test(activeQuery);
   });
@@ -126,14 +128,22 @@ function renderCategories() {
   const container = document.querySelector('#categoryFilters');
   if (!container || container.dataset.activeTopic === activeCategory) return;
   container.dataset.activeTopic = activeCategory;
-  const { all, featured, counts } = catalogTopics(calculators, activeCategory);
+  const { all, counts } = catalogTopicIndex;
+  const featured = featuredTopics(catalogTopicIndex, activeCategory);
   container.replaceChildren();
   const label = node('span', 'catalog-category-label', 'Browse by topic');
   container.append(label);
-  const makeTopic = category => {
+  const makeTopic = (category, showCount = false) => {
     const button = node('button', `category topic-chip${activeCategory === category ? ' active' : ''}`, category);
     button.type = 'button'; button.dataset.topic = category;
     button.setAttribute('aria-pressed', String(activeCategory === category));
+    if (showCount) {
+      const count = counts.get(category);
+      const badge = node('span', 'topic-chip-count', String(count));
+      badge.setAttribute('aria-hidden', 'true');
+      button.append(badge);
+      button.setAttribute('aria-label', category + ', ' + count + (count === 1 ? ' calculator' : ' calculators'));
+    }
     button.addEventListener('click', () => {
       activeCategory = category; catalogVisibleLimit = CATALOG_PAGE_SIZE; renderCatalog();
       [...document.querySelectorAll('#categoryFilters .topic-chip')].find(item => item.dataset.topic === category)?.focus();
@@ -149,14 +159,27 @@ function renderCategories() {
   const summary = node('summary', 'topic-summary', `More topics · ${all.length}`);
   const panel = node('div', 'topic-panel');
   const searchLabel = node('label', 'topic-search-label', 'Find a topic'); searchLabel.htmlFor = 'topic-search';
-  const search = node('input', 'topic-search'); search.id = 'topic-search'; search.type = 'search'; search.placeholder = 'Search topics, e.g. gears or chemistry'; search.autocomplete = 'off';
+  const search = node('input', 'topic-search'); search.id = 'topic-search'; search.type = 'search'; search.placeholder = 'Try finance, gears or roof pitch'; search.autocomplete = 'off';
   const list = node('div', 'topic-list');
   const result = node('p', 'topic-result'); result.setAttribute('role', 'status');
   const filter = () => {
-    const matching = all.filter(category => matchesSearchText(category, search.value));
+    const query = search.value.trim();
+    const matching = searchTopics(catalogTopicIndex, query);
     list.replaceChildren();
-    for (const category of matching) { const chip = makeTopic(category); chip.title = `${counts.get(category)} calculators`; list.append(chip); }
-    result.textContent = matching.length ? `${matching.length} ${matching.length === 1 ? 'topic' : 'topics'}` : 'No topics found. Try another word.';
+    let count = 0;
+    const searching = searchTokens(query).length > 0;
+    for (const {name, topics} of matching) {
+      const group = node('details', 'topic-family');
+      group.open = searching;
+      const heading = node('summary', 'topic-family-label', name);
+      heading.append(node('span', 'topic-family-count', topics.length + (topics.length === 1 ? ' topic' : ' topics')));
+      const choices = node('div', 'topic-family-choices');
+      for (const category of topics) choices.append(makeTopic(category, true));
+      group.append(heading, choices);
+      list.append(group);
+      count += topics.length;
+    }
+    result.textContent = count ? count + (count === 1 ? ' topic' : ' topics') : 'No topics found. Try another word.';
   };
   search.addEventListener('input', filter);
   details.addEventListener('toggle', () => { if (details.open && !list.childElementCount) filter(); });
