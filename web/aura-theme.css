@@ -43,13 +43,37 @@ h1,h2 { font-weight:500; letter-spacing:-.075em; margin:0; }.hero h1 em { color:
 .skip-link { position:fixed; z-index:100; top:8px; left:8px; padding:10px 14px; color:#050508; background:var(--lime); transform:translateY(-150%); }
 .skip-link:focus { transform:translateY(0); }
 :focus-visible { outline:2px solid var(--cyan); outline-offset:3px; }
-html,body,dialog { scrollbar-color:#465055 #090b0d; scrollbar-width:thin; }
-html { scrollbar-gutter:stable; }
-::-webkit-scrollbar { width:10px; height:10px; }
-::-webkit-scrollbar-track { background:#090b0d; }
-::-webkit-scrollbar-thumb { border:2px solid #090b0d; border-radius:999px; background:#465055; }
-::-webkit-scrollbar-thumb:hover { background:#879397; }
-::-webkit-scrollbar-corner { background:#090b0d; }
+html,body,dialog {scrollbar-color:#934333 transparent;scrollbar-width:thin}
+html {scrollbar-gutter:auto}
+::-webkit-scrollbar {width:9px;height:9px}
+::-webkit-scrollbar-track,::-webkit-scrollbar-corner {background:transparent}
+::-webkit-scrollbar-thumb {border-radius:999px;background:#934333}
+.page-thumb {display:none}
+@media screen and (any-pointer:fine) and (forced-colors:none) {
+  html:has(> body > .page-thumb) {scrollbar-width:none}
+  html:has(> body > .page-thumb)::-webkit-scrollbar {display:none}
+  html:not(.home-menu-open):not(:has(dialog[open])) .page-thumb:not([hidden]) {
+    display:block;
+    position:fixed;
+    z-index:10000;
+    inset:0 0 auto auto;
+    width:16px;
+    cursor:grab;
+    touch-action:none;
+    user-select:none;
+  }
+  .page-thumb::before {
+    content:"";
+    position:absolute;
+    inset:2px 3px 2px auto;
+    width:7px;
+    background:#892f23;
+    border:1px solid #fff0c2;
+    border-radius:99px;
+  }
+  .page-thumb:is(:hover,:active)::before {width:10px;background:#623024}
+  .page-thumb:active {cursor:grabbing}
+}
 .site-shell { isolation:isolate; }
 .site-header { gap:20px; }
 .brand-symbol { display:grid; place-items:center; width:29px; height:29px; border-radius:50%; color:#050508; background:var(--lime); font-size:15px; font-weight:800; }

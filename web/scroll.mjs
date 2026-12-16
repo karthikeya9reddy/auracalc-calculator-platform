@@ -75,3 +75,50 @@ window.addEventListener('pagehide', () => { active = false; stop(); });
 window.addEventListener('pageshow', () => { active = true; observeInput(); });
 active = true;
 observeInput();
+
+function installPageThumb() {
+  const thumb = document.createElement('div');
+  thumb.className = 'page-thumb';
+  thumb.setAttribute('aria-hidden', 'true');
+  document.body.append(thumb);
+  let travel = 0;
+  let range = 0;
+  let grabOffset = 0;
+
+  function position() {
+    const offset = range ? Math.max(0, Math.min(1, scrollY / range)) * travel : 0;
+    thumb.style.transform = 'translateY(' + offset + 'px)';
+  }
+
+  function measure() {
+    const height = root.clientHeight;
+    range = Math.max(0, root.scrollHeight - height);
+    const size = Math.max(44, height * height / root.scrollHeight);
+    travel = height - size;
+    thumb.hidden = range === 0 || travel <= 0;
+    thumb.style.height = size + 'px';
+    position();
+  }
+
+  thumb.addEventListener('pointerdown', event => {
+    if (event.button !== 0 || !event.isPrimary) return;
+    event.preventDefault();
+    grabOffset = event.clientY - thumb.getBoundingClientRect().top;
+    thumb.setPointerCapture(event.pointerId);
+  });
+  thumb.addEventListener('pointermove', event => {
+    if (!thumb.hasPointerCapture(event.pointerId) || travel <= 0) return;
+    const progress = Math.min(1, Math.max(0, (event.clientY - grabOffset) / travel));
+    window.scrollTo({top:progress * range, behavior:'instant'});
+  });
+  const observer = new ResizeObserver(measure);
+  observer.observe(document.body);
+  observer.observe(root);
+  window.addEventListener('resize', measure);
+  window.addEventListener('scroll', position, {passive:true});
+  measure();
+}
+
+if (matchMedia('(any-pointer:fine) and (forced-colors:none)').matches && CSS.supports('selector(:has(*))')) {
+  installPageThumb();
+}
