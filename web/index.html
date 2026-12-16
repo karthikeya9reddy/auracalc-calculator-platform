@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#edf1f7">
+  <meta name="theme-color" content="#fff0c2">
   <meta name="description" content="AuraCalc is a traceable calculation workspace. Find a tool, check its method and sources, and carry results into your next step.">
   <meta property="og:title" content="AuraCalc — Calculate beautifully">
   <meta property="og:description" content="A growing library of source-backed calculators for everyday questions and technical work.">
@@ -12,6 +12,7 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="/icon.svg">
   <link rel="preload" href="/eclipse/system.css" as="style">
+  <link rel="preload" href="/eclipse/barlow-condensed-bold.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/eclipse/dmsans-regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/app.css">
   <link rel="stylesheet" href="/lenis.css">
@@ -30,13 +31,14 @@
         <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 34 34"><path d="M7 4h20v5H12v5h11v5H12v5h15v5H7V4Z" /></svg></span>
         <span>AuraCalc</span>
       </a>
-      <nav class="nav-links" id="main-navigation" aria-label="Main navigation">
+      <nav class="print-chapters" aria-label="Page chapters"><a href="#explore">Tools</a><a href="#workspaces">Workspaces</a><a href="#fields">Fields</a><a href="#feedback">Feedback</a></nav>
+      <nav class="nav-links" id="main-navigation" aria-label="Main navigation" inert>
 
-        <a href="#explore">Tools</a>
-        <a href="#fields">Fields</a>
-        <a href="/converters/">Converters</a>
-        <a href="/measure/">Measure</a>
-        <a href="/scientific/">Scientific calculator</a><a href="/builder/">Studio</a>
+        <a href="#explore"><span>Tools</span></a>
+        <a href="#fields"><span>Fields</span></a>
+        <a href="/converters/"><span>Converters</span></a>
+        <a href="/measure/"><span>Measure</span></a>
+        <a href="/scientific/"><span>Scientific calculator</span></a><a href="/builder/"><span>Studio</span></a>
         <div class="opening-locale">
         <label for="localeSelect">Number format</label>
         <select class="locale-picker" id="localeSelect" aria-label="Number format">
@@ -58,58 +60,107 @@
 
     <main id="main" tabindex="-1">
       <section class="opening" id="top" aria-labelledby="hero-title">
-        <h1 id="hero-title">Calculators for <span class="opening-phrase">everyday questions</span> and <span class="opening-phrase">technical work</span><span>.</span></h1>
-        <div class="opening-frame" id="opening-art">
-          <div class="art-cover art-operators" aria-label="Interactive prism artwork">
-          <canvas class="prism-surface" aria-hidden="true" hidden></canvas>
-          <button type="button" class="turn-prism" hidden>Turn the prism <span aria-hidden="true">↻</span></button>
-          <picture><source media="(max-width: 650px)" srcset="/eclipse/operators-mobile.webp">
-          <img src="/eclipse/operators-wide.webp" alt="" width="1536" height="740" fetchpriority="high"></picture>
-          </div>
-          <div class="art-cover art-convert" hidden>
-            <div class="unit-bands" aria-hidden="true"><i>mm</i><i>cm</i><i>m</i></div>
-            <a href="/converters/">Unit converters <span aria-hidden="true">↗</span></a>
-          </div>
-          <div class="art-cover art-studio" hidden>
-            <div class="type-imprint" aria-hidden="true"><i>ƒ</i><i>ƒ</i><i>ƒ</i></div>
-            <a href="/builder/">Formula Studio <span aria-hidden="true">↗</span></a>
-          </div>
+        <h1 id="hero-title" aria-label="For everyday questions and technical work. Calculators."><span class="opening-caption"><span>For everyday questions</span> <span>and technical work</span></span><span class="opening-phrase" aria-hidden="true"><span style="--order:0">C</span><span style="--order:1">a</span><span style="--order:2">l</span><span style="--order:3">c</span><span style="--order:4">u</span><span style="--order:5">l</span><span style="--order:6">a</span><span style="--order:7">t</span><span style="--order:8">o</span><span style="--order:9">r</span><span style="--order:10">s</span><span style="--order:11">.</span></span></h1>
+        <div class="opening-frame" aria-hidden="true">
+          <picture><source media="(max-width: 650px)" srcset="/eclipse/survey-mobile.webp"><img src="/eclipse/survey-print.webp" alt="" width="960" height="640" fetchpriority="high"></picture>
+          <span class="opening-depth"></span>
         </div>
         <div class="opening-foot">
           <span><strong id="hero-tool-count">Formula</strong> calculators</span>
-          <div class="cover-switch" role="group" aria-label="Explore homepage artwork" hidden>
-            <button type="button" aria-pressed="true" aria-controls="opening-art">Prism</button>
-            <button type="button" aria-pressed="false" aria-controls="opening-art">Units</button>
-            <button type="button" aria-pressed="false" aria-controls="opening-art">Studio</button>
-          </div>
+
           <a class="browse-instruments" href="#explore">Explore tools <span aria-hidden="true">↓</span></a>
           <a href="/scientific/">Scientific calculator <span aria-hidden="true">↗</span></a>
         </div>
       </section>
 
-      <section class="catalog-section" id="explore" aria-labelledby="catalog-title" data-scroll-reveal>
-        <div class="section-intro">
-          <div><h2 id="catalog-title">Find your tool</h2></div>
-          <p class="section-note">Find a calculator, conversion or research field.</p>
+
+      <section class="print-foreword" aria-labelledby="foreword-title">
+        <div class="foreword-registration" aria-hidden="true"><span>Measure.</span><span>Calculate.</span><span>Check.</span></div>
+        <h2 id="foreword-title"><span>Measure.</span><span>Calculate.</span><span>Check the method.</span></h2>
+        <p>Find a tool by what you know. See how the answer was made.</p>
+      </section>
+
+      <section class="print-gallery" aria-labelledby="gallery-title">
+        <h2 id="gallery-title" class="sr-only">Try a calculation</h2>
+        <div class="plate-orbit" id="opening-art">
+          <div class="plate-reel" data-selection="0" aria-hidden="true">
+            <div class="plate-drive">
+              <div class="plate-impression plate-impression-measure"><span>m²</span><small>Area</small></div>
+              <div class="plate-impression plate-impression-convert"><span>%</span><small>Discount</small></div>
+              <div class="plate-impression plate-impression-studio"><span>v</span><small>Speed</small></div>
+            </div>
+          </div>
+          <div class="plate-center">
+            <div class="art-cover art-operators">
+              <a href="/calculators/rectangle-area/">Find a room’s area <b aria-hidden="true">↗</b></a>
+            </div>
+            <div class="art-cover art-convert" hidden>
+              <a href="/calculators/discount-price/">Check a sale price <b aria-hidden="true">↗</b></a>
+            </div>
+            <div class="art-cover art-studio" hidden>
+              <a href="/calculators/average-speed/">Calculate trip speed <b aria-hidden="true">↗</b></a>
+            </div>
+          </div>
         </div>
+        <div class="cover-switch" role="group" aria-label="Choose an example" hidden>
+          <button type="button" aria-pressed="true" aria-controls="opening-art">Area</button>
+          <button type="button" aria-pressed="false" aria-controls="opening-art">Discount</button>
+          <button type="button" aria-pressed="false" aria-controls="opening-art">Speed</button>
+        </div>
+      </section>
+
+      <div class="print-register" aria-hidden="true"><div class="print-register-stage"><span>Workspaces</span><small class="print-register-label">Workspaces</small></div></div>
+      <section class="workspace-shelf" id="workspaces" aria-labelledby="workspaces-title">
+        <div class="workspace-spread">
+          <div class="workspace-choices">
+          <header class="workspace-chapter"><h2 id="workspaces-title">Choose a workspace</h2></header>
+          <a class="shelf-row shelf-measure" id="workspace-measure" href="/measure/">
+          <strong>Measurement Lab</strong>
+          <span class="shelf-description">Measure a photo using an object of known length.</span><span class="shelf-arrow" aria-hidden="true">↗</span>
+        </a>
+        <a class="shelf-row shelf-studio" id="workspace-studio" href="/builder/">
+          <strong>Formula Studio</strong>
+          <span class="shelf-description">Build a formula and compare scenarios.</span><span class="shelf-arrow" aria-hidden="true">↗</span>
+        </a>
+        <a class="shelf-row shelf-convert" id="workspace-convert" href="/converters/">
+          <strong>Unit converters</strong>
+          <span class="shelf-description">Convert length, mass, temperature and more.</span><span class="shelf-arrow" aria-hidden="true">↗</span>
+        </a>
+</div>
+          <div class="workspace-preview" data-scene="measure">
+            <div class="engraved-specimen" aria-hidden="true">
+              <div class="specimen-art"></div>
+              <div class="specimen-imprint"><span class="specimen-glyph">∠</span><span class="specimen-name">Measurement Lab</span></div>
+            </div>
+            <nav class="specimen-nav" aria-label="Workspace chapters"><a href="#workspace-measure" aria-current="location">Measure</a><a href="#workspace-studio">Build</a><a href="#workspace-convert">Convert</a></nav>
+          </div>
+        </div>
+      </section>
+
+      <section class="catalog-section" id="explore" aria-labelledby="catalog-title" data-scroll-reveal>
+        <header class="finder-mast">
+          <h2 id="catalog-title">Find <em>your</em> tool</h2>
+          <div class="finder-search">
         <form class="search-bar-wrap" id="calculatorSearchForm" role="search">
           <svg class="ui-icon" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="21" cy="21" r="12"/><path d="m30 30 10 10"/></svg><label class="sr-only" for="catalog-search">Search calculators, converters and fields</label>
-          <input id="catalog-search" type="search" autocomplete="off" placeholder="What are you trying to figure out?" aria-describedby="search-description">
+          <input id="catalog-search" type="search" autocomplete="off" placeholder="Search tools or units" aria-describedby="search-description">
           <span class="search-count" id="search-count" aria-live="polite">Search all tools</span>
           <button type="button" class="clear-search" id="clear-search" aria-label="Clear search" hidden><svg class="ui-icon" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m12 12 24 24M36 12 12 36"/></svg></button>
         </form>
-        <p class="search-description" id="search-description">Search by task, subject, formula, or everyday wording. Press / to jump to search.</p>
-        <div class="index-layout" data-layout="index">
+            <div class="finder-examples"><span id="search-description">Try</span>
+              <button type="button">Room area</button>
+              <button type="button">5 km to miles</button>
+              <button type="button">Discount</button>
+            </div>
+          </div>
+        </header>
+        <div class="index-layout" data-layout="cards">
         <div class="catalog-controls">
           <div class="category-row" id="categoryFilters"></div>
           <button class="favorite-filter" id="favorites-filter" type="button" aria-pressed="false"><svg class="ui-icon" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M24 40S7 30 7 18a9 9 0 0 1 17-4 9 9 0 0 1 17 4c0 12-17 22-17 22Z"/></svg> Saved tools</button>
         </div>
         <div class="index-results">
-          <aside id="focused-tool" aria-label="Calculator preview"></aside>
-          <div class="catalog-view" role="group" aria-label="Calculator results layout" hidden>
-            <button type="button" data-layout="index" aria-pressed="true">Index</button>
-            <button type="button" data-layout="cards" aria-pressed="false">Cards</button>
-          </div>
+
         <div id="unified-search-additions" class="unified-search-additions" aria-live="polite" hidden></div>
         <div class="catalog-grid" id="auraCalculatorGrid" aria-live="polite"></div>
         <div class="catalog-pagination" id="catalog-pagination" hidden>
@@ -127,12 +178,14 @@
         <div class="scientific-spread">
           <header class="science-heading"><h2 id="scientific-heading">Scientific calculator<span>.</span></h2><a class="scientific-launch" href="/scientific/">Open calculator <span aria-hidden="true">↗</span></a></header>
           <div class="science-stage">
+            <div class="science-backing science-backing-paper" aria-hidden="true"></div>
+            <div class="science-backing science-backing-ink" aria-hidden="true"></div>
             <div class="science-plot" data-plot="angle"><div class="science-reading"><small>Trigonometry</small><span>sin 30° =</span><strong>0.5</strong></div>
-              <svg viewBox="0 0 420 205" role="img" aria-label="sin x from 0° to 360°, sin 30° equals 0.5"><path class="science-grid" d="M15 18H400 M15 92.5H400 M15 167H400 M15 18V167 M111 18V167 M208 18V167 M304 18V167 M400 18V167"/><path class="science-fill" d="M15 92.5 C47 53.6 79 18.25 111.25 18.25 S175.4 53.6 207.5 92.5 S271.7 166.75 303.75 166.75 S367.9 131.4 400 92.5 L400 167 H15 Z"/><path class="science-trace" pathLength="1" d="M15 92.5 C47 53.6 79 18.25 111.25 18.25 S175.4 53.6 207.5 92.5 S271.7 166.75 303.75 166.75 S367.9 131.4 400 92.5"/><circle class="science-point" cx="47.08333333333333" cy="55.37500000000001" r="5"/><text x="15" y="195">0°</text><text x="400" y="195" text-anchor="end">360°</text></svg></div>
+              <figure class="science-graph"><svg viewBox="0 0 420 205" role="img" aria-label="sin x from 0° to 360°, sin 30° equals 0.5"><path class="science-grid" d="M15 18H400 M15 92.5H400 M15 167H400 M15 18V167 M111 18V167 M208 18V167 M304 18V167 M400 18V167"/><path class="science-fill" d="M15 92.5 C47 53.6 79 18.25 111.25 18.25 S175.4 53.6 207.5 92.5 S271.7 166.75 303.75 166.75 S367.9 131.4 400 92.5 L400 167 H15 Z"/><path class="science-trace" pathLength="1" d="M15 92.5 C47 53.6 79 18.25 111.25 18.25 S175.4 53.6 207.5 92.5 S271.7 166.75 303.75 166.75 S367.9 131.4 400 92.5"/><circle class="science-point" cx="47.08333333333333" cy="55.37500000000001" r="5"/><text x="15" y="195">0°</text><text x="400" y="195" text-anchor="end">360°</text></svg></figure></div>
             <div class="science-plot" data-plot="power" hidden><div class="science-reading"><small>Powers</small><span>2¹⁰ =</span><strong>1,024</strong></div>
-              <svg viewBox="0 0 420 205" role="img" aria-label="2ˣ from 0 to 10, 2¹⁰ equals 1,024"><path class="science-grid" d="M15 18H400 M15 92.5H400 M15 167H400 M15 18V167 M111 18V167 M208 18V167 M304 18V167 M400 18V167"/><path class="science-fill" d="M15 166.61 L53.5 166.46 L92 166.17 L130.5 165.59 L169 164.43 L207.5 162.11 L246 157.47 L284.5 148.19 L303.75 140.5 L323 129.63 L342.25 114.25 L361.5 92.5 L380.75 61.75 L400 18.25 L400 167 H15 Z"/><path class="science-trace" pathLength="1" d="M15 166.61 L53.5 166.46 L92 166.17 L130.5 165.59 L169 164.43 L207.5 162.11 L246 157.47 L284.5 148.19 L303.75 140.5 L323 129.63 L342.25 114.25 L361.5 92.5 L380.75 61.75 L400 18.25"/><circle class="science-point" cx="400" cy="18.24999999999999" r="5"/><text x="15" y="195">0</text><text x="400" y="195" text-anchor="end">10</text></svg></div>
+              <figure class="science-graph"><svg viewBox="0 0 420 205" role="img" aria-label="2ˣ from 0 to 10, 2¹⁰ equals 1,024"><path class="science-grid" d="M15 18H400 M15 92.5H400 M15 167H400 M15 18V167 M111 18V167 M208 18V167 M304 18V167 M400 18V167"/><path class="science-fill" d="M15 166.61 L53.5 166.46 L92 166.17 L130.5 165.59 L169 164.43 L207.5 162.11 L246 157.47 L284.5 148.19 L303.75 140.5 L323 129.63 L342.25 114.25 L361.5 92.5 L380.75 61.75 L400 18.25 L400 167 H15 Z"/><path class="science-trace" pathLength="1" d="M15 166.61 L53.5 166.46 L92 166.17 L130.5 165.59 L169 164.43 L207.5 162.11 L246 157.47 L284.5 148.19 L303.75 140.5 L323 129.63 L342.25 114.25 L361.5 92.5 L380.75 61.75 L400 18.25"/><circle class="science-point" cx="400" cy="18.24999999999999" r="5"/><text x="15" y="195">0</text><text x="400" y="195" text-anchor="end">10</text></svg></figure></div>
             <div class="science-plot" data-plot="root" hidden><div class="science-reading"><small>Roots</small><span>√144 =</span><strong>12</strong></div>
-              <svg viewBox="0 0 420 205" role="img" aria-label="√x from 0 to 144, √144 equals 12"><path class="science-grid" d="M15 18H400 M15 92.5H400 M15 167H400 M15 18V167 M111 18V167 M208 18V167 M304 18V167 M400 18V167"/><path class="science-fill" d="M15 166.75 Q15 92.5 400 18.25 L400 167 H15 Z"/><path class="science-trace" pathLength="1" d="M15 166.75 Q15 92.5 400 18.25"/><circle class="science-point" cx="400" cy="18.24999999999999" r="5"/><text x="15" y="195">0</text><text x="400" y="195" text-anchor="end">144</text></svg></div>
+              <figure class="science-graph"><svg viewBox="0 0 420 205" role="img" aria-label="√x from 0 to 144, √144 equals 12"><path class="science-grid" d="M15 18H400 M15 92.5H400 M15 167H400 M15 18V167 M111 18V167 M208 18V167 M304 18V167 M400 18V167"/><path class="science-fill" d="M15 166.75 Q15 92.5 400 18.25 L400 167 H15 Z"/><path class="science-trace" pathLength="1" d="M15 166.75 Q15 92.5 400 18.25"/><circle class="science-point" cx="400" cy="18.24999999999999" r="5"/><text x="15" y="195">0</text><text x="400" y="195" text-anchor="end">144</text></svg></figure></div>
           </div>
           <div class="science-index"><p>Open a worked expression</p><div class="expression-sheet">
             <a href="/scientific/#angle" data-example="angle"><small>Trigonometry</small><strong>sin 30°</strong><span aria-hidden="true">↗</span></a>
@@ -142,55 +195,35 @@
         </div>
       </section>
 
+
+
       <section class="field-section" id="fields" aria-labelledby="fields-title" data-scroll-reveal>
-        <div class="section-intro field-intro"><div><p class="eyebrow">Browse by discipline</p><h2 id="fields-title">Research fields</h2></div><p class="section-note">A field appears in the live catalog as its tools pass source, verification, and risk review.</p></div>
-        <div class="field-toolbar"><p id="field-status" aria-live="polite">Showing highlighted fields.</p><button class="text-button" type="button" id="toggle-fields" aria-expanded="false">View all 48 fields <span aria-hidden="true">↓</span></button></div>
-        <div class="field-grid" id="field-grid"></div>
-        <div class="field-note"><span aria-hidden="true">i</span><div><strong>Mapped does not mean covered.</strong><p>Medicine, mining, civil and mechanical engineering, software, hardware, AI, chemistry, physics, VFX/CGI, business, and everyday use are in the research map. Specialized and consequential calculations need appropriate evidence and review before release.</p></div></div>
+        <div class="section-intro field-intro"><div><h2 id="fields-title">Research fields</h2></div><p class="section-note">Browse published calculators by discipline.</p></div>
+        <div class="field-toolbar"><p id="field-status" aria-live="polite">Showing highlighted fields.</p><button class="text-button" type="button" id="toggle-fields" aria-controls="field-grid" aria-expanded="false">View all 48 fields <span aria-hidden="true">↓</span></button></div>
+        <div class="field-grid" id="field-grid" data-layout="plates"></div>
+        <div class="field-note"><span aria-hidden="true">i</span><div><strong>Some fields are still being researched.</strong><p>Each calculator lists its sources and limits.</p></div></div>
       </section>
 
-      <section class="workspace-shelf" aria-labelledby="workspaces-title">
-        <h2 id="workspaces-title">Choose a workspace</h2>
-        <div class="workspace-spread">
-          <div class="workspace-choices"><a class="shelf-row shelf-measure" href="/measure/">
-          <strong>Measurement Lab</strong>
-          <span class="shelf-description">Measure a photo using an object of known length.</span><span class="shelf-arrow" aria-hidden="true">↗</span>
-        </a>
-        <a class="shelf-row shelf-studio" href="/builder/">
-          <strong>Formula Studio</strong>
-          <span class="shelf-description">Build your own formula and compare what happens when a value changes.</span><span class="shelf-arrow" aria-hidden="true">↗</span>
-        </a>
-        <a class="shelf-row shelf-convert" href="/converters/">
-          <strong>Unit converters</strong>
-          <span class="shelf-description">See the same length, mass, or temperature in another unit.</span><span class="shelf-arrow" aria-hidden="true">↗</span>
-        </a>
-</div>
-          <div class="workspace-preview" data-scene="measure">
-            <div class="shelf-scene scene-measure" aria-hidden="true"><div class="paper-boat"><i></i><b></b></div><div class="measure-span"><span>12 cm</span></div></div>
-            <div class="shelf-scene scene-studio" aria-hidden="true"><div class="proof-sheet"><i>a</i><i>b</i><b>c</b></div><strong>a² + b² = c²</strong></div>
-            <div class="shelf-scene scene-convert" aria-hidden="true"><div class="ruler ruler-cm">1 cm</div><div class="ruler ruler-mm">10 mm</div></div>
-          </div>
-        </div>
-      </section>
+
 
       <section class="workflow-section" id="workflow" aria-labelledby="workflow-title" data-scroll-reveal>
-        <div class="workflow-copy"><p class="eyebrow">Calculation Flow</p><h2 id="workflow-title">From area to volume</h2><p>Use a compatible result in a related calculator. Values stay editable, and the source method version travels with them.</p><a class="workflow-link" href="/calculators/rectangle-area/">See the area to volume workflow <span aria-hidden="true">↗</span></a></div>
+        <div class="workflow-copy"><p class="eyebrow">Calculation Flow</p><h2 id="workflow-title">From area to volume</h2><p>Carry an editable result into a related calculator. Its method version goes with it.</p><a class="workflow-link" href="/calculators/rectangle-area/">See the area to volume workflow <span aria-hidden="true">↗</span></a></div>
         <div class="workflow-board" role="group" aria-label="A three-step geometry workflow">
           <div class="workflow-step"><span>01</span><div><strong>Measure two sides</strong><small>3 m × 4 m</small></div></div>
           <div class="workflow-line" aria-hidden="true"></div>
           <div class="workflow-step"><span>02</span><div><strong>Calculate the area</strong><small>12 m²</small></div></div>
           <div class="workflow-line" aria-hidden="true"></div>
           <div class="workflow-step"><span>03</span><div><strong>Add a depth of 2 m</strong><small>12 m² × 2 m = 24 m³</small></div></div>
-          <p class="workflow-caption"><span aria-hidden="true">✓</span> Compatible dimensions connect. Incompatible quantities are blocked.</p>
+          <p class="workflow-caption"><span aria-hidden="true">✓</span> Area fills the prism’s base area.</p>
         </div>
       </section>
 
 
 
-      <section class="feedback-section" id="feedback" aria-labelledby="feedback-title" data-scroll-reveal><div><p class="eyebrow">HELP SHAPE THE LIBRARY</p><h2 id="feedback-title">What should we build next?</h2><p id="feedback-privacy">Suggest a missing tool, report a confusing step, or flag a possible issue. Email opens your mail app with this report ready to review and send. You can also save a private draft here.</p></div><form class="feedback-form" id="feedbackForm" aria-describedby="feedback-privacy"><label for="feedbackType">Feedback type</label><select id="feedbackType" required><option value="" selected disabled>Choose a feedback type</option><option value="idea">Suggest a tool or field</option><option value="usability">Something was confusing</option><option value="calculation">Possible calculation issue</option><option value="accessibility">Accessibility issue</option></select><label for="feedbackMessage">Your feedback</label><textarea id="feedbackMessage" rows="3" maxlength="1200" required placeholder="Tell us what you were trying to do…"></textarea><div class="feedback-actions"><button type="button" id="sendFeedback" class="button button-primary" hidden>Send to AuraCalc</button><a class="button button-primary" id="emailFeedback" href="mailto:ammulukarthik9@gmail.com">Email feedback</a><button class="button button-quiet" type="submit">Save on this device</button><button class="button button-quiet" id="exportFeedback" type="button">Export feedback</button></div><p class="form-status" id="feedbackStatus" role="status"></p></form></section>
+      <section class="feedback-section" id="feedback" aria-labelledby="feedback-title" data-scroll-reveal><div><p class="eyebrow">HELP SHAPE THE LIBRARY</p><h2 id="feedback-title"><span>Tell</span> <span>us.</span></h2><p id="feedback-privacy">Report an issue or suggest a tool. Open a draft in your mail app or save it on this device.</p></div><form class="feedback-form" id="feedbackForm" aria-describedby="feedback-privacy"><label for="feedbackType">Feedback type</label><select id="feedbackType" required><option value="" selected disabled>Choose a feedback type</option><option value="idea">Suggest a tool or field</option><option value="usability">Something was confusing</option><option value="calculation">Possible calculation issue</option><option value="accessibility">Accessibility issue</option></select><label for="feedbackMessage">Your feedback</label><textarea id="feedbackMessage" rows="3" maxlength="1200" required placeholder="Tell us what you were trying to do…"></textarea><div class="feedback-actions"><button type="button" id="sendFeedback" class="button button-primary" hidden>Send to AuraCalc</button><a class="button button-primary" id="emailFeedback" href="mailto:ammulukarthik9@gmail.com">Email feedback</a><button class="button button-quiet" type="submit">Save on this device</button><button class="button button-quiet" id="exportFeedback" type="button">Export feedback</button></div><p class="form-status" id="feedbackStatus" role="status"></p></form></section>
     </main>
 
-    <footer class="site-footer"><a class="brand" href="#top" aria-label="AuraCalc home"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 34 34"><path d="M7 4h20v5H12v5h11v5H12v5h15v5H7V4Z" /></svg></span><span>AuraCalc</span></a><a href="/fields/">Fields</a><a href="/builder/">Formula Studio</a><a href="/measure/">Measurement Lab</a><a href="/about/">About &amp; privacy</a><small>Early public-site foundation · Tools should be used within their documented scope.</small></footer>
+    <footer class="site-footer"><a class="brand" href="#top" aria-label="AuraCalc home"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 34 34"><path d="M7 4h20v5H12v5h11v5H12v5h15v5H7V4Z" /></svg></span><span>AuraCalc</span></a><a href="/fields/">Fields</a><a href="/builder/">Formula Studio</a><a href="/measure/">Measurement Lab</a><a href="/about/">About &amp; privacy</a><small>Check each tool’s documented scope.</small></footer>
   </div>
 
   <dialog class="app-dialog" id="historyDialog" aria-labelledby="historyTitle" data-lenis-prevent><div class="dialog-heading"><div><span class="eyebrow">SAVED ON THIS DEVICE</span><h2 id="historyTitle">Calculation history</h2></div><button class="icon-action" type="button" data-close-dialog aria-label="Close history">×</button></div><p class="dialog-description">History stays in this browser profile. Avoid saving sensitive information on a shared device.</p><label class="history-setting"><input id="historyEnabled" type="checkbox"><span><strong>Save successful calculations</strong><small>Turn this off to pause future saves. Existing entries remain until deleted.</small></span></label><div class="history-list" id="historyList"></div><div class="dialog-actions"><button class="button button-danger" id="clearHistory" type="button">Clear history</button><button class="button button-primary" type="button" data-close-dialog>Done</button></div></dialog>

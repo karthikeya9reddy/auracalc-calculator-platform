@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>AuraCalc — A working atlas</title>
+    <link rel="icon" href="mark.png" type="image/png" />
+    <link rel="stylesheet" href="study.css" />
+    <script defer src="/vendor/gsap.min.js"></script>
+    <script defer src="ScrollTrigger.min.js"></script>
+    <script type="module" src="study.mjs"></script>
+  </head>
+  <body>
+    <a class="skip" href="#content">Skip to content</a>
+    <header class="mast">
+      <a class="brand" href="#top"
+        ><img src="mark.png" width="34" height="34" alt="" />AuraCalc</a
+      >
+      <nav aria-label="Chapters">
+        <a href="#directory">Tools</a><a href="#instruments">Workspaces</a>
+      </nav>
+      <a class="press" href="/#explore"
+        >Open directory <span aria-hidden="true">↗</span></a
+      >
+    </header>
+    <main id="content">
+      <section class="cover" id="top" aria-labelledby="cover-title">
+        <div class="cover-art" aria-hidden="true">
+          <img
+            src="survey-print.webp"
+            width="1280"
+            height="853"
+            alt=""
+            fetchpriority="high"
+          />
+        </div>
+        <div class="cover-copy">
+          <div class="cover-label">
+            The AuraCalc library <span aria-hidden="true">∠</span>
+          </div>
+          <h1 id="cover-title">
+            <span class="type-window"><span>Find the</span></span>
+            <span class="type-window"><span>working.</span></span>
+          </h1>
+          <div class="cover-deck">
+            <p>Calculators, measurement and precise unit conversion.</p>
+            <a class="press" href="#directory"
+              >Explore tools <span aria-hidden="true">↓</span></a
+            >
+          </div>
+        </div>
+        <div class="cover-rule" aria-hidden="true"></div>
+      </section>
+      <section class="index" id="directory" aria-labelledby="index-title">
+        <div class="sheet">
+          <p class="kicker">Calculator directory</p>
+          <h2 id="index-title" class="type-window">
+            <span>Start with<br />what you know.</span>
+          </h2>
+          <p class="lede">
+            Find a calculator by task or go straight to a workspace.
+          </p>
+          <ul class="index-list">
+            <li>
+              <a href="/#explore"
+                ><span>Find a calculator</span
+                ><span aria-hidden="true">↗</span></a
+              >
+            </li>
+            <li>
+              <a href="/scientific/"
+                ><span>Scientific calculator</span
+                ><span aria-hidden="true">↗</span></a
+              >
+            </li>
+            <li>
+              <a href="/fields/"
+                ><span>Browse research fields</span
+                ><span aria-hidden="true">↗</span></a
+              >
+            </li>
+          </ul>
+        </div>
+        <div class="index-margin" aria-hidden="true">
+          <span>Σ</span><span>Δ</span>
+        </div>
+      </section>
+      <div class="register" aria-hidden="true">
+        <span class="register-track">×&nbsp; ÷&nbsp; √&nbsp; ∠&nbsp; =</span>
+      </div>
+      <section
+        class="instruments"
+        id="instruments"
+        aria-labelledby="instrument-title"
+      >
+        <div class="instrument-notes">
+          <h2 id="instrument-title" class="type-window">
+            <span>Working<br />instruments.</span>
+          </h2>
+          <article class="instrument" id="measure-note" data-instrument="0">
+            <p class="kicker">Measurement</p>
+            <h3>Start with a real dimension.</h3>
+            <p>
+              Measure from a photo with a reference length, or use supported
+              device sensors.
+            </p>
+            <a class="press" href="/measure/"
+              >Open Measurement Lab <span aria-hidden="true">↗</span></a
+            >
+          </article>
+          <article class="instrument" id="convert-note" data-instrument="1">
+            <p class="kicker">Conversion</p>
+            <h3>Change the unit. Keep the value.</h3>
+            <p>
+              Move between compatible units of length, mass, pressure,
+              temperature and more.
+            </p>
+            <a class="press" href="/converters/"
+              >Open unit converters <span aria-hidden="true">↗</span></a
+            >
+          </article>
+          <article class="instrument" id="studio-note" data-instrument="2">
+            <p class="kicker">Formula Studio</p>
+            <h3>Give your formula a workspace.</h3>
+            <p>
+              Build a reusable calculator and compare the effect of different
+              inputs.
+            </p>
+            <a class="press" href="/builder/"
+              >Open Formula Studio <span aria-hidden="true">↗</span></a
+            >
+          </article>
+        </div>
+        <aside class="instrument-board" aria-label="Jump to a workspace">
+          <div class="instrument-plate" aria-hidden="true">
+            <div class="dial-ring"></div>
+            <span class="dial-mark">∠</span>
+          </div>
+          <nav class="instrument-controls" aria-label="Workspace links">
+            <a href="#measure-note" data-pick="0">Measure</a
+            ><a href="#convert-note" data-pick="1">Convert</a
+            ><a href="#studio-note" data-pick="2">Build</a>
+          </nav>
+        </aside>
+      </section>
+      <footer class="close">
+        <div>
+          <h2 class="type-window">
+            <span>Check the<br />method.</span>
+          </h2>
+          <p>Explore how AuraCalc documents its tools and limits.</p>
+        </div>
+        <a class="press" href="/about/"
+          >About AuraCalc <span aria-hidden="true">↗</span></a
+        >
+      </footer>
+    </main>
+  </body>
+</html>

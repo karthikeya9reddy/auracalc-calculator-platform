@@ -115,7 +115,7 @@ export class InputAssistant {
   createHelpButton(form, definition, field, { path = [definition.id], ownerScreen = null } = {}) {
     const button = element('button', 'input-help-link', 'Need help finding this value?');
     button.type = 'button';
-    button.setAttribute('aria-label', `Get help finding ${field.label} for ${definition.title}`);
+    button.setAttribute('aria-label', `${button.textContent} ${field.label} for ${definition.title}`);
     button.addEventListener('click', () => this.openHelp({ form, definition, field, path, ownerScreen }));
     return button;
   }

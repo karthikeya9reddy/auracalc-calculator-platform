@@ -1,5 +1,5 @@
 import { pixelDistance, scaleFromReference, scaledArea, scaledDistance, polygonPixelArea, angleAt, createRectangleReference, rectifyPhotoPoints } from '../measurement-core.mjs';
-import { listPublicCalculators } from '../../catalog/public/index.mjs';
+import { listPublicCalculators } from '../../catalog/public/formula-registry.mjs';
 import { convertValue } from '../../src/calculation-core/index.mjs';
 import { createTravelEstimator, createTripSummary, maxFixAgeMs } from './speed-core.mjs';
 import { setupAR } from './ar.mjs';
@@ -229,8 +229,9 @@ function cancelVisionAnalysis() {
 
 function updateControls() {
   const hasImage = imageWidth > 0 && imageHeight > 0;
-  $('#suggest-width').disabled = !hasImage;
-  $('#suggest-outline').disabled = !hasImage || !image.complete || !image.naturalWidth;
+  const pixelsReady = hasImage && image.complete && image.naturalWidth > 0;
+  $('#suggest-width').disabled = !pixelsReady;
+  $('#suggest-outline').disabled = !pixelsReady;
   updateOutlineChoices();
   updateOutlineControls();
   $('#review-width').hidden = mode !== 'review-width';
@@ -1234,8 +1235,9 @@ $('#measurement-overlay').addEventListener('keydown', event => {
 });
 
 const params = new URLSearchParams(location.search);
-const initialMode = measurementMode(location.search, document.body.dataset.measureDefault || 'photo');
-if (initialMode !== 'photo') document.querySelector(`[data-measure-mode="${initialMode}"]`)?.click();
+const defaultMode = document.body.dataset.measureDefault || 'photo';
+const initialMode = measurementMode(location.search, defaultMode);
+if (initialMode !== 'photo' || initialMode !== defaultMode) document.querySelector(`[data-measure-mode="${initialMode}"]`)?.click();
 if (['en-US','en-GB','de-DE','fr-FR','hi-IN'].includes(params.get('locale'))) {
   locale = params.get('locale');
   $('#localeSelect').value = locale;

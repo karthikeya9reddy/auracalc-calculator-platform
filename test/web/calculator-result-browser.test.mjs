@@ -124,7 +124,8 @@ function browserCheck(name, run) {
       chrome.kill();
       await Promise.race([exited, delay(2_000, null, { ref: false })]);
     }
-    await rm(profile, { recursive: true, force: true, maxRetries: 5 });
+    // Chrome's crash reporter can briefly hold profile files after the browser exits on Windows.
+    await rm(profile, { recursive: true, force: true, maxRetries: 8, retryDelay: 250 });
   }
 });
 }
@@ -200,7 +201,7 @@ browserCheck('browser calculator exposes actions only for the current valid inpu
     await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape' });
     assert.equal(await evaluate("document.querySelector('#mobile-menu-button').getAttribute('aria-expanded')"), 'false');
     assert.equal(await evaluate("document.querySelector('.drawing-study') === null"), true);
-    await evaluate("document.querySelector('.catalog-view [data-layout=cards]').click()");
+    assert.equal(await evaluate("document.querySelector('.catalog-view') === null"), true);
     assert.equal(await evaluate("document.querySelector('.index-layout').dataset.layout"), 'cards');
     await evaluate("document.querySelectorAll('.tool-preview')[1].open = true");
     await waitFor(() => evaluate("Boolean(document.querySelector('.tool-preview[open] .specimen-controls'))"), 'inline calculator specimen');
@@ -395,6 +396,35 @@ browserCheck('browser calculator exposes actions only for the current valid inpu
       form.requestSubmit();
     })()`);
     assert.match((await state()).output, /^6\.21.* mi$/);
+});
+
+browserCheck('directory shortcuts and currency labels match the selected calculator', async ({ visit, evaluate }) => {
+  await visit('/', '.calc-card');
+  assert.equal(await evaluate("document.querySelector('#focused-tool')"), null);
+  await evaluate("document.querySelector('.finder-examples button:last-child').click()");
+  await waitFor(() => evaluate("document.querySelector('.calc-card')?.pathname === '/calculators/discount-price/'"), 'discount shortcut');
+  await visit('/calculators/discount-price/', '#calculatorCurrency');
+  const discount = await evaluate(`(() => {
+    const currency = document.querySelector('#calculatorCurrency');
+    currency.value = 'USD';
+    currency.dispatchEvent(new Event('change', { bubbles: true }));
+    const inputs = document.querySelectorAll('.quantity-control input');
+    inputs[0].value = '3456';
+    inputs[1].value = '45';
+    document.querySelector('.calculator-form').requestSubmit();
+    return {
+      unit: document.querySelector('.quantity-unit-label').textContent,
+      result: document.querySelector('.result-main strong').textContent,
+      diagram: !!document.querySelector('.calculation-visual')
+    };
+  })()`);
+  assert.equal(discount.unit, 'USD');
+  assert.match(discount.result, /1,555\.20/);
+  assert.equal(discount.diagram, false);
+  await visit('/calculators/percentage-change/', '.calculator-form');
+  assert.equal(await evaluate("!!document.querySelector('#calculatorCurrency')"), false);
+  await visit('/calculators/loan-monthly-payment-estimate/', '.calculator-form');
+  assert.equal(await evaluate("!!document.querySelector('#calculatorCurrency')"), true);
 });
 
 browserCheck('converter Enter converts without saving and locale changes preserve the quantity', async ({visit, evaluate, enter}) => {
@@ -792,21 +822,18 @@ browserCheck('scientific transfers and mobile homepage examples', async ({send,e
         tabs[i].click();
         steps.push([...document.querySelectorAll('.art-cover')].filter(c=>getComputedStyle(c).display!=='none').length);
       }
-      return [steps, getComputedStyle(document.querySelector('.turn-prism')).display,
-        document.querySelector('.art-cover').classList.contains('has-prism'),
-        document.documentElement.scrollWidth<=innerWidth];
+      return [steps, document.querySelectorAll('.turn-prism, .prism-surface').length,
+        tabs[0].getAttribute('aria-pressed'), document.documentElement.scrollWidth<=innerWidth];
     })()`);
-    assert.deepEqual(mobile,[[1,1,1,1],'none',false,true]);
+    assert.deepEqual(mobile,[[1,1,1,1],0,'true',true]);
     const unstyled = await evaluate(`(async () => {
       const source = await (await fetch(location.pathname)).text();
       const initial = new DOMParser().parseFromString(source, 'text/html');
-      document.querySelector('link[href="/eclipse/opening.css"]').remove();
-      return ['.turn-prism', '.prism-surface'].map(selector => {
-        const control = document.querySelector(selector);
-        return initial.querySelector(selector).hidden && control.hidden && getComputedStyle(control).display === 'none';
-      });
+      return [initial.querySelector('.cover-switch').hidden,
+        initial.querySelectorAll('.art-cover:not([hidden])').length,
+        initial.querySelector('.art-cover a').getAttribute('href')];
     })()`);
-    assert.deepEqual(unstyled,[true,true]);
+    assert.deepEqual(unstyled,[true,1,'/calculators/rectangle-area/']);
     assert.equal(await evaluate("document.querySelector('#scientific-calculator').previousElementSibling.id"),'explore');
     await send('Emulation.setFocusEmulationEnabled',{enabled:true});
     await evaluate("document.querySelector('.expression-sheet [data-example=root]').focus({preventScroll:true})");
@@ -917,7 +944,7 @@ browserCheck('converter remains interactive offline after a direct visit with no
       .filter(url => url.origin === location.origin && !url.search && url.pathname.endsWith('.mjs'))
       .map(url => url.href))];
     const entries = await Promise.all(urls.map(url => caches.match(url)));
-    return urls.includes(location.origin + '/catalog/public/index.mjs') && entries.every(Boolean);
+    return urls.includes(location.origin + '/catalog/public/converter-registry.mjs') && entries.every(Boolean);
   })()`);
   await waitFor(allAssetsCached, 'converter module graph in Cache Storage');
   await evaluate('window.beforeOfflineReload=true');
@@ -1040,13 +1067,13 @@ browserCheck('mobile browse groups find a topic and list all percentage tools on
     const shown = group?.querySelector('.topic-family-label')?.textContent;
     group?.querySelector('[data-topic="Network estimates"]').click();
     return {fits,shown,selected:document.activeElement.dataset.topic,
-       courses:[...document.querySelectorAll('.calc-card')].map(link=>link.getAttribute('aria-label'))};
+       titles:[...document.querySelectorAll('.calc-card .card-name')].map(title=>title.textContent)};
   })()`);
   assert.equal(choice.fits,true);
   assert.match(choice.shown,/Computing and digital media/);
   assert.equal(choice.selected,'Network estimates');
-  assert.ok(choice.courses.some(label=>label.includes('Network link utilization')));
-  assert.ok(!choice.courses.some(label=>label.includes('Concurrent requests')));
+  assert.ok(choice.titles.some(label=>label.includes('Network link utilization')));
+  assert.ok(!choice.titles.some(label=>label.includes('Concurrent requests')));
 
   const result = await evaluate(`(() => {
     document.querySelector('.topic-featured [data-topic="Percentages"]').click();
@@ -1077,6 +1104,7 @@ browserCheck('directed unit search opens the right converter with the original i
     input.dispatchEvent(new Event('input', {bubbles:true}));
   })()`);
   await search('#catalog-search', '20 mW to W');
+  await waitFor(() => evaluate("document.querySelector('#unified-search-additions p')?.textContent.includes('No converter matches this unit pair')"), 'directed converter index');
   const mismatch = await evaluate(`(() => {
     return [
       document.querySelector('#unified-search-additions p')?.textContent,
@@ -1429,7 +1457,8 @@ browserCheck('measurement instruments and calculator handoffs', async ({evaluate
     assert.ok(Number.isFinite(Date.parse(transferred.measuredAt)));
     await waitFor(()=>evaluate("location.pathname.startsWith('/calculators/')"),'transferred AR measurement');
     await visit('/measure/speed/', '#speed-start');
-    await waitFor(() => evaluate("document.querySelector('[data-measure-panel=speed]').hidden === false"), 'speed panel');
+    await evaluate("import('/measure/measure.mjs').then(() => true)");
+    assert.equal(await evaluate("document.querySelector('[data-measure-panel=speed]').hidden"), false);
     const speedStates = await evaluate(`(() => {
       const output = () => document.querySelector('#speed-value').textContent;
       let callback, reportError;
@@ -1759,4 +1788,37 @@ browserCheck('measurements find relevant destinations and convert with the origi
   assert.equal(conversion.value,1);
   assert.equal(conversion.unit,'m');
   await waitFor(() => evaluate("location.pathname==='/converters/' && !!document.querySelector('.converter-carried')"),'measurement conversion handoff');
+});
+
+browserCheck('desktop wheel momentum stays lazy and stops for reduced motion', async ({send, evaluate, visit, enter}) => {
+  await send('Emulation.setDeviceMetricsOverride', { width: 1200, height: 840, deviceScaleFactor: 1, mobile: false });
+  await visit('/', '#auraCalculatorGrid .calc-card');
+  assert.equal(await evaluate("performance.getEntriesByType('resource').some(entry => entry.name.includes('converter-registry.mjs'))"), false);
+  assert.equal(await evaluate("document.documentElement.classList.contains('lenis')"), false);
+  await evaluate("window.dispatchEvent(new PointerEvent('pointermove', { pointerType: 'mouse' }))");
+  await waitFor(() => evaluate("document.documentElement.classList.contains('lenis')"), 'desktop wheel enhancement');
+  const result = await evaluate(`new Promise(resolve => {
+    const start = scrollY;
+    let intermediate = false;
+    let ticks = 0;
+    dispatchEvent(new WheelEvent('wheel', { deltaY: 220, cancelable: true }));
+    requestAnimationFrame(function sample() {
+      const delta = scrollY - start;
+      intermediate ||= delta > 0 && delta < 215;
+      if (delta >= 215 || ++ticks > 100) resolve({ delta, intermediate });
+      else requestAnimationFrame(sample);
+    });
+  })`);
+  assert.ok(result.intermediate && result.delta >= 215, JSON.stringify(result));
+  await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  await waitFor(() => evaluate("!document.documentElement.classList.contains('lenis')"), 'native reduced-motion scrolling');
+  assert.equal(await evaluate("dispatchEvent(new WheelEvent('wheel', { deltaY: 220, cancelable: true }))"), true);
+  await evaluate("document.querySelector('#mobile-menu-button').focus()");
+  await enter();
+  await waitFor(() => evaluate("document.activeElement.closest('#main-navigation')?.id === 'main-navigation'"), 'focus in reduced-motion menu');
+  const escape = { key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 };
+  await send('Input.dispatchKeyEvent', { ...escape, type: 'keyDown' });
+  await send('Input.dispatchKeyEvent', { ...escape, type: 'keyUp' });
+  assert.equal(await evaluate("document.activeElement.id"), 'mobile-menu-button');
+
 });

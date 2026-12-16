@@ -1,3 +1,5 @@
+import './scroll.mjs';
+
 export async function registerServiceWorker() {
   if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
   const worker = navigator.serviceWorker;

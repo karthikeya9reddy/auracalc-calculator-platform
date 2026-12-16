@@ -12,6 +12,14 @@ export async function generateMeasurePages(root, webRoot = resolve(root, 'web'))
     const folder = resolve(webRoot, 'measure', mode.id);
     await mkdir(folder, { recursive: true });
     const page = original.replace('<body class="measure-page">', `<body class="measure-page" data-measure-default="${mode.id}">`)
+      .replace(/class="measure-mode(?: active)?" data-measure-mode="(\w+)" aria-pressed="(?:true|false)"/g, (_, id) => {
+        const active = id === mode.id;
+        return 'class="measure-mode' + (active ? ' active' : '') + '" data-measure-mode="' + id + '" aria-pressed="' + active + '"';
+      })
+      .replace(/data-measure-panel="(\w+)"[^>]*>/g, (tag, id) => {
+        const attributes = tag.replace(/ hidden>$/, '>').slice(0, -1);
+        return attributes + (id === mode.id ? '>' : ' hidden>');
+      })
       .replace('<title>Visual Measurement Lab | AuraCalc</title>', `<title>${mode.title} | AuraCalc</title>`)
       .replace('content="Explore photo measurements, optional AI guidance, live AR distance and device speed in AuraCalc."', `content="${mode.description}"`)
       .replace('<h1>Measurement <span>Lab.</span></h1>', `<h1>${mode.title}</h1>`)

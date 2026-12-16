@@ -4,8 +4,8 @@
   "description": "A calculation workspace with documented methods and traceable results.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#edf1f7",
-  "theme_color": "#edf1f7",
+  "background_color": "#fff0c2",
+  "theme_color": "#fff0c2",
   "icons": [
     {
       "src": "/icon.svg",

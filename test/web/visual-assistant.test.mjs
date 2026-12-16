@@ -51,7 +51,8 @@ test('suggestions avoid treating a money amount as a percentage and feature each
 test('future calculator visuals can declare a reusable, accessible visual type', () => {
   const definition = publicRegistry.get('projectile-motion-level-ground');
   assert.deepEqual(visualizationProfile(definition), definition.visualization);
-  assert.equal(typeof visualizationProfile(publicRegistry.get('tip-calculator')).kind, 'string');
+  assert.equal(visualizationProfile(publicRegistry.get('tip-calculator')), null);
+  assert.equal(visualizationProfile(publicRegistry.get('discount-price')), null);
   const future = { ...publicRegistry.get('tip-calculator'), visualization: { kind: 'balance', title: 'Input/output comparison', description: 'Schematic comparison for this future tool.' } };
   assert.equal(visualizationProfile(future).kind, 'balance');
 });

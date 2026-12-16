@@ -1,9 +1,7 @@
 import { registerServiceWorker } from './offline-registration.mjs';
 import { createSensitivityControl } from './eclipse/sensitivity.mjs';
 import { installWorkspaceNavigation } from './eclipse/workspace-nav.mjs';
-import { listPublicCalculators, listPublicConverters } from '/catalog/public/index.mjs';
-import { unitConversionGroups } from '/catalog/public/unit-conversion-expansion.mjs';
-import { FIELD_DIRECTORY } from '/catalog/field-directory.mjs';
+import { listPublicCalculators } from '/catalog/public/formula-registry.mjs';
 import {
   CalculationError,
   convertValue,
@@ -41,7 +39,9 @@ import { outputConversionPayload } from './conversion-handoff.mjs';
 import { makeSearchIndex, searchIndex, searchTokens, matchesSearchText, directedConversionSearch, intentCalculatorIds } from './unified-search.mjs';
 
 const calculators = listPublicCalculators();
-const converters = listPublicConverters();
+const onHomepage = document.body.classList.contains('home-page');
+const converterCatalog = onHomepage ? null : await import('/catalog/public/converter-registry.mjs');
+const converters = converterCatalog?.listPublicConverters() ?? [];
 const calculatorById = new Map(calculators.map(definition => [definition.id, definition]));
 const converterById = new Map(converters.map(definition => [definition.id, definition]));
 const toolById = new Map([...calculatorById, ...converterById]);
@@ -53,34 +53,8 @@ const DEFAULT_LOCALE = 'en-US';
 const SUPPORTED_LOCALES = new Set(['en-US', 'en-GB', 'de-DE', 'fr-FR', 'hi-IN']);
 const FALLBACK_CURRENCIES = ['USD','EUR','GBP','INR','CAD','AUD','JPY','CNY','CHF','NZD','SGD','HKD','KRW','BRL','MXN','ZAR','AED','SAR','TRY','SEK','NOK','DKK','PLN','THB','IDR','MYR','PHP','PKR','LKR','NPR','BDT','NGN','KES','EGP','ILS','TWD','RUB','VND','ARS','CLP','COP','PEN','CZK','HUF','RON','UAH'];
 const CURRENCY_CODES = new Set(typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('currency') : FALLBACK_CURRENCIES);
-const CATEGORY_ORDER = ['All tools', ...new Set(calculators.map(item => item.category))];
-const SEARCH_TERMS = {
-  'percentage-change': ['percent', 'percentage', 'increase', 'decrease', 'discount change', 'growth rate', 'how much more', 'how much less'],
-  'rectangle-area': ['area', 'perimeter', 'room', 'wall', 'floor', 'rectangle', 'square metres', 'square feet', 'home project'],
-  'rectangular-prism-volume': ['volume', 'capacity', 'box', 'prism', 'concrete estimate', 'fill', 'depth'],
-  'average-speed': ['speed', 'distance', 'time', 'travel', 'pace', 'velocity', 'journey'],
-};
-const FIELD_TOOL_MAP = new Map([
-  ['Mathematics and arithmetic', ['percentage-change', 'rectangle-area']],
-  ['Physics, astronomy, astrophysics, and cosmology', ['average-speed']],
-  ['Education, assessment, and learning', ['percentage-change', 'rectangle-area', 'rectangular-prism-volume', 'average-speed']],
-  ['Everyday conversions, cooking, and household projects', ['percentage-change', 'rectangle-area', 'rectangular-prism-volume']],
-  ['Travel, time, fitness, and sports calculations', ['average-speed']],
-]);
-const FIELD_HIGHLIGHTS = [
-  'Everyday conversions, cooking, and household projects',
-  'Mathematics and arithmetic',
-  'Personal and corporate finance',
-  'Education, assessment, and learning',
-  'Civil engineering',
-  'Physics, astronomy, astrophysics, and cosmology',
-];
-
 let locale = getInitialLocale();
 let activeCurrencyCode = getInitialCurrencyCode();
-let activeCategory = 'All tools';
-let activeQuery = '';
-let fieldDirectoryExpanded = false;
 let workflowContext = null;
 let pendingHandoff = null;
 let currentHistoryRecord = null;
@@ -115,13 +89,48 @@ function hasPhysicalDimension(field) {
   return Object.values(field.dimension || {}).some(exponent => exponent !== 0);
 }
 
+// Older scalar definitions do not carry unit labels. Match exact field IDs,
+// so counts, percentages and unrelated quantities never inherit a currency.
+const monetaryFieldsByTool = new Map(Object.entries({
+  'simple-interest-return': ['principal','interest'],
+  'compound-interest-earned': ['principal','interest'],
+  'loan-monthly-payment-estimate': ['principal','payment'],
+  'loan-to-value-ratio': ['loan','asset-value'],
+  'debt-to-income-ratio': ['monthly-debt','gross-income'],
+  'return-on-investment': ['ending-value','cost'],
+  'gross-profit-amount': ['revenue','cost-of-goods','gross-profit'],
+  'trip-fuel-cost-estimate': ['fuel-price','cost'],
+  'ordinary-annuity-present-value': ['payment','present-value'],
+  'loan-balance-after-payments': ['principal','payment','balance'],
+  'cost-per-million-tokens': ['observed-cost','cost-per-million'],
+  'steady-state-customer-lifetime-value': ['monthly-revenue','lifetime-value'],
+  'customer-acquisition-payback-period': ['acquisition-cost','monthly-revenue'],
+  'annual-recurring-revenue-from-mrr': ['monthly-recurring-revenue','annual-recurring-revenue'],
+  'contribution-margin-ratio': ['selling-price','variable-cost'],
+  'economic-order-quantity': ['order-cost','annual-holding-cost'],
+  'paint-material-cost-estimate': ['price-per-liter','paint-cost'],
+  'percentage-of-amount': ['amount'],
+  'discount-price': ['savings','final-price'],
+  'shared-bill-split': ['tip-amount','total','per-person'],
+  'sales-tax-estimate': ['tax-amount','total'],
+  'markup-price': ['markup-amount','selling-price'],
+  'tip-calculator': ['tip-amount','total'],
+  'price-per-unit': ['unit-price'],
+  'break-even-analysis': ['break-even-revenue'],
+  'gross-margin': ['gross-profit'],
+  'compound-growth-estimate': ['ending-amount','growth-amount'],
+  'household-electricity-cost': ['estimated-cost'],
+  'trip-fuel-estimate': ['fuel-cost']
+}));
+
 function isMonetaryQuantity(definition, field) {
   if (hasPhysicalDimension(field)) return false;
-  const context = `${definition.category} ${definition.discipline} ${(definition.fields || []).join(' ')}`.toLowerCase();
-  const financeContext = /finance|business|accounting|tax|money|budget|real estate|mortgage|household|travel|energy and household|economics/.test(context);
-  const fieldText = `${field.id} ${field.label} ${field.unitLabel || ''}`.toLowerCase();
-  const moneyTerm = /currency|amount|price|cost|revenue|income|loan|debt|cash|payment|profit|principal|saving|sale|fee|budget|capital|commission|expenditure|expense|subtotal|tax amount|fuel price|tariff/.test(fieldText);
-  return financeContext && moneyTerm;
+  return /currency/i.test(field.unitLabel || '') ||
+    monetaryFieldsByTool.get(definition.id)?.includes(field.id) === true;
+}
+
+function moneyUnit(field, code) {
+  return field.unitLabel?.replace(/(?:same )?currency(?: you enter)?/i, code) || code;
 }
 
 function currencyDisplay(value, code = activeCurrencyCode) {
@@ -136,37 +145,6 @@ function currencyName(code) {
 
 function formatNumber(value, options = {}) {
   return formatResultNumber(value, locale, options);
-}
-
-function normaliseText(value) {
-  return String(value || '').toLocaleLowerCase(locale).normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
-}
-
-function queryMatches(text, query) {
-  const corpus = normaliseText(text);
-  const normalizedQuery = normaliseText(query);
-  if (!normalizedQuery) return true;
-  const tokens = normalizedQuery.split(/\s+/).filter(Boolean);
-  return corpus.includes(normalizedQuery) || tokens.every(token => corpus.includes(token));
-}
-
-function calculatorSearchScore(definition, query) {
-  const title = normaliseText(definition.title);
-  const category = normaliseText(`${definition.category} ${definition.discipline}`);
-  const terms = normaliseText((definition.keywords || []).join(' '));
-  const body = normaliseText(`${definition.id} ${definition.description} ${definition.purpose} ${definition.method.description} ${(SEARCH_TERMS[definition.id] || []).join(' ')}`);
-  const tokens = normaliseText(query).split(/\s+/).filter(Boolean);
-  if (!tokens.length) return 1;
-  const combined = `${title} ${category} ${terms} ${body}`;
-  if (!tokens.every(token => combined.includes(token))) return 0;
-  let score = title.includes(normaliseText(query)) ? 9 : 0;
-  for (const token of tokens) {
-    if (title.includes(token)) score += 5;
-    else if (terms.includes(token)) score += 4;
-    else if (category.includes(token)) score += 3;
-    else if (body.includes(token)) score += 1;
-  }
-  return score;
 }
 
 function showToast(message) {
@@ -220,15 +198,6 @@ function calculatorPath(id) {
   return `/calculators/${encodeURIComponent(id)}/`;
 }
 
-function iconFor(id) {
-  return ({
-    'percentage-change': '%',
-    'rectangle-area': '▱',
-    'rectangular-prism-volume': '◫',
-    'average-speed': '↗',
-  })[id] || '∑';
-}
-
 function setupLocaleControl() {
   const select = document.querySelector('#localeSelect');
   if (!select) return;
@@ -239,38 +208,6 @@ function setupLocaleControl() {
     locale = select.value;
     try { localStorage.setItem('nexora.locale.v1', locale); } catch { /* Optional preference. */ }
     document.dispatchEvent(new CustomEvent('nexora:locale-change', { detail: { previousLocale } }));
-  });
-}
-
-function setupThemeControl() {
-  const button = document.querySelector('#themeButton');
-  if (!button) return;
-  let theme = 'light';
-  try { theme = localStorage.getItem('nexora.theme.v1') || 'light'; } catch { /* Optional preference. */ }
-  document.body.dataset.theme = theme;
-  button.setAttribute('aria-label', theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
-  button.addEventListener('click', () => {
-    theme = document.body.dataset.theme === 'dark' ? 'light' : 'dark';
-    document.body.dataset.theme = theme;
-    button.setAttribute('aria-label', theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
-    try { localStorage.setItem('nexora.theme.v1', theme); } catch { /* Optional preference. */ }
-  });
-}
-
-function setupMobileMenu() {
-  const button = document.querySelector('#mobileMenuButton');
-  const menu = document.querySelector('#mobileMenu');
-  if (!button || !menu) return;
-  button.addEventListener('click', () => {
-    const isOpen = button.getAttribute('aria-expanded') === 'true';
-    button.setAttribute('aria-expanded', String(!isOpen));
-    menu.hidden = isOpen;
-  });
-  menu.addEventListener('click', event => {
-    if (event.target.closest('a')) {
-      menu.hidden = true;
-      button.setAttribute('aria-expanded', 'false');
-    }
   });
 }
 
@@ -311,129 +248,10 @@ function setupGeneratedPageMenu() {
   });
 }
 
-function renderCalculatorCards() {
-  const grid = document.querySelector('#calculatorGrid');
-  const tabs = document.querySelector('#categoryTabs');
-  if (!grid || !tabs) return;
-  tabs.replaceChildren();
-  for (const category of CATEGORY_ORDER) {
-    const button = node('button', 'category-tab', category);
-    button.type = 'button';
-    button.setAttribute('aria-pressed', String(category === activeCategory));
-    button.addEventListener('click', () => {
-      activeCategory = category;
-      updateCatalog();
-      renderCalculatorCards();
-    });
-    tabs.append(button);
-  }
-  grid.replaceChildren();
-  const matching = calculators.map(definition => ({ definition, score: calculatorSearchScore(definition, activeQuery) })).filter(item => {
-    const { definition } = item;
-    if (activeCategory !== 'All tools' && definition.category !== activeCategory) return false;
-    return item.score > 0;
-  }).sort((left, right) => right.score - left.score).map(item => item.definition);
-  for (const definition of matching) {
-    const link = node('a', 'calculator-card');
-    link.href = calculatorPath(definition.id);
-    link.setAttribute('aria-label', `${definition.title}. Open calculator.`);
-    const top = node('div', 'card-topline');
-    top.append(node('span', 'card-symbol', iconFor(definition.id)), node('span', 'card-risk', definition.riskClass));
-    link.append(top, node('h3', '', definition.title), node('p', '', definition.description));
-    const footer = node('div', 'card-footer');
-    footer.append(node('span', '', `${definition.category} · ${definition.inputs.length} inputs`), node('span', 'card-arrow', '↗'));
-    link.append(footer);
-    grid.append(link);
-  }
-  const empty = document.querySelector('#emptyState');
-  if (empty) {
-    empty.hidden = matching.length > 0;
-    if (activeQuery) empty.textContent = `No published calculator matches “${activeQuery}” yet. Browse the field map below to see whether the topic is in the research scope.`;
-  }
-  const count = document.querySelector('#catalogCount');
-  if (count) count.textContent = `${calculators.length} published starter tools · ${FIELD_DIRECTORY.length} research field groups mapped`;
-}
-
-function updateCatalog() {
-  renderCalculatorCards();
-  const input = document.querySelector('#siteSearch');
-  if (input && input.value !== activeQuery) input.value = activeQuery;
-  renderFieldDirectory();
-}
-
-function renderFieldDirectory() {
-  const grid = document.querySelector('#fieldGrid');
-  const toggle = document.querySelector('#toggleFields');
-  const status = document.querySelector('#fieldStatus');
-  if (!grid) return;
-  grid.replaceChildren();
-  const visible = FIELD_DIRECTORY.filter(name => !activeQuery || queryMatches(name, activeQuery)
-    || (FIELD_TOOL_MAP.get(name) || []).some(id => queryMatches(`${SEARCH_TERMS[id]?.join(' ') || ''} ${(calculatorById.get(id)?.keywords || []).join(' ')}`, activeQuery)));
-  const shown = fieldDirectoryExpanded || activeQuery ? visible : visible.filter(name => FIELD_HIGHLIGHTS.includes(name));
-  for (const [index, name] of FIELD_DIRECTORY.entries()) {
-    if (!shown.includes(name)) continue;
-    const linkedTools = FIELD_TOOL_MAP.get(name) || [];
-    const card = node('article', `field-card${linkedTools.length ? ' has-tools' : ''}`);
-    const number = node('span', 'field-index', String(index + 1).padStart(2, '0'));
-    const copy = node('div', 'field-copy');
-    copy.append(node('strong', '', name));
-    copy.append(node('small', '', linkedTools.length ? `${linkedTools.length} related general-purpose tool${linkedTools.length === 1 ? '' : 's'}` : 'Research map · no published tool yet'));
-    card.append(number, copy);
-    grid.append(card);
-  }
-  if (status) {
-    status.textContent = activeQuery
-      ? `${visible.length} research field${visible.length === 1 ? '' : 's'} match “${activeQuery}”.`
-      : fieldDirectoryExpanded ? `Showing all ${FIELD_DIRECTORY.length} research field groups.` : 'Showing the six highlighted groups; all 48 are available.';
-  }
-  if (toggle) {
-    toggle.hidden = Boolean(activeQuery);
-    toggle.setAttribute('aria-expanded', String(fieldDirectoryExpanded));
-    toggle.innerHTML = fieldDirectoryExpanded ? 'Show highlights <span aria-hidden="true">↑</span>' : `Browse all ${FIELD_DIRECTORY.length} fields <span aria-hidden="true">↓</span>`;
-  }
-}
-
-function initHome() {
-  if (!document.querySelector('#calculatorGrid')) return;
-  renderCalculatorCards();
-  renderFieldDirectory();
-  const search = document.querySelector('#siteSearch');
-  const form = document.querySelector('#searchForm');
-  search?.addEventListener('input', () => {
-    activeQuery = search.value.trim();
-    updateCatalog();
-  });
-  form?.addEventListener('submit', event => {
-    event.preventDefault();
-    activeQuery = search?.value.trim() || '';
-    updateCatalog();
-    document.querySelector('#calculators')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  });
-  document.querySelectorAll('[data-search]').forEach(button => button.addEventListener('click', () => {
-    activeQuery = button.dataset.search || '';
-    updateCatalog();
-    search?.focus();
-    document.querySelector('#calculators')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }));
-  document.querySelector('#toggleFields')?.addEventListener('click', () => {
-    fieldDirectoryExpanded = !fieldDirectoryExpanded;
-    renderFieldDirectory();
-  });
-  const feedbackParams = new URLSearchParams(location.search);
-  const feedbackType = document.querySelector('#feedbackType');
-  if (feedbackParams.has('feedback') && feedbackType) {
-    feedbackType.value = feedbackParams.get('feedback');
-    const calculatorId = feedbackParams.get('calculator');
-    const feedbackMessage = document.querySelector('#feedbackMessage');
-    if (calculatorId && feedbackMessage) feedbackMessage.value = `Possible issue with ${calculatorId}: `;
-    setTimeout(() => document.querySelector('#feedback')?.scrollIntoView({ behavior: 'smooth' }), 150);
-  }
-}
-
 function inputHelp(field) {
   const hints = [];
   if (field.required === false) hints.push('Optional — leave blank if this is the value you want to solve for');
-  const rangeUnit = field.unitLabel || getUnit(field.range?.unit || field.canonicalUnit).symbol;
+  const rangeUnit = /currency/i.test(field.unitLabel || '') ? '' : field.unitLabel || getUnit(field.range?.unit || field.canonicalUnit).symbol;
   if (field.range?.min !== undefined) hints.push(`Minimum ${formatNumber(field.range.min)} ${rangeUnit}`);
   if (field.range?.max !== undefined) hints.push(`Maximum ${formatNumber(field.range.max)} ${rangeUnit}`);
   if (field.integer) hints.push('Whole number');
@@ -456,9 +274,9 @@ function buildQuantityControl(field, initial = undefined, definition, form, inpu
     input.value = formatNumericEntry(initial.value, locale, inputLocale, { allowMagnitudeWords: field.allowMagnitudeWords === true });
   }
   let unitControl;
-  if (field.unitLabel) {
+  if (field.unitLabel || (field.acceptedUnits.length === 1 && isMonetaryQuantity(definition, field))) {
     const currencyCode = form.elements.namedItem('display-currency')?.value || activeCurrencyCode;
-    const unitLabel = isMonetaryQuantity(definition, field) ? `${field.unitLabel} · ${currencyCode}` : field.unitLabel;
+    const unitLabel = isMonetaryQuantity(definition, field) ? moneyUnit(field, currencyCode) : field.unitLabel;
     unitControl = node('span', 'quantity-unit-label', unitLabel);
     unitControl.setAttribute('aria-label', `${field.label}: ${unitLabel}`);
     if (isMonetaryQuantity(definition, field)) unitControl.dataset.moneyUnitField = field.id;
@@ -495,7 +313,7 @@ function buildCurrencyControl(definition) {
   const copy = node('div', 'currency-context-copy');
   const label = node('label', '', 'Currency for this calculation');
   label.htmlFor = 'calculatorCurrency';
-  copy.append(label, node('small', '', 'Use one currency for all money inputs in this run.'));
+  copy.append(label);
   const select = node('select');
   select.id = 'calculatorCurrency';
   select.name = 'display-currency';
@@ -504,12 +322,12 @@ function buildCurrencyControl(definition) {
   if (activeCurrencyCode && !CURRENCY_CODES.has(activeCurrencyCode)) codes.push(activeCurrencyCode);
   codes.sort((left, right) => left === activeCurrencyCode ? -1 : right === activeCurrencyCode ? 1 : currencyName(left).localeCompare(currencyName(right), locale));
   for (const code of codes) {
-    const option = node('option', '', `${currencyName(code)} (${code})`);
+    const option = node('option', '', currencyName(code));
     option.value = code;
     option.selected = code === activeCurrencyCode;
     select.append(option);
   }
-  wrapper.append(copy, select, node('p', 'currency-context-note', 'All entered amounts are assumed to use this one currency and the same time basis. Selection only labels and formats values; it does not convert exchange rates, adjust for inflation, set local tax, or supply market prices.'));
+  wrapper.append(copy, select, node('p', 'currency-context-note', 'Use one currency throughout. This setting formats amounts without converting exchange rates.'));
   return wrapper;
 }
 
@@ -565,7 +383,7 @@ function renderCalculatorPage(definition, runtime) {
   const formCard = node('section', 'calculator-form-card');
   const formHeading = node('div', 'runtime-card-heading');
   const headingCopy = node('div');
-  headingCopy.append(node('h2', '', 'Your inputs'), node('p', '', `Enter values and choose a unit for each quantity. Number format: ${locale}.`));
+  headingCopy.append(node('h2', '', 'Your inputs'), node('p', '', `Number format: ${locale}.`));
   formHeading.append(headingCopy, node('span', 'risk-label', `${definition.riskClass} · ${definition.release.status.toUpperCase()}`));
   formCard.append(formHeading);
 
@@ -602,8 +420,8 @@ function renderCalculatorPage(definition, runtime) {
     form.querySelectorAll('[data-money-unit-field]').forEach(unit => {
       const field = definition.inputs.find(item => item.id === unit.dataset.moneyUnitField);
       if (!field) return;
-      unit.textContent = `${field.unitLabel} · ${currencyCode}`;
-      unit.setAttribute('aria-label', `${field.label}: ${field.unitLabel} · ${currencyCode}`);
+      unit.textContent = moneyUnit(field, currencyCode);
+      unit.setAttribute('aria-label', `${field.label}: ${unit.textContent}`);
     });
   };
   updateCurrencyLabels();
@@ -708,7 +526,7 @@ function takeSessionValue(key) {
   } catch { return null; }
 }
 
-function renderEmptyResult(message = 'Your result and its method will appear here.') {
+function renderEmptyResult(message = 'Calculate to see the result and method.') {
   const empty = node('div', 'result-empty');
   empty.append(node('strong', '', 'Result'), node('p', '', message));
   return empty;
@@ -724,7 +542,7 @@ function formatOutput(definition, outputField, outputRecord, unitId = outputReco
   if (outputField.display?.format === 'percent') {
     return `${formatNumber(outputRecord.value * 100)}%`;
   }
-  if (outputField.display?.format === 'scalar') return formatNumber(outputRecord.value);
+  if (outputField.display?.format === 'scalar' && !isMonetaryQuantity(definition, outputField)) return formatNumber(outputRecord.value);
   const value = unitId === outputRecord.unit ? outputRecord.value : convertValue(outputRecord.value, outputRecord.unit, unitId);
   if (isMonetaryQuantity(definition, outputField) && outputRecord.unit === '1') return currencyDisplay(value, currencyCode);
   return `${formatNumber(value)} ${getUnit(unitId).symbol}`;
@@ -819,7 +637,7 @@ function renderCalculationResult(definition, result, rawInputs, resultCard, hand
   if (recommendations.length) {
     const nextSteps = node('section', 'smart-next-steps');
     nextSteps.setAttribute('aria-label', 'Suggested next calculations');
-    nextSteps.append(node('span', 'eyebrow', 'SMART NEXT STEP'), node('h3', '', 'Where this result can take you next'));
+    nextSteps.append(node('h3', '', 'Continue with this result'));
     nextSteps.append(renderHandoffOptions(recommendations, definition, result, rawInputs, context));
     const visibleCompatibleCount = recommendations.filter(option => option.handoff).length;
     if (everyCompatibleStep.length > visibleCompatibleCount) {
@@ -1127,7 +945,7 @@ function initCalculatorPage() {
         { allowMagnitudeWords: field.allowMagnitudeWords === true });
     }
     const localeHint = runtime.querySelector('.runtime-card-heading p');
-    if (localeHint) localeHint.textContent = `Enter values and choose a unit for each quantity. Number format: ${locale}.`;
+    if (localeHint) localeHint.textContent = `Number format: ${locale}.`;
     if (currentCalculation?.definition.id === definition.id) {
       const resultCard = runtime.querySelector('.result-card');
       if (resultCard) clearCalculationResult(resultCard, 'Number format changed. Calculate again to display an updated result.');
@@ -1136,7 +954,7 @@ function initCalculatorPage() {
 }
 
 function converterQuantities() {
-  const names = new Map(unitConversionGroups.map(({ category, sampleUnit }) => [
+  const names = new Map(converterCatalog.unitConversionGroups.map(({ category, sampleUnit }) => [
     getUnit(sampleUnit).conversionKey, category.replace(/ conversions$/, ''),
   ]));
   for (const [id, name] of [
@@ -1591,6 +1409,14 @@ function setupHistory() {
   document.querySelector('#historyButton')?.addEventListener('click', () => {
     renderHistory();
     historyDialog?.showModal();
+    if (onHomepage && !converterById.size && getHistory().some(record => record.calculatorId?.startsWith('convert-'))) {
+      import('/catalog/public/converter-registry.mjs').then(catalog => {
+        for (const definition of catalog.listPublicConverters()) {
+          converterById.set(definition.id, definition);
+          toolById.set(definition.id, definition);
+        }
+      }).catch(() => { /* Stored summaries and routes are still available. */ });
+    }
   });
   document.querySelectorAll('[data-close-dialog]').forEach(button => button.addEventListener('click', () => button.closest('dialog')?.close()));
   document.querySelector('#historyEnabled')?.addEventListener('change', event => {
@@ -1729,32 +1555,14 @@ function setupFeedback() {
   });
 }
 
-function setupKeyboardShortcut() {
-  document.addEventListener('keydown', event => {
-    if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) return;
-    const target = event.target;
-    if (target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))) return;
-    const search = document.querySelector('#siteSearch');
-    if (search) {
-      event.preventDefault();
-      search.focus();
-    }
-  });
-}
-
-
 async function setupSponsoredPlacements() {
   await mountSponsoredPlacements();
 }
 
 setupLocaleControl();
-setupThemeControl();
-setupMobileMenu();
 setupGeneratedPageMenu();
 setupHistory();
 setupFeedback();
-setupKeyboardShortcut();
-initHome();
 initCalculatorPage();
 initUnitConverter();
 installWorkspaceNavigation();

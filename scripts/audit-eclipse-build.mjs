@@ -98,7 +98,7 @@ for (const route of reachable) {
 const unlinked = expectedRoutes.filter(route => !reachable.has(route));
 assert.equal(unlinked.length, 0, 'Sitemap pages unreachable through HTML links: ' + unlinked.slice(0, 12).join(', '));
 const assets = (await readdir('web/eclipse')).map(name => 'eclipse/' + name);
-assets.push('vendor/gsap.min.js', 'app.mjs', 'home-app.mjs', 'sw.js', 'aura-theme.css', 'report.css',
+assets.push('vendor/lenis.mjs', 'scroll.mjs', 'lenis.css', 'app.mjs', 'home-app.mjs', 'sw.js', 'aura-theme.css', 'report.css',
   'offline-registration.mjs', 'scientific/pad.mjs', 'scientific/pad.css',
   'measure/measure.mjs', 'measure/lab.css', 'measure/speed-core.mjs',
   'google107c576fa62d0500.html', 'BingSiteAuth.xml', 'vendor/LENIS-LICENSE.txt', 'icon.svg', '404.html', '_headers');
@@ -107,7 +107,7 @@ for (const path of assets) {
 }
 const deployedHome = await readFile(join(root, 'index.html'), 'utf8');
 for (const path of [...localScripts, ...localStyles]) await readFile(join(root, path));
-for (const name of ['operators-wide.webp', 'operators-mobile.webp']) {
+for (const name of ['survey-print.webp', 'survey-mobile.webp', 'instrument-engraving.webp', 'instrument-engraving-mobile.webp']) {
   const bytes = await readFile(join(root, 'eclipse', name));
   assert.ok(bytes.length < 120 * 1024, name + ' exceeds the homepage artwork budget');
   assert.equal(bytes.toString('ascii', 8, 12), 'WEBP');
@@ -120,7 +120,7 @@ assert.ok(shell, 'The service worker must declare its install-time shell');
 for (const [, route] of shell.matchAll(/'(\/[^']*)'/g)) {
   await readFile(join(root, route.endsWith('/') ? route + 'index.html' : route));
 }
-assert.ok(worker.includes('/eclipse/opening.mjs') && worker.includes('/eclipse/operators-mobile.webp') && worker.includes('const justStored'));
+assert.ok(worker.includes('/eclipse/opening.mjs') && worker.includes('/eclipse/survey-mobile.webp') && worker.includes('const justStored'));
 console.log(JSON.stringify({ generated: counts, verifiedSitemapEntries: urls.size,
   intentionallyExcludedEmptyFields: excluded.sort(), assetsVerified: assets.length,
   htmlLinkedSitemapEntries: expectedRoutes.length - unlinked.length,

@@ -1,19 +1,24 @@
-import { listPublicCalculators, listPublicConverters } from '/catalog/public/index.mjs';
+import { listPublicCalculators } from '/catalog/public/formula-registry.mjs';
 import { FIELD_DIRECTORY } from '/catalog/field-directory.mjs';
 import { createFieldToolIndex } from '/catalog/field-tool-index.mjs';
 import { fieldRoute } from '/catalog/field-route.mjs';
 import { catalogTopics, featuredTopics, searchTopics } from './catalog-topics.mjs';
-import { makeSearchIndex, searchIndex, searchTokens, matchesSearchText, directedConversionSearch, intentCalculatorIds } from './unified-search.mjs';
+import { makeSearchIndex, makeSearchIndexInBatches, searchIndex, searchTokens, matchesSearchText, intentCalculatorIds } from './unified-search.mjs';
 import { MEASUREMENT_TOOLS } from './measurement-search.mjs';
 import { formatResultNumber } from './result-number.mjs';
-import { attachConversionQuery } from './conversion-query.mjs';
+import { attachConversionQuery, makeConverterLookup, parseConversionPair } from './conversion-query.mjs';
 import { makeToolSpecimen } from './eclipse/tool-specimen.mjs';
 
 const calculators = listPublicCalculators();
 const catalogTopicIndex = catalogTopics(calculators);
-const converters = listPublicConverters();
-const converterSearchIndex = makeSearchIndex(converters);
-const calculatorSearchIndex = makeSearchIndex(calculators);
+let converters;
+let converterCatalogTask;
+let converterLookup;
+let converterSearchIndex;
+let converterIndexTask;
+let catalogRevision = 0;
+let converterResultsPending = false;
+let calculatorSearchIndex;
 const measurementSearchIndex = makeSearchIndex(MEASUREMENT_TOOLS);
 const scientificSearchIndex = makeSearchIndex([{
   id: 'scientific-pad', title: 'Scientific calculator',
@@ -26,15 +31,14 @@ const localeSelect = document.querySelector('#localeSelect');
 const localeSupported = new Set(['en-US', 'en-GB', 'de-DE', 'fr-FR', 'hi-IN']);
 const favoriteKey = 'auracalc.favorites.v1';
 const CATALOG_PAGE_SIZE = 10;
-let catalogSpecimen;
-const fieldHighlights = [
-  'Everyday conversions, cooking, and household projects',
-  'Mathematics and arithmetic',
-  'Personal and corporate finance',
-  'Education, assessment, and learning',
-  'Civil engineering',
-  'Physics, astronomy, astrophysics, and cosmology',
-];
+const fieldPlates = new Map([
+  ['Mathematics and arithmetic', 'geometry'],
+  ['Physics, astronomy, astrophysics, and cosmology', 'orbit'],
+  ['Education, assessment, and learning', 'steps'],
+  ['Civil engineering', 'truss'],
+  ['Personal and corporate finance', 'growth'],
+  ['Everyday conversions, cooking, and household projects', 'scale'],
+]);
 const iconMarkupByName = {
   percent: '<circle cx="9" cy="9" r="3.5"/><circle cx="39" cy="39" r="3.5"/><path d="M39 9 9 39"/>',
   rectangle: '<rect x="7" y="10" width="34" height="28" rx="1"/><path d="M15 17h18M15 24h18M15 31h10"/>',
@@ -113,7 +117,7 @@ function calculatorPath(id) {
 
 function matchingCalculators(conversion) {
   const hasTokens = searchTokens(activeQuery).length > 0;
-  const candidates = hasTokens ? searchIndex(calculatorSearchIndex, activeQuery, Infinity) : calculators;
+  const candidates = hasTokens ? searchIndex(calculatorSearchIndex ??= makeSearchIndex(calculators), activeQuery, Infinity) : calculators;
   const related = conversion && !conversion.matches.length ? new Set(intentCalculatorIds(activeQuery)) : new Set();
   const topic = catalogTopicIndex.members.get(activeCategory);
   return candidates.filter(definition => {
@@ -123,6 +127,15 @@ function matchingCalculators(conversion) {
     return hasTokens || !/convert|conversion/i.test(activeQuery);
   });
 }
+
+document.querySelector('.finder-examples')?.addEventListener('click', event => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  const input = document.querySelector('#catalog-search');
+  input.value = button.textContent;
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  input.focus({ preventScroll: true });
+});
 
 function renderCategories() {
   const container = document.querySelector('#categoryFilters');
@@ -188,32 +201,109 @@ function renderCategories() {
 
 // Keep the pictured subject stable when results are filtered or reordered.
 const topicMarks = new Map([
-  ['Percentages', ['%', 'copper']], ['Geometry', ['△', 'sea']],
-  ['Motion', ['→', 'indigo']], ['Everyday money', ['±', 'ochre']],
-  ['Mechanics', ['τ', 'sea']], ['Energy', ['Δ', 'copper']],
-  ['Electrical basics', ['Ω', 'indigo']]
+  ['Percentages', ['percent', 'copper']],
+  ['Geometry', ['geometry', 'sea']],
+  ['Motion', ['orbit', 'indigo']],
+  ['Everyday money', ['growth', 'ochre']],
+  ['Mechanics', ['truss', 'sea']],
+  ['Energy', ['wave', 'copper']],
+  ['Electrical basics', ['wave', 'indigo']]
 ]);
-let readingObserver;
+
+const toolPrints = new Map([
+  ['rectangle-area', 'area'], ['average-speed', 'speed'],
+  ['discount-price', 'tag'], ['percentage-of-amount', 'percent']
+]);
+const engravings = {
+  percent: 'M35 81L85 19 M47 33a11 11 0 1 1-22 0a11 11 0 1 1 22 0 M95 67a11 11 0 1 1-22 0a11 11 0 1 1 22 0',
+  area: 'M12 18H108V82H12Z M36 18V82 M60 18V82 M84 18V82 M12 50H108',
+  speed: 'M12 72A48 48 0 1 1 108 72H12Z M60 64L90 29 M26 40L34 46 M60 16V26 M66 63A6 6 0 1 1 54 63A6 6 0 1 1 66 63',
+  tag: 'M10 50L52 9H102V59L65 95Z M85 25a5 5 0 1 1-10 0a5 5 0 1 1 10 0 M38 51H75 M50 39L46 43 M68 61L64 65',
+  geometry: 'M60 10L99 31V70L60 91L21 70V31Z M21 31L60 52L99 31 M60 52V91 M60 10V52 M21 70L99 31',
+  orbit: 'M14 68C-2 38 95 0 105 30S27 97 14 68Z M14 32C26 3 118 41 105 70S1 61 14 32Z M67 50a7 7 0 1 1-14 0a7 7 0 1 1 14 0',
+  growth: 'M18 78V50H38V78 M49 78V38H69V78 M80 78V24H100V78 M10 78H110 M15 37L58 20L95 9',
+  truss: 'M6 66H114 M9 62L34 28H86L111 62 M34 28V66L60 28L86 66V28 M60 28V66',
+  steps: 'M10 36L60 14L110 36L60 58Z M28 45V68Q60 90 92 68V45 M106 38V73',
+  scale: 'M60 15V84 M20 30H100 M20 30L5 60H35Z M100 30L85 60H115Z M36 84H84',
+  wave: 'M6 50H114 M8 50Q34 -15 60 50T112 50 M8 50Q34 110 60 50T112 50'
+};
+
+function subjectPrint(subject) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const drawing = document.createElementNS(ns, 'svg');
+  drawing.setAttribute('viewBox', '0 0 120 100');
+  drawing.setAttribute('aria-hidden', 'true');
+  const line = document.createElementNS(ns, 'path');
+  line.setAttribute('d', engravings[subject] || engravings.wave);
+  drawing.append(line);
+  return drawing;
+}
 let printObserver;
+function renderConverterSuggestions(additions, query, conversion, matchingConversions) {
+  const currencyMatch = /currency|exchange|forex|\b(?:usd|eur|inr|gbp|jpy|dollar|rupee|euro|yen)\b/i.test(query);
+  if (!conversion && !matchingConversions.length && !currencyMatch && !/convert|conversion/i.test(query)) return 0;
+
+  const section = node('section', 'search-result-group');
+  section.append(node('h3', '', conversion?.spelling ? 'Closest unit names' : 'Converters'));
+  if (conversion && !matchingConversions.length && !currencyMatch) {
+    section.append(node('p', '', 'No converter matches this unit pair. Check the symbols or choose a quantity in Unit converters.'));
+  }
+  const links = node('div', 'search-result-links');
+  if (currencyMatch) {
+    const currency = node('a', '', 'Currency exchange rates');
+    currency.href = '/currency/';
+    links.append(currency);
+  }
+  for (const match of matchingConversions) {
+    const link = node('a', '', match.title);
+    link.href = `/converters/${encodeURIComponent(match.id)}/`;
+    attachConversionQuery(link, match, query);
+    links.append(link);
+  }
+  const all = node('a', 'search-all-converters', 'Browse all converters ↗');
+  all.href = '/converters/';
+  links.append(all);
+  section.append(links);
+  additions.append(section);
+  return matchingConversions.length + Number(currencyMatch) + Number(!conversion);
+}
+
+function updateSearchSummary(items, conversion, extraMatches) {
+  const count = document.querySelector('#search-count');
+  if (count && conversion && !items.length && conversion.matches.length) {
+    const matches = conversion.matches.length;
+    count.textContent = matches + (matches === 1 ? ' matching conversion' : ' matching conversions');
+  } else if (count) count.textContent = activeQuery || favoritesOnly || activeCategory !== 'All tools'
+    ? `${items.length} ${items.length === 1 ? 'calculator' : 'calculators'}${extraMatches ? ` · ${extraMatches} more suggestions` : ''}`
+    : '';
+  const empty = document.querySelector('#empty-state');
+  if (empty) {
+    empty.hidden = Boolean(conversion) || items.length > 0 || extraMatches > 0 || converterResultsPending;
+    const message = empty.querySelector('p');
+    if (message) message.textContent = 'No live calculator matches that search yet.';
+  }
+}
+
 function renderCatalog() {
-  readingObserver?.disconnect();
+  const revision = ++catalogRevision;
+  converterResultsPending = false;
   printObserver?.disconnect();
   const grid = document.querySelector('#auraCalculatorGrid');
   if (!grid) return;
   renderCategories();
-  const conversion = favoritesOnly ? null : directedConversionSearch(converterSearchIndex, activeQuery);
+  const query = activeQuery.trim();
+  const searching = Boolean(query) && !favoritesOnly;
+  const pair = searching ? parseConversionPair(query) : null;
+  const conversion = pair ? converterLookup?.(pair) : null;
   const items = matchingCalculators(conversion);
   const additions = document.querySelector('#unified-search-additions');
   let extraMatches = 0;
   if (additions) {
     additions.replaceChildren();
-    const query = activeQuery.trim();
-    additions.hidden = !query || favoritesOnly;
-    if (query && !favoritesOnly) {
+    additions.hidden = !searching;
+    if (searching) {
       const matchingFields = conversion ? [] : FIELD_DIRECTORY.filter(field => searchTokens(query).length && matchesSearchText(field, query)).slice(0, 6);
-      const matchingConversions = conversion?.matches ?? searchIndex(converterSearchIndex, query, 8);
       const matchingMeasurements = conversion ? [] : searchIndex(measurementSearchIndex, query, 3);
-      const currencyMatch = /currency|exchange|forex|\b(?:usd|eur|inr|gbp|jpy|dollar|rupee|euro|yen)\b/i.test(query);
       const builderMatch = /builder|build (?:a |my |your )?calculator|custom (?:formula|calculator)|create (?:a |my |your )?calculator/i.test(query);
       if (matchingMeasurements.length) { const section = node('section', 'search-result-group'); section.append(node('h3', '', 'Measurement tools')); const links = node('div', 'search-result-links'); for (const tool of matchingMeasurements) { const link = node('a', '', tool.title); link.href = tool.href; links.append(link); } section.append(links); additions.append(section); extraMatches += matchingMeasurements.length; }
       if (!conversion && searchIndex(scientificSearchIndex, query, 1).length) {
@@ -231,46 +321,64 @@ function renderCatalog() {
         for (const field of matchingFields) { const link = node('a', '', field); link.href = fieldRoute(field); links.append(link); }
         section.append(links); additions.append(section); extraMatches += matchingFields.length;
       }
-      if (conversion || matchingConversions.length || currencyMatch || /convert|conversion/i.test(query)) {
-        const section = node('section', 'search-result-group'); section.append(node('h3', '', conversion?.spelling ? 'Closest unit names' : 'Converters'));
-        if (conversion && !matchingConversions.length && !currencyMatch) {
-          section.append(node('p', '', 'No converter matches this unit pair. Check the symbols or choose a quantity in Unit converters.'));
-        }
-        const links = node('div', 'search-result-links');
-        if (currencyMatch) { const currency = node('a', '', 'Currency exchange rates'); currency.href = '/currency/'; links.append(currency); extraMatches++; }
-        for (const conversion of matchingConversions) { const link = node('a', '', conversion.title); link.href = `/converters/${encodeURIComponent(conversion.id)}/`; attachConversionQuery(link, conversion, query); links.append(link); }
-        const all = node('a', 'search-all-converters', 'Browse all converters ↗'); all.href = '/converters/'; links.append(all);
-        section.append(links); additions.append(section); extraMatches += matchingConversions.length + Number(!conversion);
+      if (!converters) {
+        converterResultsPending = true;
+        const pending = node('p', 'search-result-group', 'Opening the unit converter index…');
+        pending.setAttribute('role', 'status');
+        additions.append(pending);
+        converterCatalogTask ??= import('/catalog/public/converter-registry.mjs')
+          .then(module => {
+            converters = module.listPublicConverters();
+            converterLookup = makeConverterLookup(converters);
+          })
+          .catch(() => { converters = []; })
+          .then(() => { if (activeQuery) renderCatalog(); });
+      } else if (conversion || converterSearchIndex) {
+        const matches = conversion?.matches ?? searchIndex(converterSearchIndex, query, 8);
+        extraMatches += renderConverterSuggestions(additions, query, conversion, matches);
+      } else {
+        converterResultsPending = true;
+        const pending = node('p', 'search-result-group', 'Searching unit converters…');
+        pending.setAttribute('role', 'status');
+        additions.append(pending);
+        converterIndexTask ??= makeSearchIndexInBatches(converters, converterLookup).then(index => {
+          converterSearchIndex = index;
+          return index;
+        });
+        converterIndexTask.then(index => {
+          if (revision !== catalogRevision) return;
+          converterResultsPending = false;
+          pending.remove();
+          extraMatches += renderConverterSuggestions(additions, query, null, searchIndex(index, query, 8));
+          additions.hidden = !additions.childElementCount;
+          updateSearchSummary(items, conversion, extraMatches);
+        });
       }
       additions.hidden = !additions.childElementCount;
     }
   }
   const visibleItems = items.slice(0, catalogVisibleLimit);
   grid.replaceChildren();
-  const panel = document.querySelector('#focused-tool');
-  catalogSpecimen ??= makeToolSpecimen();
-  panel.replaceChildren(...(visibleItems.length ? [catalogSpecimen.stage] : []));
-  let selectedRow;
-  const previews = new Map();
   visibleItems.forEach(definition => {
     const wrapper = node('div', 'card-shell');
     const card = node('a', 'calc-card');
     card.href = calculatorPath(definition.id);
-    card.setAttribute('aria-label', `Open ${definition.title} calculator`);
     card.setAttribute('data-testid', `calculator-card-${definition.id}`);
 
     const top = node('span', 'card-top');
-    top.append(node('span', 'card-tag', `${definition.riskClass} · ${definition.category}`));
+    top.append(node('span', 'card-tag', `${definition.category}`));
     const name = node('span', 'card-name', definition.title);
     const description = node('span', 'card-description', definition.description);
     const footer = node('span', 'card-footer');
-    footer.append(node('span', '', `${definition.inputs.length} inputs · source linked`), node('span', '', 'Open calculator →'));
-    const [symbol, ink] = topicMarks.get(definition.category) || ['ƒ', 'sea'];
+    footer.append(node('span', '', `${definition.inputs.length} input${definition.inputs.length === 1 ? '' : 's'}`), node('span', '', 'Open calculator →'));
+    const [subject, ink] = topicMarks.get(definition.category) || ['wave', 'sea'];
     wrapper.dataset.ink = ink;
     const print = node('span', 'catalog-print');
     print.setAttribute('aria-hidden', 'true');
-    print.append(node('i', '', symbol));
-    card.append(print, top, name, description, footer);
+    print.append(subjectPrint(toolPrints.get(definition.id) || subject));
+    const crest = node('span', 'tool-crest');
+    crest.append(print, top);
+    card.append(crest, name, description, footer);
     const isFavorite = favorites.includes(definition.id);
     const favorite = node('button', `card-favorite${isFavorite ? ' liked' : ''}`);
     favorite.type = 'button';
@@ -282,25 +390,7 @@ function renderCatalog() {
 
     const preview = node('details', 'tool-preview');
     const toggle = node('summary', '', 'Preview');
-    const show = () => {
-      if (selectedRow === wrapper) return;
-      selectedRow?.classList.remove('is-previewed');
-      selectedRow = wrapper;
-      wrapper.classList.add('is-previewed');
-      catalogSpecimen.select(definition, card.href);
-    };
-    if (!selectedRow) show();
-    card.addEventListener('focus', show);
-    previews.set(wrapper, show);
-    wrapper.addEventListener('pointerenter', event => { if (event.pointerType !== 'touch') show(); });
-    const inspect = node('button', 'inspect-tool', 'Inspect');
-    inspect.type = 'button';
-    inspect.setAttribute('aria-label', 'Inspect ' + definition.title);
-    inspect.setAttribute('aria-controls', 'focused-tool');
-    inspect.addEventListener('click', () => {
-      show();
-      catalogSpecimen.stage.querySelector('[aria-pressed=true]').focus();
-    });
+    toggle.setAttribute('aria-label', 'Preview ' + definition.title);
     preview.append(toggle);
     preview.addEventListener('toggle', () => {
       if (!preview.open || preview.childElementCount > 1) return;
@@ -308,17 +398,9 @@ function renderCatalog() {
       inline.select(definition, card.href);
       preview.append(inline.stage);
     });
-    wrapper.append(card, favorite, inspect, preview);
+    wrapper.append(card, favorite, preview);
     grid.append(wrapper);
   });
-  if ('IntersectionObserver' in window && matchMedia('(min-width:900px) and (prefers-reduced-motion:no-preference)').matches) {
-    readingObserver = new IntersectionObserver(entries => {
-      if (grid.contains(document.activeElement) || panel.contains(document.activeElement) || grid.matches(':hover')) return;
-      const first = entries.find(entry => entry.isIntersecting);
-      if (first) previews.get(first.target)?.();
-    }, {rootMargin:'-40% 0px -55% 0px'});
-    for (const row of previews.keys()) readingObserver.observe(row);
-  }
   if (!CSS.supports('animation-timeline:view()') && 'IntersectionObserver' in window) {
     printObserver = new IntersectionObserver(entries => {
       for (const entry of entries) {
@@ -327,7 +409,7 @@ function renderCatalog() {
         printObserver.unobserve(entry.target);
       }
     });
-    for (const row of previews.keys()) printObserver.observe(row);
+    for (const row of grid.children) printObserver.observe(row);
   }
   const pagination = document.querySelector('#catalog-pagination');
   const pageStatus = document.querySelector('#catalog-page-status');
@@ -338,21 +420,9 @@ function renderCatalog() {
   if (loadMore) {
     const nextBatch = Math.min(CATALOG_PAGE_SIZE, remaining);
     loadMore.textContent = `Show ${nextBatch} more ${nextBatch === 1 ? 'tool' : 'tools'}`;
-    loadMore.setAttribute('aria-label', `Show ${nextBatch} more calculators`);
+
   }
-  const count = document.querySelector('#search-count');
-  if (count && conversion && !items.length && conversion.matches.length) {
-    const matches = conversion.matches.length;
-    count.textContent = matches + (matches === 1 ? ' matching conversion' : ' matching conversions');
-  } else if (count) count.textContent = activeQuery || favoritesOnly || activeCategory !== 'All tools'
-    ? `${items.length} ${items.length === 1 ? 'calculator' : 'calculators'}${extraMatches ? ` · ${extraMatches} more suggestions` : ''}`
-    : '';
-  const empty = document.querySelector('#empty-state');
-  if (empty) {
-    empty.hidden = Boolean(conversion) || items.length > 0 || extraMatches > 0;
-    const message = empty.querySelector('p');
-    if (message) message.textContent = 'No live calculator matches that search yet.';
-  }
+  updateSearchSummary(items, conversion, extraMatches);
   const clear = document.querySelector('#clear-search');
   if (clear) clear.hidden = !activeQuery;
   const favoritesButton = document.querySelector('#favorites-filter');
@@ -364,8 +434,6 @@ function renderCatalog() {
   }
   const toolCount = document.querySelector('#hero-tool-count');
   if (toolCount) toolCount.textContent = formatNumber(calculators.length, { maximumFractionDigits: 0 });
-  const liveStatus = document.querySelector('#hero-catalog-status');
-  if (liveStatus) liveStatus.textContent = `${calculators.length} live formula calculators · ${FIELD_DIRECTORY.length} research fields mapped`;
   const catalogLabel = document.querySelector('#catalog-live-label');
   if (catalogLabel) catalogLabel.textContent = `${calculators.length} LIVE FORMULA CALCULATORS`;
 }
@@ -388,7 +456,9 @@ function renderFields() {
     const text = normalize(`${name} ${toolWords}`);
     return matchesSearchText(text, query);
   });
-  const shown = activeQuery || showAllFields ? visibleFields : visibleFields.filter(name => fieldHighlights.includes(name));
+  const showHighlights = !activeQuery && !showAllFields;
+  const shown = showHighlights ? visibleFields.filter(name => fieldPlates.has(name)) : visibleFields;
+  grid.dataset.layout = showHighlights ? 'plates' : 'index';
   grid.replaceChildren();
   const mostTools = Math.max(1, ...Array.from(fieldToolMap.values(), tools => tools.length));
   for (const name of FIELD_DIRECTORY) {
@@ -396,21 +466,33 @@ function renderFields() {
     const linked = fieldToolMap.get(name) || [];
     const card = node('a', `field-card${linked.length ? ' has-tools' : ''}`);
     card.href = fieldRoute(name);
-    card.setAttribute('aria-label', `Open ${name} field page with ${linked.length} currently released ${linked.length === 1 ? 'calculator' : 'calculators'}`);
-    const categories=[...new Set(linked.map(tool=>tool.category).filter(Boolean))];
-    if(categories.length) card.append(node('span','field-index',categories.slice(0,2).join(' · ')));
+    if (showHighlights) {
+      const plate = node('span', 'field-plate');
+      plate.dataset.figure = fieldPlates.get(name);
+      plate.setAttribute('aria-hidden', 'true');
+      plate.append(subjectPrint(plate.dataset.figure));
+      card.append(plate);
+    }
     const copy = node('span', 'field-copy');
     copy.append(node('strong', '', name));
-    copy.append(node('small', '', linked.length ? `${linked.length} related general-purpose ${linked.length === 1 ? 'tool' : 'tools'}` : 'Research map · no live tool yet'));
+    const count = node('span', 'field-count');
+    if (linked.length) {
+      count.append(node('b', '', String(linked.length)),
+        node('span', '', linked.length === 1 ? 'related tool' : 'related tools'));
+    } else {
+      count.textContent = 'Research mapped · no live tools';
+    }
     const scale = node('span', 'field-scale');
     scale.setAttribute('aria-hidden', 'true');
     scale.style.setProperty('--coverage', String(linked.length / mostTools));
-    card.append(copy, scale);
+    const arrow = node('span', 'field-arrow', '↗');
+    arrow.setAttribute('aria-hidden', 'true');
+    card.append(copy, count, scale, arrow);
     grid.append(card);
   }
   if (status) status.textContent = activeQuery
     ? `${visibleFields.length} research ${visibleFields.length === 1 ? 'field' : 'fields'} match this search.`
-    : showAllFields ? `Showing all ${FIELD_DIRECTORY.length} research field groups.` : 'Showing six highlighted research groups.';
+    : showAllFields ? `Showing all ${FIELD_DIRECTORY.length} research field groups.` : 'Six fields to explore';
   if (toggle) {
     toggle.hidden = Boolean(activeQuery);
     toggle.setAttribute('aria-expanded', String(showAllFields));
@@ -433,32 +515,6 @@ function scrollToContent(target, block = 'start') {
 }
 
 function setupSearch() {
-  const layout = document.querySelector('.index-layout');
-  const view = layout.querySelector('.catalog-view');
-  view.hidden = false;
-  view.addEventListener('click', event => {
-    const button = event.target.closest('button[data-layout]');
-    if (!button || layout.dataset.layout === button.dataset.layout) return;
-    const rows = [...layout.querySelectorAll('.card-shell')];
-    const animate = !matchMedia('(prefers-reduced-motion: reduce)').matches && typeof Element.prototype.animate === 'function';
-    const origins = animate ? rows.map(row => row.getBoundingClientRect()) : [];
-    layout.dataset.layout = button.dataset.layout;
-    for (const choice of view.children) choice.setAttribute('aria-pressed', String(choice === button));
-    if (animate) {
-      const destinations = rows.map(row => row.getBoundingClientRect());
-      rows.forEach((row, i) => {
-        const label = row.querySelector('.card-name');
-        label.getAnimations().filter(animation => animation.id === 'index-reflow').forEach(animation => animation.cancel());
-        const target = destinations[i];
-        if (target.bottom < 0 || target.top > innerHeight) return;
-        const dx = origins[i].left - target.left;
-        const dy = origins[i].top - target.top;
-        // Move the lettering, leaving final link and favorite targets in place.
-        label.animate([{ transform:'translate('+dx+'px,'+dy+'px)' },{ transform:'none' }],
-          { id:'index-reflow',duration:390,easing:'cubic-bezier(.2,.82,.21,1)' });
-      });
-    }
-  });
   const input = document.querySelector('#catalog-search');
   const form = document.querySelector('#calculatorSearchForm');
   document.querySelector('.browse-instruments')?.addEventListener('click', event => {
@@ -473,9 +529,21 @@ function setupSearch() {
     renderCatalog();
     renderFields();
   });
-  form?.addEventListener('submit', event => {
+  form?.addEventListener('submit', async event => {
     event.preventDefault();
-    if (activeQuery && !document.querySelector('#auraCalculatorGrid .calc-card')) {
+    const submittedQuery = activeQuery;
+    if (converterResultsPending && !converters && parseConversionPair(submittedQuery)) {
+      await converterCatalogTask;
+      if (activeQuery !== submittedQuery) return;
+    }
+    if (submittedQuery && !document.querySelector('#auraCalculatorGrid .calc-card')) {
+      if (converterResultsPending && !converters) await converterCatalogTask;
+      if (activeQuery !== submittedQuery) return;
+      if (converterResultsPending) {
+        const revision = catalogRevision;
+        await converterIndexTask;
+        if (revision !== catalogRevision) return;
+      }
       const suggestions = document.querySelectorAll('#unified-search-additions:not([hidden]) a:not(.search-all-converters)');
       if (suggestions.length === 1) {
         suggestions[0].click();
@@ -529,14 +597,21 @@ function clearSearch() {
   input?.focus();
 }
 
-function setMenuExpanded(expanded) {
+function setMenuExpanded(expanded, focusFirst = false) {
   const button = document.querySelector('#mobile-menu-button');
   const nav = document.querySelector('#main-navigation');
   button.setAttribute('aria-expanded', String(expanded));
   button.setAttribute('aria-label', expanded ? 'Close navigation menu' : 'Open navigation menu');
   nav.classList.toggle('open', expanded);
+  nav.inert = !expanded;
+  const header = nav.closest('.opening-header');
+  const planes = header.querySelector('.menu-planes');
+  const sweeping = planes.getAnimations?.({ subtree: true }).some(animation => animation.pending || animation.playState === 'running');
+  header.classList.toggle('is-menu-reversing', Boolean(sweeping));
+  header.classList.toggle('is-menu-open', expanded);
+  document.documentElement.classList.toggle('home-menu-open', expanded);
   document.querySelector('main').inert = expanded;
-  if (expanded) nav.querySelector('a')?.focus({ preventScroll: true });
+  if (expanded && focusFirst) nav.querySelector('a')?.focus({ preventScroll: true });
 }
 
 function focusCatalogSearch() {
@@ -551,7 +626,7 @@ function focusCatalogSearch() {
 function setupNavigation() {
   const button = document.querySelector('#mobile-menu-button');
   const nav = document.querySelector('#main-navigation');
-  button?.addEventListener('click', () => setMenuExpanded(button.getAttribute('aria-expanded') !== 'true'));
+  button?.addEventListener('click', event => setMenuExpanded(button.getAttribute('aria-expanded') !== 'true', event.detail === 0));
   nav?.addEventListener('click', event => {
     if (event.target.closest('a')) setMenuExpanded(false);
   });

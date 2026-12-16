@@ -53,20 +53,37 @@ const INTENTS = [
 ];
 export function intentCalculatorIds(query) { return INTENTS.filter(([pattern]) => pattern.test(query)).map(([, id]) => id); }
 const indexes = new WeakMap();
+function indexSearchDefinition(definition, vocabulary) {
+  const text = normalizeSearch([definition.title, definition.id, ...topicsForTool(definition), definition.discipline, definition.description, definition.method?.description, ...(definition.keywords || []), ...(definition.fields || [])].join(' '));
+  const words = new Set(text.split(/[^\p{L}\p{N}]+/u));
+  for (const word of words) {
+    if (word.length < 4) continue;
+    if (!vocabulary.has(word.length)) vocabulary.set(word.length, new Set());
+    vocabulary.get(word.length).add(word);
+  }
+  const title = normalizeSearch(definition.title);
+  return { definition, title, primaryTopic: normalizeSearch(definition.category), titleWords: new Set(title.split(/[^\p{L}\p{N}]+/u)), keywords: ' ' + normalizeSearch((definition.keywords || []).join(' | ')) + ' ', text, words };
+}
+
 export function makeSearchIndex(definitions) {
   const vocabulary = new Map();
-  const index = definitions.map(definition => {
-    const text = normalizeSearch([definition.title, definition.id, ...topicsForTool(definition), definition.discipline, definition.description, definition.method?.description, ...(definition.keywords || []), ...(definition.fields || [])].join(' '));
-    const words = new Set(text.split(/[^\p{L}\p{N}]+/u));
-    for (const word of words) {
-      if (word.length < 4) continue;
-      if (!vocabulary.has(word.length)) vocabulary.set(word.length, new Set());
-      vocabulary.get(word.length).add(word);
-    }
-    const title = normalizeSearch(definition.title);
-    return { definition, title, primaryTopic: normalizeSearch(definition.category), titleWords: new Set(title.split(/[^\p{L}\p{N}]+/u)), keywords: ' ' + normalizeSearch((definition.keywords || []).join(' | ')) + ' ', text, words };
-  });
+  const index = definitions.map(definition => indexSearchDefinition(definition, vocabulary));
   indexes.set(index, { vocabulary, conversions: makeConverterLookup(definitions) });
+  return index;
+}
+
+export async function makeSearchIndexInBatches(definitions, conversions) {
+  const vocabulary = new Map();
+  const index = [];
+  const batchSize = 64;
+  for (let start = 0; start < definitions.length; start += batchSize) {
+    // Yield between batches so typing, keyboard commands and painting remain responsive.
+    await new Promise(resolve => setTimeout(resolve, 0));
+    for (const definition of definitions.slice(start, start + batchSize)) {
+      index.push(indexSearchDefinition(definition, vocabulary));
+    }
+  }
+  indexes.set(index, { vocabulary, conversions });
   return index;
 }
 export function directedConversionSearch(index, query) {
