@@ -231,7 +231,7 @@ function renderGeometry(svg, id, definition, result, locale) {
     svg.append(element('polygon', { points: '70,58 110,38 277,38 237,58', class: 'visual-3d-top' }));
     svg.append(element('path', { d: 'M70 58 H237 L277 38 V118 L237 138 H70 Z M110 38 H277 M237 58 V138', ...common, fill: 'none' }));
     label(svg, 123, 157, dimText(definition, result, 'depth', locale) || 'depth');
-    label(svg, 281, 83, 'base area');
+    label(svg, 281, 83, dimText(definition, result, 'base-area', locale) || 'Base area');
   } else if (id === 'cone-volume') {
     const radius = scaledSketchExtent(inputMagnitude(result, 'radius'), 44, 88);
     const height = scaledSketchExtent(inputMagnitude(result, 'height'), 52, 108);
@@ -268,7 +268,7 @@ function renderGeometry(svg, id, definition, result, locale) {
     label(svg, 120, 161, dimText(definition, result, 'length', locale) || 'length');
     label(svg, 264, 91, dimText(definition, result, 'width', locale) || 'width');
   } else {
-    renderBars(svg, definition, result, 'geometry', locale);
+    return false;
   }
   label(svg, 318, 64, outputText(definition, result, definition.outputs[0]?.id, locale) || 'Calculated result', 'visual-result');
 }
@@ -320,16 +320,13 @@ function renderMotion(svg, id, definition, result, locale) {
     label(svg, 64, 154, dimText(definition, result, 'wavelength', locale) || dimText(definition, result, 'frequency', locale) || 'cycle');
     label(svg, 282, 48, outputText(definition, result, definition.outputs[0]?.id, locale) || 'result');
   } else {
-    svg.append(element('path', { d: 'M38 124 C112 120 124 70 206 79 S323 137 438 49', class: 'visual-curve' }));
-    svg.append(element('path', { d: 'M40 149 H437', class: 'visual-arrow' }));
-    label(svg, 42, 42, dimText(definition, result, definition.inputs[0]?.id, locale) || definition.inputs[0]?.label || 'input');
-    label(svg, 288, 40, outputText(definition, result, definition.outputs[0]?.id, locale) || 'result');
+    return false;
   }
 }
 
 function renderCircuit(svg, definition, result, locale) {
   // Do not invent a two-resistor topology for every electrical formula.
-  if (definition.id !== 'ohms-law') return renderProcess(svg, definition, result, locale);
+  if (definition.id !== 'ohms-law') return false;
   svg.append(element('path', { d: 'M90 82 V54 H194 M274 54 H390 V142 H90 V112', class: 'visual-wire' }));
   svg.append(element('circle', { cx:90,cy:97,r:15,class:'visual-component-alt' }));
   label(svg,85,94,'+'); label(svg,86,108,'−');
@@ -375,7 +372,7 @@ function gearToothPath(teeth, rootRadius, tipRadius) {
 function renderGearPair(svg, definition, result, locale) {
   const driver = result.inputs['driver-teeth']?.canonicalValue;
   const driven = result.inputs['driven-teeth']?.canonicalValue;
-  if (!(driver > 0 && driven > 0)) return renderProcess(svg, definition, result, locale);
+  if (!(driver > 0 && driven > 0)) return false;
   const ratio = result.outputs['speed-ratio']?.value || driver / driven;
   const sum = driver + driven;
   const driverRadius = Math.max(30, Math.min(82, 154 * driver / sum));
@@ -468,85 +465,14 @@ function renderProcess(svg, definition, result, locale) {
     return;
   }
   if (definition.id === 'gear-pair-output-speed') return renderGearPair(svg, definition, result, locale);
-  if (definition.inputs.length > 3) {
-    const positions = [[14, 27], [14, 97], [135, 27], [135, 97]];
-    const count = Math.min(definition.inputs.length, positions.length);
-    for (let i = 0; i < count; i += 1) {
-      const field = definition.inputs[i];
-      const [x, y] = positions[i];
-      svg.append(element('rect', { x, y, width: 108, height: 52, rx: 7, class: i === count - 1 ? 'visual-node-alt' : 'visual-node' }));
-      label(svg, x + 7, y + 19, field.label.slice(0, 16), 'visual-small-label');
-      label(svg, x + 7, y + 38, dimText(definition, result, field.id, locale)?.slice(0, 15) || '—', 'visual-label');
-      svg.append(element('path', { d: `M${x + 109} ${y + 26} H261 V95 H274`, class: 'visual-arrow' }));
-    }
-    svg.append(element('rect', { x: 278, y: 62, width: 176, height: 68, rx: 7, class: 'visual-node-alt' }));
-    label(svg, 290, 87, definition.outputs[0]?.label || 'Calculated result', 'visual-small-label');
-    label(svg, 290, 111, outputText(definition, result, definition.outputs[0]?.id, locale) || 'Result available', 'visual-result');
-    label(svg, 14, 174, definition.inputs.length > count ? `Showing ${count} of ${definition.inputs.length} inputs; review the rest in the method.` : 'Schematic only · see method and limits.', 'visual-footnote');
-    return;
-  }
-  const labels = definition.inputs.slice(0, 3).map((field, index) => `${index + 1}. ${field.label}`);
-  const boxPositions = [[36, 62], [171, 62], [306, 62]];
-  for (let i = 0; i < Math.min(labels.length, 3); i += 1) {
-    const [x, y] = boxPositions[i];
-    svg.append(element('rect', { x, y, width: 116, height: 58, rx: 8, class: i === 2 ? 'visual-node-alt' : 'visual-node' }));
-    label(svg, x + 8, y + 22, labels[i].slice(0, 20));
-    const value = dimText(definition, result, definition.inputs[i].id, locale);
-    label(svg, x + 8, y + 42, value ? value.slice(0, 18) : '', 'visual-small-label');
-    if (i < Math.min(labels.length, 3) - 1) svg.append(element('path', { d: `M${x + 117} 91 H${x + 133}`, class: 'visual-arrow' }));
-  }
-  label(svg, 36, 155, outputText(definition, result, definition.outputs[0]?.id, locale) || 'Calculated result');
-}
-
-function renderBars(svg, definition, result, kind, locale) {
-  if (definition.inputs.length > 3) {
-    renderProcess(svg, definition, result, locale);
-    return;
-  }
-  const inputs = definition.inputs.slice(0, 3);
-  const output = definition.outputs[0];
-  const positions = inputs.length > 2 ? [[14, 36], [14, 78], [14, 120]] : inputs.length > 1 ? [[20, 48], [20, 112]] : [[28, 78]];
-  inputs.forEach((field, index) => {
-    const [x, y] = positions[index];
-    const record = result.inputs[field.id];
-    const text = record ? new Intl.NumberFormat(locale, { maximumSignificantDigits: 5 }).format(record.canonicalValue) : '—';
-    const width = inputs.length > 2 ? 145 : 154;
-    const height = inputs.length > 2 ? 36 : 43;
-    svg.append(element('rect', { x, y, width, height, rx: 5, class: 'visual-node' }));
-    label(svg, x + 8, y + 14, field.label.slice(0, 21), 'visual-small-label');
-    label(svg, x + 8, y + 29, `${text} ${field.canonicalUnit === '1' ? field.unitLabel || '' : field.canonicalUnit}`.trim(), 'visual-label');
-  });
-  const targetY = inputs.length > 2 ? 95 : 100;
-  const routes = inputs.map((_, index) => {
-    const [x, y] = positions[index];
-    const startY = y + (inputs.length > 2 ? 18 : 21);
-    return `M${x + (inputs.length > 2 ? 147 : 156)} ${startY} H219 V${targetY} H252`;
-  }).join(' ');
-  svg.append(element('path', { d: routes, class: 'visual-arrow' }));
-  svg.append(element('rect', { x: 260, y: 62, width: 190, height: 72, rx: 7, class: 'visual-node-alt' }));
-  label(svg, 274, 88, output?.label || 'Calculated result', 'visual-small-label');
-  label(svg, 274, 113, outputText(definition, result, output?.id, locale) || 'Result available', 'visual-result');
-  label(svg, 20, 174, definition.inputs.length > inputs.length ? `Showing ${inputs.length} of ${definition.inputs.length} inputs; all are listed in the method.` : kind === 'trend' ? 'Outcome summary only; this is not a forecast.' : 'Schematic summary; see the method steps for the calculation.', 'visual-footnote');
+  return false;
 }
 
 export function visualizationProfile(definition) {
   if (definition.visualization && VISUAL_KINDS.has(definition.visualization.kind)) return definition.visualization;
   const profile = PROFILES[definition.id];
-  if (!profile) {
-    const context = `${definition.title} ${definition.description} ${definition.discipline} ${definition.category} ${(definition.fields || []).join(' ')}`.toLowerCase();
-    const kind = /circuit|electrical|voltage|current|resistan/.test(context) ? 'circuit'
-      : /flow|fluid|hydraulic|pipe|pump/.test(context) ? 'flow'
-        : /thermal|heat|temperature|conduction|cooling|hvac/.test(context) ? 'thermal'
-          : /geometry|area|volume|shape|construction|civil|site|building/.test(context) ? 'geometry'
-            : /motion|mechanical|force|energy|physics|speed|velocity|torque/.test(context) ? 'motion'
-              : /chemistry|mining|ore|grade|concentration|molar|reaction/.test(context) ? 'balance'
-                : /finance|business|money|price|profit|margin|statistic|percentage|percent/.test(context) ? 'trend'
-                  : /software|hardware|data|cloud|network|storage|render|model|artificial intelligence|ai infrastructure/.test(context) ? 'capacity'
-                    : 'diagram';
-    const title = `${definition.title} · calculation map`;
-    return { kind, title, description: `Visual summary of the entered values and calculated output for ${definition.title}. It is a schematic aid; use the displayed method, units, assumptions, and limitations for interpretation.` };
-  }
-  return { kind: profile[0], title: profile[1], description: `${profile[1]}. Schematic only; use the displayed method, units, assumptions, and limitations for interpretation.` };
+  if (!profile) return null;
+  return { kind: profile[0], title: profile[1], description: `${profile[1]}. Schematic view, not to scale.` };
 }
 
 export function renderCalculationVisual(definition, result, locale = 'en-US') {
@@ -561,16 +487,30 @@ export function renderCalculationVisual(definition, result, locale = 'en-US') {
   copy.textContent = profile.description;
   heading.append(headingText, copy);
   const svg = svgRoot(profile.title, profile.description);
+  if (profile.kind === 'geometry') {
+    const defs = element('defs');
+    for (const [id, light, dark] of [
+      ['front', '#ffeab2', '#eab058'], ['side', '#bd633b', '#823323'],
+      ['top', '#fff5cf', '#ffd681'], ['round', '#edc36f', '#825131']
+    ]) {
+      const gradient = element('linearGradient', { id: 'surface-' + id, x2: '90%', y2: '40%' });
+      gradient.append(element('stop', {offset:0, 'stop-color':light}), element('stop', {offset:1, 'stop-color':dark}));
+      defs.append(gradient);
+    }
+    svg.append(defs);
+  }
   const kind = profile.kind;
   const customRenderer = CUSTOM_RENDERERS.get(definition.id);
+  let rendered;
   if (customRenderer) customRenderer(svg, { definition, result, locale, element, label, dimText, outputText });
-  else if (kind === 'geometry') renderGeometry(svg, definition.id, definition, result, locale);
-  else if (kind === 'motion') renderMotion(svg, definition.id, definition, result, locale);
-  else if (kind === 'circuit') renderCircuit(svg, definition, result, locale);
-  else if (kind === 'flow') renderFlow(svg, definition, result, locale);
-  else if (kind === 'thermal') renderThermal(svg, definition, result, locale);
-  else if (kind === 'process' || kind === 'diagram') renderProcess(svg, definition, result, locale);
-  else renderBars(svg, definition, result, kind, locale);
+  else if (kind === 'geometry') rendered = renderGeometry(svg, definition.id, definition, result, locale);
+  else if (kind === 'motion') rendered = renderMotion(svg, definition.id, definition, result, locale);
+  else if (kind === 'circuit') rendered = renderCircuit(svg, definition, result, locale);
+  else if (kind === 'flow') rendered = renderFlow(svg, definition, result, locale);
+  else if (kind === 'thermal') rendered = renderThermal(svg, definition, result, locale);
+  else if (kind === 'process' || kind === 'diagram') rendered = renderProcess(svg, definition, result, locale);
+  else return null;
+  if (rendered === false) return null;
   figure.append(heading, svg);
   return figure;
 }

@@ -31,7 +31,7 @@ stage.addEventListener('touchcancel', () => {touchStart=null;});
 // Observe stable sections only; search results can rerender independently.
 if ('IntersectionObserver' in window && typeof Element.prototype.animate === 'function') {
   const chapters = new Map([
-    ['#explore', ['#catalog-title', '.section-note']],
+    ['#explore', ['#catalog-title', '.finder-search']],
     ['#fields', ['#fields-title', '.section-note']],
     ['#workflow', ['#workflow-title', '.workflow-caption']],
     ['#feedback', ['#feedback-title', '#feedback-privacy']],

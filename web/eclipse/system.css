@@ -236,7 +236,35 @@ input::placeholder,textarea::placeholder{color:#6c5439}
 .calculation-visual,.tool-page .result-card .smart-next-steps,.input-assistant-panel,.handoff-button,.result-details,.history-entry,.handoff-chooser,.converter-directory-tag,.workflow-provenance{
  background:var(--ground);border-color:var(--rule);color:var(--fog);box-shadow:none;border-radius:5px
 }
-.calculation-visual svg{background:var(--ground)}.calculation-visual svg text{fill:var(--fog)}
+.calculation-visual svg {
+  background:radial-gradient(ellipse at 40% 95%,#e8c688,transparent 65%),#fff1c9;
+  border-radius:var(--shape-arch);
+}
+.calculation-visual :is(.visual-3d-face,.visual-3d-cylinder,.visual-3d-cone,.visual-3d-side,.visual-3d-top) {stroke:#71351e;stroke-width:1.6}
+.calculation-visual .visual-3d-face {fill:url(#surface-front);filter:drop-shadow(0 4px 3px #6d371e38)}
+.calculation-visual .visual-3d-side {fill:url(#surface-side)}
+.calculation-visual .visual-3d-top {fill:url(#surface-top)}
+.calculation-visual :is(.visual-3d-cylinder,.visual-3d-cone) {fill:url(#surface-round)}
+.calculation-visual :is(.visual-node,.visual-node-alt) {fill:#ffefbc;stroke:#95512f}
+.calculation-visual .visual-node-alt {fill:#e2e7bf}
+.tool-page .quantity-control .quantity-unit-label {
+  display:grid;
+  place-items:center;
+  align-self:stretch;
+  padding:.5rem;
+  background:#f4dfad;
+  color:#542719;
+  border:1px solid #ac8152;
+  border-radius:var(--shape-label);
+  font:700 .95rem/1.2 var(--sans);
+}
+@media screen and (min-width:901px) {
+  #calculatorRuntime .calculator-form-card:has(.quantity-control):not(:has(.quantity-control:nth-of-type(n+5))) {
+    position:sticky;
+    top:88px;
+  }
+}
+.calculation-visual svg text{fill:var(--fog)}
 .result-actions button,.form-actions button,.card-favorite{transition:background .2s,color .2s,border-color .2s}
 .result-actions button:hover,.button-quiet:hover,.button-secondary:hover,.unit-copy-result:hover,.topic-chip:not([aria-pressed=true]):hover{background:var(--raised);color:var(--pearl);border-color:var(--glacier)}
 .history-setting input,.measure-zoom-row input{accent-color:var(--copper)}
@@ -420,7 +448,7 @@ button, .calc-card, .field-card, .workspace-sections a { touch-action:manipulati
 .scenario-tile :is(dd,strong) {font-variant-numeric:tabular-nums}
 .scenario-tile:focus-within,.scenario-tile[data-selected=true] {outline:2px solid var(--glacier)}
 .sample-thumb {width:110px;height:40px;color:var(--glacier)}
-@media(min-width:900px){.tool-preview {display:none}.result-card:has(.result-details[open]),.result-main {scroll-margin-block-start:80px}.result-card:has(.result-details details[open]) .result-main {position:sticky;top:72px;z-index:2}.index-results:has(#focused-tool) {display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,.33fr);gap:12px;align-items:start}.index-results>* {grid-column:1}.index-results #focused-tool {grid-column:2;grid-row:1/span 4;position:sticky;top:84px;height:auto;min-height:12rem}}
+@media(min-width:900px){.result-card:has(.result-details[open]),.result-main {scroll-margin-block-start:80px}.result-card:has(.result-details details[open]) .result-main {position:sticky;top:72px;z-index:2}}
 @media(max-width:899px){#focused-tool {display:none}}
 
 .field-selected {box-shadow:inset 3px 0 var(--glacier)}

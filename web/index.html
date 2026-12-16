@@ -81,31 +81,31 @@
       </section>
 
       <section class="print-gallery" aria-labelledby="gallery-title">
-        <h2 id="gallery-title" class="sr-only">Explore AuraCalc workspaces</h2>
+        <h2 id="gallery-title" class="sr-only">Try a calculation</h2>
         <div class="plate-orbit" id="opening-art">
           <div class="plate-reel" data-selection="0" aria-hidden="true">
             <div class="plate-drive">
-              <div class="plate-impression plate-impression-measure"><span>∠</span><small>Measure</small></div>
-              <div class="plate-impression plate-impression-convert"><span>⇄</span><small>Convert</small></div>
-              <div class="plate-impression plate-impression-studio"><span>ƒ</span><small>Build</small></div>
+              <div class="plate-impression plate-impression-measure"><span>m²</span><small>Area</small></div>
+              <div class="plate-impression plate-impression-convert"><span>%</span><small>Discount</small></div>
+              <div class="plate-impression plate-impression-studio"><span>v</span><small>Speed</small></div>
             </div>
           </div>
           <div class="plate-center">
             <div class="art-cover art-operators">
-              <a href="/measure/">Measurement Lab <b aria-hidden="true">↗</b></a>
+              <a href="/calculators/rectangle-area/">Find a room’s area <b aria-hidden="true">↗</b></a>
             </div>
             <div class="art-cover art-convert" hidden>
-              <a href="/converters/">Unit converters <b aria-hidden="true">↗</b></a>
+              <a href="/calculators/discount-price/">Check a sale price <b aria-hidden="true">↗</b></a>
             </div>
             <div class="art-cover art-studio" hidden>
-              <a href="/builder/">Formula Studio <b aria-hidden="true">↗</b></a>
+              <a href="/calculators/average-speed/">Calculate trip speed <b aria-hidden="true">↗</b></a>
             </div>
           </div>
         </div>
-        <div class="cover-switch" role="group" aria-label="Choose a workspace plate" hidden>
-          <button type="button" aria-pressed="true" aria-controls="opening-art">Measure</button>
-          <button type="button" aria-pressed="false" aria-controls="opening-art">Convert</button>
-          <button type="button" aria-pressed="false" aria-controls="opening-art">Build</button>
+        <div class="cover-switch" role="group" aria-label="Choose an example" hidden>
+          <button type="button" aria-pressed="true" aria-controls="opening-art">Area</button>
+          <button type="button" aria-pressed="false" aria-controls="opening-art">Discount</button>
+          <button type="button" aria-pressed="false" aria-controls="opening-art">Speed</button>
         </div>
       </section>
 
@@ -138,28 +138,29 @@
       </section>
 
       <section class="catalog-section" id="explore" aria-labelledby="catalog-title" data-scroll-reveal>
-        <div class="section-intro">
-          <div><h2 id="catalog-title">Find your tool</h2></div>
-          <p class="section-note">Try “room area” or “5 km to miles”.</p>
-        </div>
+        <header class="finder-mast">
+          <h2 id="catalog-title">Find <em>your</em> tool</h2>
+          <div class="finder-search">
         <form class="search-bar-wrap" id="calculatorSearchForm" role="search">
           <svg class="ui-icon" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="21" cy="21" r="12"/><path d="m30 30 10 10"/></svg><label class="sr-only" for="catalog-search">Search calculators, converters and fields</label>
-          <input id="catalog-search" type="search" autocomplete="off" placeholder="What are you trying to figure out?" aria-describedby="search-description">
+          <input id="catalog-search" type="search" autocomplete="off" placeholder="Search tools or units" aria-describedby="search-description">
           <span class="search-count" id="search-count" aria-live="polite">Search all tools</span>
           <button type="button" class="clear-search" id="clear-search" aria-label="Clear search" hidden><svg class="ui-icon" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m12 12 24 24M36 12 12 36"/></svg></button>
         </form>
-        <p class="search-description" id="search-description">Press / to jump to search.</p>
-        <div class="index-layout" data-layout="index">
+            <div class="finder-examples"><span id="search-description">Try</span>
+              <button type="button">Room area</button>
+              <button type="button">5 km to miles</button>
+              <button type="button">Discount</button>
+            </div>
+          </div>
+        </header>
+        <div class="index-layout" data-layout="cards">
         <div class="catalog-controls">
           <div class="category-row" id="categoryFilters"></div>
           <button class="favorite-filter" id="favorites-filter" type="button" aria-pressed="false"><svg class="ui-icon" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M24 40S7 30 7 18a9 9 0 0 1 17-4 9 9 0 0 1 17 4c0 12-17 22-17 22Z"/></svg> Saved tools</button>
         </div>
         <div class="index-results">
-          <aside id="focused-tool" aria-label="Calculator preview"></aside>
-          <div class="catalog-view" role="group" aria-label="Calculator results layout" hidden>
-            <button type="button" data-layout="index" aria-pressed="true">Index</button>
-            <button type="button" data-layout="cards" aria-pressed="false">Cards</button>
-          </div>
+
         <div id="unified-search-additions" class="unified-search-additions" aria-live="polite" hidden></div>
         <div class="catalog-grid" id="auraCalculatorGrid" aria-live="polite"></div>
         <div class="catalog-pagination" id="catalog-pagination" hidden>

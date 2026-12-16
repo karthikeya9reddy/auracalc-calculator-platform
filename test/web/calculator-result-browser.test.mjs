@@ -201,7 +201,7 @@ browserCheck('browser calculator exposes actions only for the current valid inpu
     await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape' });
     assert.equal(await evaluate("document.querySelector('#mobile-menu-button').getAttribute('aria-expanded')"), 'false');
     assert.equal(await evaluate("document.querySelector('.drawing-study') === null"), true);
-    await evaluate("document.querySelector('.catalog-view [data-layout=cards]').click()");
+    assert.equal(await evaluate("document.querySelector('.catalog-view') === null"), true);
     assert.equal(await evaluate("document.querySelector('.index-layout').dataset.layout"), 'cards');
     await evaluate("document.querySelectorAll('.tool-preview')[1].open = true");
     await waitFor(() => evaluate("Boolean(document.querySelector('.tool-preview[open] .specimen-controls'))"), 'inline calculator specimen');
@@ -396,6 +396,35 @@ browserCheck('browser calculator exposes actions only for the current valid inpu
       form.requestSubmit();
     })()`);
     assert.match((await state()).output, /^6\.21.* mi$/);
+});
+
+browserCheck('directory shortcuts and currency labels match the selected calculator', async ({ visit, evaluate }) => {
+  await visit('/', '.calc-card');
+  assert.equal(await evaluate("document.querySelector('#focused-tool')"), null);
+  await evaluate("document.querySelector('.finder-examples button:last-child').click()");
+  await waitFor(() => evaluate("document.querySelector('.calc-card')?.pathname === '/calculators/discount-price/'"), 'discount shortcut');
+  await visit('/calculators/discount-price/', '#calculatorCurrency');
+  const discount = await evaluate(`(() => {
+    const currency = document.querySelector('#calculatorCurrency');
+    currency.value = 'USD';
+    currency.dispatchEvent(new Event('change', { bubbles: true }));
+    const inputs = document.querySelectorAll('.quantity-control input');
+    inputs[0].value = '3456';
+    inputs[1].value = '45';
+    document.querySelector('.calculator-form').requestSubmit();
+    return {
+      unit: document.querySelector('.quantity-unit-label').textContent,
+      result: document.querySelector('.result-main strong').textContent,
+      diagram: !!document.querySelector('.calculation-visual')
+    };
+  })()`);
+  assert.equal(discount.unit, 'USD');
+  assert.match(discount.result, /1,555\.20/);
+  assert.equal(discount.diagram, false);
+  await visit('/calculators/percentage-change/', '.calculator-form');
+  assert.equal(await evaluate("!!document.querySelector('#calculatorCurrency')"), false);
+  await visit('/calculators/loan-monthly-payment-estimate/', '.calculator-form');
+  assert.equal(await evaluate("!!document.querySelector('#calculatorCurrency')"), true);
 });
 
 browserCheck('converter Enter converts without saving and locale changes preserve the quantity', async ({visit, evaluate, enter}) => {
@@ -804,7 +833,7 @@ browserCheck('scientific transfers and mobile homepage examples', async ({send,e
         initial.querySelectorAll('.art-cover:not([hidden])').length,
         initial.querySelector('.art-cover a').getAttribute('href')];
     })()`);
-    assert.deepEqual(unstyled,[true,1,'/measure/']);
+    assert.deepEqual(unstyled,[true,1,'/calculators/rectangle-area/']);
     assert.equal(await evaluate("document.querySelector('#scientific-calculator').previousElementSibling.id"),'explore');
     await send('Emulation.setFocusEmulationEnabled',{enabled:true});
     await evaluate("document.querySelector('.expression-sheet [data-example=root]').focus({preventScroll:true})");

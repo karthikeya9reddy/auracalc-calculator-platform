@@ -89,13 +89,48 @@ function hasPhysicalDimension(field) {
   return Object.values(field.dimension || {}).some(exponent => exponent !== 0);
 }
 
+// Older scalar definitions do not carry unit labels. Match exact field IDs,
+// so counts, percentages and unrelated quantities never inherit a currency.
+const monetaryFieldsByTool = new Map(Object.entries({
+  'simple-interest-return': ['principal','interest'],
+  'compound-interest-earned': ['principal','interest'],
+  'loan-monthly-payment-estimate': ['principal','payment'],
+  'loan-to-value-ratio': ['loan','asset-value'],
+  'debt-to-income-ratio': ['monthly-debt','gross-income'],
+  'return-on-investment': ['ending-value','cost'],
+  'gross-profit-amount': ['revenue','cost-of-goods','gross-profit'],
+  'trip-fuel-cost-estimate': ['fuel-price','cost'],
+  'ordinary-annuity-present-value': ['payment','present-value'],
+  'loan-balance-after-payments': ['principal','payment','balance'],
+  'cost-per-million-tokens': ['observed-cost','cost-per-million'],
+  'steady-state-customer-lifetime-value': ['monthly-revenue','lifetime-value'],
+  'customer-acquisition-payback-period': ['acquisition-cost','monthly-revenue'],
+  'annual-recurring-revenue-from-mrr': ['monthly-recurring-revenue','annual-recurring-revenue'],
+  'contribution-margin-ratio': ['selling-price','variable-cost'],
+  'economic-order-quantity': ['order-cost','annual-holding-cost'],
+  'paint-material-cost-estimate': ['price-per-liter','paint-cost'],
+  'percentage-of-amount': ['amount'],
+  'discount-price': ['savings','final-price'],
+  'shared-bill-split': ['tip-amount','total','per-person'],
+  'sales-tax-estimate': ['tax-amount','total'],
+  'markup-price': ['markup-amount','selling-price'],
+  'tip-calculator': ['tip-amount','total'],
+  'price-per-unit': ['unit-price'],
+  'break-even-analysis': ['break-even-revenue'],
+  'gross-margin': ['gross-profit'],
+  'compound-growth-estimate': ['ending-amount','growth-amount'],
+  'household-electricity-cost': ['estimated-cost'],
+  'trip-fuel-estimate': ['fuel-cost']
+}));
+
 function isMonetaryQuantity(definition, field) {
   if (hasPhysicalDimension(field)) return false;
-  const context = `${definition.category} ${definition.discipline} ${(definition.fields || []).join(' ')}`.toLowerCase();
-  const financeContext = /finance|business|accounting|tax|money|budget|real estate|mortgage|household|travel|energy and household|economics/.test(context);
-  const fieldText = `${field.id} ${field.label} ${field.unitLabel || ''}`.toLowerCase();
-  const moneyTerm = /currency|amount|price|cost|revenue|income|loan|debt|cash|payment|profit|principal|saving|sale|fee|budget|capital|commission|expenditure|expense|subtotal|tax amount|fuel price|tariff/.test(fieldText);
-  return financeContext && moneyTerm;
+  return /currency/i.test(field.unitLabel || '') ||
+    monetaryFieldsByTool.get(definition.id)?.includes(field.id) === true;
+}
+
+function moneyUnit(field, code) {
+  return field.unitLabel?.replace(/(?:same )?currency(?: you enter)?/i, code) || code;
 }
 
 function currencyDisplay(value, code = activeCurrencyCode) {
@@ -216,7 +251,7 @@ function setupGeneratedPageMenu() {
 function inputHelp(field) {
   const hints = [];
   if (field.required === false) hints.push('Optional — leave blank if this is the value you want to solve for');
-  const rangeUnit = field.unitLabel || getUnit(field.range?.unit || field.canonicalUnit).symbol;
+  const rangeUnit = /currency/i.test(field.unitLabel || '') ? '' : field.unitLabel || getUnit(field.range?.unit || field.canonicalUnit).symbol;
   if (field.range?.min !== undefined) hints.push(`Minimum ${formatNumber(field.range.min)} ${rangeUnit}`);
   if (field.range?.max !== undefined) hints.push(`Maximum ${formatNumber(field.range.max)} ${rangeUnit}`);
   if (field.integer) hints.push('Whole number');
@@ -239,9 +274,9 @@ function buildQuantityControl(field, initial = undefined, definition, form, inpu
     input.value = formatNumericEntry(initial.value, locale, inputLocale, { allowMagnitudeWords: field.allowMagnitudeWords === true });
   }
   let unitControl;
-  if (field.unitLabel) {
+  if (field.unitLabel || (field.acceptedUnits.length === 1 && isMonetaryQuantity(definition, field))) {
     const currencyCode = form.elements.namedItem('display-currency')?.value || activeCurrencyCode;
-    const unitLabel = isMonetaryQuantity(definition, field) ? `${field.unitLabel} · ${currencyCode}` : field.unitLabel;
+    const unitLabel = isMonetaryQuantity(definition, field) ? moneyUnit(field, currencyCode) : field.unitLabel;
     unitControl = node('span', 'quantity-unit-label', unitLabel);
     unitControl.setAttribute('aria-label', `${field.label}: ${unitLabel}`);
     if (isMonetaryQuantity(definition, field)) unitControl.dataset.moneyUnitField = field.id;
@@ -278,7 +313,7 @@ function buildCurrencyControl(definition) {
   const copy = node('div', 'currency-context-copy');
   const label = node('label', '', 'Currency for this calculation');
   label.htmlFor = 'calculatorCurrency';
-  copy.append(label, node('small', '', 'Use one currency for all money inputs in this run.'));
+  copy.append(label);
   const select = node('select');
   select.id = 'calculatorCurrency';
   select.name = 'display-currency';
@@ -287,12 +322,12 @@ function buildCurrencyControl(definition) {
   if (activeCurrencyCode && !CURRENCY_CODES.has(activeCurrencyCode)) codes.push(activeCurrencyCode);
   codes.sort((left, right) => left === activeCurrencyCode ? -1 : right === activeCurrencyCode ? 1 : currencyName(left).localeCompare(currencyName(right), locale));
   for (const code of codes) {
-    const option = node('option', '', `${currencyName(code)} (${code})`);
+    const option = node('option', '', currencyName(code));
     option.value = code;
     option.selected = code === activeCurrencyCode;
     select.append(option);
   }
-  wrapper.append(copy, select, node('p', 'currency-context-note', 'All entered amounts are assumed to use this one currency and the same time basis. Selection only labels and formats values; it does not convert exchange rates, adjust for inflation, set local tax, or supply market prices.'));
+  wrapper.append(copy, select, node('p', 'currency-context-note', 'Use one currency throughout. This setting formats amounts without converting exchange rates.'));
   return wrapper;
 }
 
@@ -385,8 +420,8 @@ function renderCalculatorPage(definition, runtime) {
     form.querySelectorAll('[data-money-unit-field]').forEach(unit => {
       const field = definition.inputs.find(item => item.id === unit.dataset.moneyUnitField);
       if (!field) return;
-      unit.textContent = `${field.unitLabel} · ${currencyCode}`;
-      unit.setAttribute('aria-label', `${field.label}: ${field.unitLabel} · ${currencyCode}`);
+      unit.textContent = moneyUnit(field, currencyCode);
+      unit.setAttribute('aria-label', `${field.label}: ${unit.textContent}`);
     });
   };
   updateCurrencyLabels();
@@ -507,7 +542,7 @@ function formatOutput(definition, outputField, outputRecord, unitId = outputReco
   if (outputField.display?.format === 'percent') {
     return `${formatNumber(outputRecord.value * 100)}%`;
   }
-  if (outputField.display?.format === 'scalar') return formatNumber(outputRecord.value);
+  if (outputField.display?.format === 'scalar' && !isMonetaryQuantity(definition, outputField)) return formatNumber(outputRecord.value);
   const value = unitId === outputRecord.unit ? outputRecord.value : convertValue(outputRecord.value, outputRecord.unit, unitId);
   if (isMonetaryQuantity(definition, outputField) && outputRecord.unit === '1') return currencyDisplay(value, currencyCode);
   return `${formatNumber(value)} ${getUnit(unitId).symbol}`;
@@ -602,7 +637,7 @@ function renderCalculationResult(definition, result, rawInputs, resultCard, hand
   if (recommendations.length) {
     const nextSteps = node('section', 'smart-next-steps');
     nextSteps.setAttribute('aria-label', 'Suggested next calculations');
-    nextSteps.append(node('span', 'eyebrow', 'SMART NEXT STEP'), node('h3', '', 'Where this result can take you next'));
+    nextSteps.append(node('h3', '', 'Continue with this result'));
     nextSteps.append(renderHandoffOptions(recommendations, definition, result, rawInputs, context));
     const visibleCompatibleCount = recommendations.filter(option => option.handoff).length;
     if (everyCompatibleStep.length > visibleCompatibleCount) {

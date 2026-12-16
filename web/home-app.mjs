@@ -31,7 +31,6 @@ const localeSelect = document.querySelector('#localeSelect');
 const localeSupported = new Set(['en-US', 'en-GB', 'de-DE', 'fr-FR', 'hi-IN']);
 const favoriteKey = 'auracalc.favorites.v1';
 const CATALOG_PAGE_SIZE = 10;
-let catalogSpecimen;
 const fieldPlates = new Map([
   ['Mathematics and arithmetic', 'geometry'],
   ['Physics, astronomy, astrophysics, and cosmology', 'orbit'],
@@ -129,6 +128,15 @@ function matchingCalculators(conversion) {
   });
 }
 
+document.querySelector('.finder-examples')?.addEventListener('click', event => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  const input = document.querySelector('#catalog-search');
+  input.value = button.textContent;
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  input.focus({ preventScroll: true });
+});
+
 function renderCategories() {
   const container = document.querySelector('#categoryFilters');
   if (!container || container.dataset.activeTopic === activeCategory) return;
@@ -193,12 +201,43 @@ function renderCategories() {
 
 // Keep the pictured subject stable when results are filtered or reordered.
 const topicMarks = new Map([
-  ['Percentages', ['%', 'copper']], ['Geometry', ['△', 'sea']],
-  ['Motion', ['→', 'indigo']], ['Everyday money', ['±', 'ochre']],
-  ['Mechanics', ['τ', 'sea']], ['Energy', ['Δ', 'copper']],
-  ['Electrical basics', ['Ω', 'indigo']]
+  ['Percentages', ['percent', 'copper']],
+  ['Geometry', ['geometry', 'sea']],
+  ['Motion', ['orbit', 'indigo']],
+  ['Everyday money', ['growth', 'ochre']],
+  ['Mechanics', ['truss', 'sea']],
+  ['Energy', ['wave', 'copper']],
+  ['Electrical basics', ['wave', 'indigo']]
 ]);
-let readingObserver;
+
+const toolPrints = new Map([
+  ['rectangle-area', 'area'], ['average-speed', 'speed'],
+  ['discount-price', 'tag'], ['percentage-of-amount', 'percent']
+]);
+const engravings = {
+  percent: 'M35 81L85 19 M47 33a11 11 0 1 1-22 0a11 11 0 1 1 22 0 M95 67a11 11 0 1 1-22 0a11 11 0 1 1 22 0',
+  area: 'M12 18H108V82H12Z M36 18V82 M60 18V82 M84 18V82 M12 50H108',
+  speed: 'M12 72A48 48 0 1 1 108 72H12Z M60 64L90 29 M26 40L34 46 M60 16V26 M66 63A6 6 0 1 1 54 63A6 6 0 1 1 66 63',
+  tag: 'M10 50L52 9H102V59L65 95Z M85 25a5 5 0 1 1-10 0a5 5 0 1 1 10 0 M38 51H75 M50 39L46 43 M68 61L64 65',
+  geometry: 'M60 10L99 31V70L60 91L21 70V31Z M21 31L60 52L99 31 M60 52V91 M60 10V52 M21 70L99 31',
+  orbit: 'M14 68C-2 38 95 0 105 30S27 97 14 68Z M14 32C26 3 118 41 105 70S1 61 14 32Z M67 50a7 7 0 1 1-14 0a7 7 0 1 1 14 0',
+  growth: 'M18 78V50H38V78 M49 78V38H69V78 M80 78V24H100V78 M10 78H110 M15 37L58 20L95 9',
+  truss: 'M6 66H114 M9 62L34 28H86L111 62 M34 28V66L60 28L86 66V28 M60 28V66',
+  steps: 'M10 36L60 14L110 36L60 58Z M28 45V68Q60 90 92 68V45 M106 38V73',
+  scale: 'M60 15V84 M20 30H100 M20 30L5 60H35Z M100 30L85 60H115Z M36 84H84',
+  wave: 'M6 50H114 M8 50Q34 -15 60 50T112 50 M8 50Q34 110 60 50T112 50'
+};
+
+function subjectPrint(subject) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const drawing = document.createElementNS(ns, 'svg');
+  drawing.setAttribute('viewBox', '0 0 120 100');
+  drawing.setAttribute('aria-hidden', 'true');
+  const line = document.createElementNS(ns, 'path');
+  line.setAttribute('d', engravings[subject] || engravings.wave);
+  drawing.append(line);
+  return drawing;
+}
 let printObserver;
 function renderConverterSuggestions(additions, query, conversion, matchingConversions) {
   const currencyMatch = /currency|exchange|forex|\b(?:usd|eur|inr|gbp|jpy|dollar|rupee|euro|yen)\b/i.test(query);
@@ -248,7 +287,6 @@ function updateSearchSummary(items, conversion, extraMatches) {
 function renderCatalog() {
   const revision = ++catalogRevision;
   converterResultsPending = false;
-  readingObserver?.disconnect();
   printObserver?.disconnect();
   const grid = document.querySelector('#auraCalculatorGrid');
   if (!grid) return;
@@ -321,11 +359,6 @@ function renderCatalog() {
   }
   const visibleItems = items.slice(0, catalogVisibleLimit);
   grid.replaceChildren();
-  const panel = document.querySelector('#focused-tool');
-  catalogSpecimen ??= makeToolSpecimen();
-  panel.replaceChildren(...(visibleItems.length ? [catalogSpecimen.stage] : []));
-  let selectedRow;
-  const previews = new Map();
   visibleItems.forEach(definition => {
     const wrapper = node('div', 'card-shell');
     const card = node('a', 'calc-card');
@@ -333,17 +366,19 @@ function renderCatalog() {
     card.setAttribute('data-testid', `calculator-card-${definition.id}`);
 
     const top = node('span', 'card-top');
-    top.append(node('span', 'card-tag', `${definition.riskClass} · ${definition.category}`));
+    top.append(node('span', 'card-tag', `${definition.category}`));
     const name = node('span', 'card-name', definition.title);
     const description = node('span', 'card-description', definition.description);
     const footer = node('span', 'card-footer');
-    footer.append(node('span', '', `${definition.inputs.length} inputs · source linked`), node('span', '', 'Open calculator →'));
-    const [symbol, ink] = topicMarks.get(definition.category) || ['ƒ', 'sea'];
+    footer.append(node('span', '', `${definition.inputs.length} input${definition.inputs.length === 1 ? '' : 's'}`), node('span', '', 'Open calculator →'));
+    const [subject, ink] = topicMarks.get(definition.category) || ['wave', 'sea'];
     wrapper.dataset.ink = ink;
     const print = node('span', 'catalog-print');
     print.setAttribute('aria-hidden', 'true');
-    print.append(node('i', '', symbol));
-    card.append(print, top, name, description, footer);
+    print.append(subjectPrint(toolPrints.get(definition.id) || subject));
+    const crest = node('span', 'tool-crest');
+    crest.append(print, top);
+    card.append(crest, name, description, footer);
     const isFavorite = favorites.includes(definition.id);
     const favorite = node('button', `card-favorite${isFavorite ? ' liked' : ''}`);
     favorite.type = 'button';
@@ -355,25 +390,7 @@ function renderCatalog() {
 
     const preview = node('details', 'tool-preview');
     const toggle = node('summary', '', 'Preview');
-    const show = () => {
-      if (selectedRow === wrapper) return;
-      selectedRow?.classList.remove('is-previewed');
-      selectedRow = wrapper;
-      wrapper.classList.add('is-previewed');
-      catalogSpecimen.select(definition, card.href);
-    };
-    if (!selectedRow) show();
-    card.addEventListener('focus', show);
-    previews.set(wrapper, show);
-    wrapper.addEventListener('pointerenter', event => { if (event.pointerType !== 'touch') show(); });
-    const inspect = node('button', 'inspect-tool', 'Inspect');
-    inspect.type = 'button';
-    inspect.setAttribute('aria-label', 'Inspect ' + definition.title);
-    inspect.setAttribute('aria-controls', 'focused-tool');
-    inspect.addEventListener('click', () => {
-      show();
-      catalogSpecimen.stage.querySelector('[aria-pressed=true]').focus();
-    });
+    toggle.setAttribute('aria-label', 'Preview ' + definition.title);
     preview.append(toggle);
     preview.addEventListener('toggle', () => {
       if (!preview.open || preview.childElementCount > 1) return;
@@ -381,17 +398,9 @@ function renderCatalog() {
       inline.select(definition, card.href);
       preview.append(inline.stage);
     });
-    wrapper.append(card, favorite, inspect, preview);
+    wrapper.append(card, favorite, preview);
     grid.append(wrapper);
   });
-  if ('IntersectionObserver' in window && matchMedia('(min-width:900px) and (prefers-reduced-motion:no-preference)').matches) {
-    readingObserver = new IntersectionObserver(entries => {
-      if (grid.contains(document.activeElement) || panel.contains(document.activeElement) || grid.matches(':hover')) return;
-      const first = entries.find(entry => entry.isIntersecting);
-      if (first) previews.get(first.target)?.();
-    }, {rootMargin:'-40% 0px -55% 0px'});
-    for (const row of previews.keys()) readingObserver.observe(row);
-  }
   if (!CSS.supports('animation-timeline:view()') && 'IntersectionObserver' in window) {
     printObserver = new IntersectionObserver(entries => {
       for (const entry of entries) {
@@ -400,7 +409,7 @@ function renderCatalog() {
         printObserver.unobserve(entry.target);
       }
     });
-    for (const row of previews.keys()) printObserver.observe(row);
+    for (const row of grid.children) printObserver.observe(row);
   }
   const pagination = document.querySelector('#catalog-pagination');
   const pageStatus = document.querySelector('#catalog-page-status');
@@ -461,6 +470,7 @@ function renderFields() {
       const plate = node('span', 'field-plate');
       plate.dataset.figure = fieldPlates.get(name);
       plate.setAttribute('aria-hidden', 'true');
+      plate.append(subjectPrint(plate.dataset.figure));
       card.append(plate);
     }
     const copy = node('span', 'field-copy');
@@ -505,32 +515,6 @@ function scrollToContent(target, block = 'start') {
 }
 
 function setupSearch() {
-  const layout = document.querySelector('.index-layout');
-  const view = layout.querySelector('.catalog-view');
-  view.hidden = false;
-  view.addEventListener('click', event => {
-    const button = event.target.closest('button[data-layout]');
-    if (!button || layout.dataset.layout === button.dataset.layout) return;
-    const rows = [...layout.querySelectorAll('.card-shell')];
-    const animate = !matchMedia('(prefers-reduced-motion: reduce)').matches && typeof Element.prototype.animate === 'function';
-    const origins = animate ? rows.map(row => row.getBoundingClientRect()) : [];
-    layout.dataset.layout = button.dataset.layout;
-    for (const choice of view.children) choice.setAttribute('aria-pressed', String(choice === button));
-    if (animate) {
-      const destinations = rows.map(row => row.getBoundingClientRect());
-      rows.forEach((row, i) => {
-        const label = row.querySelector('.card-name');
-        label.getAnimations().filter(animation => animation.id === 'index-reflow').forEach(animation => animation.cancel());
-        const target = destinations[i];
-        if (target.bottom < 0 || target.top > innerHeight) return;
-        const dx = origins[i].left - target.left;
-        const dy = origins[i].top - target.top;
-        // Move the lettering, leaving final link and favorite targets in place.
-        label.animate([{ transform:'translate('+dx+'px,'+dy+'px)' },{ transform:'none' }],
-          { id:'index-reflow',duration:390,easing:'cubic-bezier(.2,.82,.21,1)' });
-      });
-    }
-  });
   const input = document.querySelector('#catalog-search');
   const form = document.querySelector('#calculatorSearchForm');
   document.querySelector('.browse-instruments')?.addEventListener('click', event => {
