@@ -500,12 +500,13 @@ html {scrollbar-gutter:stable}
   background: var(--card-paper);
   color: #3d281f;
   border: 1px solid #c4a063;
-  border-radius: var(--shape-fold);
+  border-radius: 42px 12px 42px 12px;
   box-shadow: 4px 5px 0 #252c20;
   text-decoration: none;
   transform: none;
   transition: none;
 }
+#field-grid .field-card:nth-child(even) {border-radius:12px 42px 12px 42px}
 #field-grid .field-card:is(:hover,:focus-visible) {
   background: #fff0c9;
   color: #3d281f;
@@ -518,6 +519,7 @@ html {scrollbar-gutter:stable}
   overflow: hidden;
   grid-column: 1/-1;
   height: clamp(78px,9vw,150px);
+  border-radius:50% 50% 12px 12px / 42% 42% 12px 12px;
   border: 1px solid color-mix(in srgb,var(--plate-ink) 60%,var(--plate-paper));
   color: var(--plate-ink);
   background:
@@ -531,7 +533,7 @@ html {scrollbar-gutter:stable}
   position: absolute;
   pointer-events: none;
 }
-.field-plate::before {inset:8px;border:1px solid currentColor;opacity:.36}
+.field-plate::before {inset:8px;border-radius:inherit;border:1px solid currentColor;opacity:.36}
 .field-plate::after {inset:14% 10%;background:var(--diagram,currentColor)}
 .field-plate[data-figure="geometry"] {
   --diagram: repeating-radial-gradient(circle at 29% 83%,transparent 0 15px,currentColor 16px 17px,transparent 18px 27px),
@@ -618,7 +620,7 @@ html {scrollbar-gutter:stable}
 #field-grid .field-arrow {
   display: grid;
   width: 40px;
-  height: 36px;
+  height: 40px;
   place-items: center;
   align-self: center;
   color: var(--ink-accent);
@@ -642,7 +644,9 @@ html {scrollbar-gutter:stable}
   #field-grid,#field-grid[data-layout="index"] {grid-template-columns:minmax(0,1fr)}
 }
 @media(prefers-reduced-motion:no-preference) {
-  #field-grid .field-card {transition:background-color .25s,border-color .25s}
+  #field-grid .field-card {transition:translate .35s var(--ease),background-color .25s,border-color .25s}
+  #field-grid .field-card:is(:hover,:focus-visible) {translate:0 -4px}
+  #field-grid .field-card:active {translate:0 2px}
   #field-grid .field-arrow {transition:transform .32s var(--ease),background-color .24s,color .24s}
   #field-grid .field-card:is(:hover,:focus-visible) .field-arrow {transform:translate(2px,-2px)}
   #field-grid .field-plate::after {transition:transform .48s var(--ease)}

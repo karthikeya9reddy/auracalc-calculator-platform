@@ -425,8 +425,6 @@ function renderCatalog() {
   }
   const toolCount = document.querySelector('#hero-tool-count');
   if (toolCount) toolCount.textContent = formatNumber(calculators.length, { maximumFractionDigits: 0 });
-  const liveStatus = document.querySelector('#hero-catalog-status');
-  if (liveStatus) liveStatus.textContent = `${calculators.length} live formula calculators · ${FIELD_DIRECTORY.length} research fields mapped`;
   const catalogLabel = document.querySelector('#catalog-live-label');
   if (catalogLabel) catalogLabel.textContent = `${calculators.length} LIVE FORMULA CALCULATORS`;
 }
