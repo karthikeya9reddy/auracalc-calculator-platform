@@ -1,16 +1,35 @@
 // Desktop wheel enhancement. The document remains the real scroll surface.
 const motion = matchMedia('(prefers-reduced-motion: no-preference) and (any-pointer: fine)');
 const root = document.documentElement;
+const isHome = document.body.classList.contains('home-page');
 let active = false;
 let driver;
 let load;
 let frame = 0;
 let previousFrame = 0;
 let animationTime = 1;
+let lastWheelAt = -Infinity;
+let nativeWheelGesture = false;
+
+// A precision wheel already arrives as a stream of small pixel updates.
+// Keep that whole gesture native so momentum does not compete with it.
+function shouldEaseWheel({ event }) {
+  if (event.type !== 'wheel' || event.ctrlKey || event.deltaY === 0) return false;
+  if (event.timeStamp - lastWheelAt > 150) {
+    const magnitude = Math.abs(event.deltaY);
+    nativeWheelGesture = event.deltaMode === WheelEvent.DOM_DELTA_PIXEL &&
+      (magnitude < 40 || !Number.isInteger(magnitude));
+  }
+  lastWheelAt = event.timeStamp;
+  if (nativeWheelGesture) stopMomentum();
+  return !nativeWheelGesture;
+}
 
 function advance(time) {
   frame = 0;
-  if (previousFrame) animationTime += Math.min(time - previousFrame, 50);
+  // Lenis damps by elapsed time. Clamping missed frames extends momentum
+  // long after the gesture ends on browsers with a busy compositor.
+  if (previousFrame) animationTime += time - previousFrame;
   previousFrame = time;
   driver?.raf(animationTime);
   if (driver?.isScrolling === 'smooth') frame = requestAnimationFrame(advance);
@@ -29,6 +48,7 @@ function stop() {
   cancelAnimationFrame(frame);
   frame = 0;
   previousFrame = 0;
+  lastWheelAt = -Infinity;
   driver?.destroy();
   driver = undefined;
 }
@@ -44,8 +64,9 @@ function prepare(event) {
       autoRaf: false,
       syncTouch: false,
       lerp: .16,
+      virtualScroll: isHome ? shouldEaseWheel : undefined,
       prevent: element => root.classList.contains('home-menu-open') ||
-        element.matches('dialog,select,textarea,input[type="number"],input[type="range"],.nav-links.open,.topic-list,.transfer-list,.workspace-sections,.case-scroll,#focused-tool,.specimen-detail,.tool-specimen'),
+        element.matches('dialog,select,textarea,input[type="number"],input[type="range"],.nav-links.open,.topic-list,.transfer-list,.workspace-sections,.case-scroll,.specimen-detail,.tool-specimen'),
     });
     driver.on('virtual-scroll', ({ event }) => {
       if (event.type === 'wheel' && !event.ctrlKey && !frame) {

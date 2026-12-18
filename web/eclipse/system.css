@@ -259,9 +259,10 @@ input::placeholder,textarea::placeholder{color:#6c5439}
   font:700 .95rem/1.2 var(--sans);
 }
 @media screen and (min-width:901px) {
-  #calculatorRuntime .calculator-form-card:has(.quantity-control):not(:has(.quantity-control:nth-of-type(n+5))) {
+  #calculatorRuntime .calculator-form-card {
     position:sticky;
-    top:88px;
+    /* Let tall forms scroll until their last control is within reach. */
+    top:min(88px,calc(100dvh - var(--input-panel-height, 100dvh) - 16px));
   }
 }
 .calculation-visual svg text{fill:var(--fog)}

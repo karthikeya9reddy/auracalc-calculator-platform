@@ -208,6 +208,23 @@ browserCheck('browser calculator exposes actions only for the current valid inpu
     await evaluate("document.querySelectorAll('.tool-preview[open] .specimen-controls button')[2].click()");
     assert.equal(await evaluate("document.querySelector('.tool-preview[open] .specimen-title').textContent"), 'Rectangle area and perimeter');
     assert.match(await evaluate("document.querySelector('.tool-preview[open] .specimen-detail').textContent"), /6 m²/);
+    const catalogState = await evaluate(`(() => {
+      const grid = document.querySelector('#auraCalculatorGrid');
+      const preview = grid.querySelector('.tool-preview[open]');
+      const favorite = preview.parentElement.querySelector('.card-favorite');
+      favorite.focus();
+      favorite.click();
+      const keptFocus = document.activeElement === favorite;
+      const saved = favorite.getAttribute('aria-pressed');
+      const before = grid.children.length;
+      document.querySelector('#catalog-load-more').click();
+      return {
+        keptFocus, saved, previewOpen: preview.isConnected && preview.open,
+        added: grid.children.length > before,
+        focusedNewCard: document.activeElement === grid.children[before]?.querySelector('.calc-card')
+      };
+    })()`);
+    assert.deepEqual(catalogState, { keptFocus: true, saved: 'true', previewOpen: true, added: true, focusedNewCard: true });
     const draft = await evaluate(`(() => {
       const form = document.querySelector('#feedbackForm');
       const email = form.querySelector('#emailFeedback');
@@ -1797,6 +1814,13 @@ browserCheck('desktop wheel momentum stays lazy and stops for reduced motion', a
   assert.equal(await evaluate("document.documentElement.classList.contains('lenis')"), false);
   await evaluate("window.dispatchEvent(new PointerEvent('pointermove', { pointerType: 'mouse' }))");
   await waitFor(() => evaluate("document.documentElement.classList.contains('lenis')"), 'desktop wheel enhancement');
+  const precisionGesture = await evaluate(`(() => {
+    const wheel = deltaY => dispatchEvent(new WheelEvent('wheel', { deltaY, cancelable: true }));
+    return [wheel(6.25), wheel(64), document.documentElement.classList.contains('lenis-smooth')];
+  })()`);
+  assert.deepEqual(precisionGesture, [true, true, false]);
+  await delay(180);
+
   const result = await evaluate(`new Promise(resolve => {
     const start = scrollY;
     let intermediate = false;

@@ -218,19 +218,6 @@
     }
     .feedback-section h2 { animation-name: section-settle; }
     .catalog-section .section-intro::after { animation-range: entry 0% cover 55%; }
-    /* Pair the catalog columns as they enter. Keep the anchors stationary
-       so a moving title never changes the pointer or keyboard target. */
-    .catalog-grid .card-shell { view-timeline-name: --catalog-row; }
-    .catalog-grid .card-name {
-      animation: catalog-title-in linear both;
-      animation-timeline: --catalog-row;
-      animation-range: entry 0% entry 95%;
-    }
-    .card-shell:nth-child(even) { --catalog-travel: 12px; }
-    @keyframes catalog-title-in {
-      from {transform:translate(var(--catalog-travel,-12px),14px)}
-      to {transform:none}
-    }
   }
   @supports not (animation-timeline: view()) {
     .catalog-section .entered.section-intro::after,
@@ -390,10 +377,8 @@
   #explore .card-shell:hover .catalog-print {transform:rotate(-9deg)}
   #explore .tool-preview[open] .tool-specimen {animation:unpack .32s var(--ease)}
   @keyframes unpack {from{opacity:0;translate:0 -10px}}
-  @supports(animation-timeline:view()) {
-    #explore .card-shell {animation:deal-card linear both;animation-timeline:view();animation-range:entry 0% entry 85%}
-    @keyframes deal-card {from{translate:0 28px;rotate:-1.6deg}to{translate:0;rotate:0deg}}
-  }
+  #explore .print-arrived .tool-crest {animation:card-press-in .48s var(--ease) both}
+  @keyframes card-press-in {from{transform:translateY(12px) rotate(-2deg)}to{transform:none}}
 }
 @media(prefers-reduced-motion:no-preference){
   .specimen-leaf{transition:transform .48s cubic-bezier(.2,.85,.2,1),box-shadow .3s}
@@ -428,22 +413,14 @@
   inset:0;
   transform-origin:100% 0;
   transform:rotate(104deg);
-  background:#efd263;
-  --open-delay:0ms;
-  --close-delay:330ms;
-}
-.menu-planes i:nth-child(2) {background:#c47637;--open-delay:85ms;--close-delay:270ms}
-.menu-planes i:nth-child(3) {background:#7e3525;--open-delay:170ms;--close-delay:210ms}
-.menu-planes i:last-child {
-  background:#5e2118;
-  border-bottom:2px solid #e7bd64;
-  --open-delay:255ms;
-  --close-delay:150ms;
+  /* The colored edges travel with the cover on one composited surface. */
+  background:linear-gradient(to top,#efc455 0 5px,#c47637 5px 12px,#7e3525 12px 21px,#5e2118 21px);
 }
 .opening-header.is-menu-open .menu-planes {visibility:visible}
 .home-page .opening-header.is-menu-open::after {content:none}
 .opening-header.is-menu-open .menu-planes i {transform:rotate(0deg)}
 .opening-header .header-actions,.opening-header .brand{z-index:3}
+.home-page .opening-header.is-menu-open .brand {color:#fff2d4;background:#5e2118}
 .opening-header .nav-links {
   display:grid;
   align-content:start;
@@ -492,6 +469,11 @@
 .opening-header .nav-links a:is(:hover,:focus-visible){background:#efc455;color:#302017}
 .opening-header .nav-links a:focus-visible {outline-offset:-3px}
 .opening-header .nav-links a:is(:hover,:focus-visible)::after{color:inherit}
+/* Keyboard users can see their first focused link immediately. */
+.opening-header.is-menu-open .nav-links:focus-visible,
+.opening-header.is-menu-open .nav-links:has(:focus-visible) {transition-delay:0s;opacity:1}
+.opening-header.is-menu-open .nav-links a:focus-visible > span,
+.opening-header.is-menu-open .nav-links a:focus-visible::after {transition:none;transform:none;opacity:1}
 html.home-menu-open {overflow:hidden}
 
 @media(max-width:650px) {
@@ -499,16 +481,11 @@ html.home-menu-open {overflow:hidden}
 }
 @media(prefers-reduced-motion:no-preference) {
   .menu-glyph i {transition:transform .34s var(--ease)}
-  .menu-planes {transition:visibility 0s 1.15s}
+  .menu-planes {transition:visibility 0s .58s}
   .opening-header.is-menu-open .menu-planes {transition-delay:0s}
-  .menu-planes i {
-    transition:transform .79s cubic-bezier(.41,.05,.23,1);
-    transition-delay:var(--close-delay);
-  }
-  .opening-header.is-menu-open .menu-planes i {transition-delay:var(--open-delay)}
-  .opening-header.is-menu-reversing .menu-planes i {transition-delay:0s}
+  .menu-planes i {transition:transform .56s cubic-bezier(.33,.02,.22,1)}
   .opening-header .nav-links {transition:opacity .18s ease,visibility 0s .22s}
-  .opening-header.is-menu-open .nav-links {transition:opacity .26s ease .55s}
+  .opening-header.is-menu-open .nav-links {transition:opacity .24s ease .14s}
   .opening-header .nav-links a > span,
   .opening-header .nav-links a::after {
     transform:translateY(120%);
@@ -526,7 +503,7 @@ html.home-menu-open {overflow:hidden}
     transform:none;
     opacity:1;
     transition:transform .39s cubic-bezier(.17,.75,.24,1),opacity .24s ease;
-    transition-delay:calc(.68s + var(--link-offset,0ms));
+    transition-delay:calc(.20s + var(--link-offset,0ms) * .58);
   }
 }
 
@@ -826,20 +803,9 @@ html.home-menu-open {overflow:hidden}
  .index-layout .calc-card{transition:background-color .22s,color .22s}
  .catalog-print::before{transition:transform .42s var(--ease)}
  .card-shell:is(:hover,:focus-within) .catalog-print::before{transform:translateX(5%) scale(1.24)}
- @supports(animation-timeline:view()){
-   .index-layout .catalog-print::after{animation:print-register linear both;animation-timeline:--catalog-row;animation-range:entry 0% entry 100%;transform-origin:left}
-   .index-layout .catalog-print{animation:print-unfold linear both;animation-timeline:--catalog-row;animation-range:entry 0% cover 38%}
-   @keyframes print-register{from{transform:scaleX(.12)}to{transform:scaleX(1)}}
-   @keyframes print-unfold{from{scale:.88;translate:0 9px}to{scale:1;translate:0 0}}
- }
+
 }
 
-@media(prefers-reduced-motion:no-preference){
- @supports not (animation-timeline:view()){
-  .print-arrived .catalog-print{animation:print-arrival .4s var(--ease)}
-  @keyframes print-arrival{from{scale:.88;translate:0 9px}to{scale:1;translate:0 0}}
- }
-}
 
 /* Scientific preview. The backing sheets, result ticket and graph are
    separate print layers; the worked values and coordinates stay together. */
@@ -1824,11 +1790,17 @@ html.home-menu-open {overflow:hidden}
   .science-stage:hover .science-reading {transform:rotate(-2deg) translateY(3px)}
   .expression-sheet a:is(:hover,:focus-visible) {transform:translateY(-5px)}
   @supports(animation-timeline:view()) {
-    :is(.catalog-print,.field-plate) svg {
+    .field-plate svg {
       animation:ink-arrive linear both;
       animation-timeline:view();
       animation-range:entry 0% entry 100%;
     }
     @keyframes ink-arrive {from{translate:0 16%;rotate:9deg}to{translate:0;rotate:0deg}}
   }
+}
+
+/* Touch scrolling keeps the layered artwork while animating one hero sheet. */
+@media (pointer:coarse) {
+  .opening-caption,.opening-frame picture,.opening-frame::after,
+  .workspace-preview::before,#fields::before,#fields::after {animation:none}
 }
