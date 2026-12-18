@@ -284,6 +284,47 @@ function updateSearchSummary(items, conversion, extraMatches) {
   }
 }
 
+function createCalculatorCard(definition) {
+  const wrapper = node('div', 'card-shell');
+  wrapper.dataset.calculatorId = definition.id;
+  const card = node('a', 'calc-card');
+  card.href = calculatorPath(definition.id);
+  card.setAttribute('data-testid', `calculator-card-${definition.id}`);
+
+  const top = node('span', 'card-top');
+  top.append(node('span', 'card-tag', `${definition.category}`));
+  const name = node('span', 'card-name', definition.title);
+  const description = node('span', 'card-description', definition.description);
+  const footer = node('span', 'card-footer');
+  footer.append(node('span', '', `${definition.inputs.length} input${definition.inputs.length === 1 ? '' : 's'}`), node('span', '', 'Open calculator →'));
+  const [subject, ink] = topicMarks.get(definition.category) || ['wave', 'sea'];
+  wrapper.dataset.ink = ink;
+  const print = node('span', 'catalog-print');
+  print.setAttribute('aria-hidden', 'true');
+  print.append(subjectPrint(toolPrints.get(definition.id) || subject));
+  const crest = node('span', 'tool-crest');
+  crest.append(print, top);
+  card.append(crest, name, description, footer);
+  const favorite = node('button', 'card-favorite');
+  favorite.type = 'button';
+  favorite.append(makeIcon('heart', 'ui-icon'));
+  favorite.setAttribute('data-testid', `favorite-${definition.id}`);
+  favorite.addEventListener('click', () => toggleFavorite(definition.id, favorite));
+
+  const preview = node('details', 'tool-preview');
+  const toggle = node('summary', '', 'Preview');
+  toggle.setAttribute('aria-label', 'Preview ' + definition.title);
+  preview.append(toggle);
+  preview.addEventListener('toggle', () => {
+    if (!preview.open || preview.childElementCount > 1) return;
+    const inline = makeToolSpecimen();
+    inline.select(definition, card.href);
+    preview.append(inline.stage);
+  });
+  wrapper.append(card, favorite, preview);
+  return wrapper;
+}
+
 function renderCatalog() {
   const revision = ++catalogRevision;
   converterResultsPending = false;
@@ -358,48 +399,19 @@ function renderCatalog() {
     }
   }
   const visibleItems = items.slice(0, catalogVisibleLimit);
-  grid.replaceChildren();
-  visibleItems.forEach(definition => {
-    const wrapper = node('div', 'card-shell');
-    const card = node('a', 'calc-card');
-    card.href = calculatorPath(definition.id);
-    card.setAttribute('data-testid', `calculator-card-${definition.id}`);
-
-    const top = node('span', 'card-top');
-    top.append(node('span', 'card-tag', `${definition.category}`));
-    const name = node('span', 'card-name', definition.title);
-    const description = node('span', 'card-description', definition.description);
-    const footer = node('span', 'card-footer');
-    footer.append(node('span', '', `${definition.inputs.length} input${definition.inputs.length === 1 ? '' : 's'}`), node('span', '', 'Open calculator →'));
-    const [subject, ink] = topicMarks.get(definition.category) || ['wave', 'sea'];
-    wrapper.dataset.ink = ink;
-    const print = node('span', 'catalog-print');
-    print.setAttribute('aria-hidden', 'true');
-    print.append(subjectPrint(toolPrints.get(definition.id) || subject));
-    const crest = node('span', 'tool-crest');
-    crest.append(print, top);
-    card.append(crest, name, description, footer);
-    const isFavorite = favorites.includes(definition.id);
-    const favorite = node('button', `card-favorite${isFavorite ? ' liked' : ''}`);
-    favorite.type = 'button';
-    favorite.append(makeIcon('heart', 'ui-icon'));
-    favorite.setAttribute('aria-label', isFavorite ? `Remove ${definition.title} from saved tools` : `Save ${definition.title}`);
-    favorite.setAttribute('aria-pressed', String(isFavorite));
-    favorite.setAttribute('data-testid', `favorite-${definition.id}`);
-    favorite.addEventListener('click', () => toggleFavorite(definition.id));
-
-    const preview = node('details', 'tool-preview');
-    const toggle = node('summary', '', 'Preview');
-    toggle.setAttribute('aria-label', 'Preview ' + definition.title);
-    preview.append(toggle);
-    preview.addEventListener('toggle', () => {
-      if (!preview.open || preview.childElementCount > 1) return;
-      const inline = makeToolSpecimen();
-      inline.select(definition, card.href);
-      preview.append(inline.stage);
-    });
-    wrapper.append(card, favorite, preview);
-    grid.append(wrapper);
+  const previousCards = new Map([...grid.children].map(card => [card.dataset.calculatorId, card]));
+  const visibleIds = new Set(visibleItems.map(definition => definition.id));
+  for (const [id, card] of previousCards) {
+    if (!visibleIds.has(id)) card.remove();
+  }
+  visibleItems.forEach((definition, index) => {
+    const card = previousCards.get(definition.id) ?? createCalculatorCard(definition);
+    const favorite = card.querySelector('.card-favorite');
+    const saved = favorites.includes(definition.id);
+    favorite.classList.toggle('liked', saved);
+    favorite.setAttribute('aria-pressed', String(saved));
+    favorite.setAttribute('aria-label', saved ? 'Remove ' + definition.title + ' from saved tools' : 'Save ' + definition.title);
+    if (card !== grid.children[index]) grid.insertBefore(card, grid.children[index] || null);
   });
   if (!CSS.supports('animation-timeline:view()') && 'IntersectionObserver' in window) {
     printObserver = new IntersectionObserver(entries => {
@@ -409,7 +421,9 @@ function renderCatalog() {
         printObserver.unobserve(entry.target);
       }
     });
-    for (const row of grid.children) printObserver.observe(row);
+    for (const row of grid.children) {
+      if (!row.classList.contains('print-arrived')) printObserver.observe(row);
+    }
   }
   const pagination = document.querySelector('#catalog-pagination');
   const pageStatus = document.querySelector('#catalog-page-status');
@@ -438,10 +452,12 @@ function renderCatalog() {
   if (catalogLabel) catalogLabel.textContent = `${calculators.length} LIVE FORMULA CALCULATORS`;
 }
 
-function toggleFavorite(id) {
+function toggleFavorite(id, trigger) {
+  const hadFocus = document.activeElement === trigger;
   favorites = favorites.includes(id) ? favorites.filter(item => item !== id) : [...favorites, id];
   storeFavorites();
   renderCatalog();
+  if (hadFocus && !trigger.isConnected) document.querySelector('#favorites-filter')?.focus();
 }
 
 function renderFields() {
@@ -572,8 +588,11 @@ function setupSearch() {
     renderCatalog();
   });
   document.querySelector('#catalog-load-more')?.addEventListener('click', () => {
+    const firstNewIndex = catalogVisibleLimit;
     catalogVisibleLimit += CATALOG_PAGE_SIZE;
     renderCatalog();
+    const cards = document.querySelector('#auraCalculatorGrid').children;
+    cards[firstNewIndex]?.querySelector('.calc-card').focus();
   });
   document.addEventListener('keydown', event => {
     if (event.key !== '/' && !(event.key.toLowerCase() === 'k' && (event.metaKey || event.ctrlKey))) return;

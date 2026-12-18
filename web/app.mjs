@@ -320,9 +320,15 @@ function buildCurrencyControl(definition) {
   select.setAttribute('aria-label', 'Currency used for this calculation');
   const codes = [...CURRENCY_CODES];
   if (activeCurrencyCode && !CURRENCY_CODES.has(activeCurrencyCode)) codes.push(activeCurrencyCode);
-  codes.sort((left, right) => left === activeCurrencyCode ? -1 : right === activeCurrencyCode ? 1 : currencyName(left).localeCompare(currencyName(right), locale));
-  for (const code of codes) {
-    const option = node('option', '', currencyName(code));
+  const collator = new Intl.Collator(locale);
+  const labels = codes.map(code => ({ code, label: currencyName(code) }));
+  labels.sort((left, right) => {
+    if (left.code === activeCurrencyCode) return -1;
+    if (right.code === activeCurrencyCode) return 1;
+    return collator.compare(left.label, right.label);
+  });
+  for (const { code, label } of labels) {
+    const option = node('option', '', label);
     option.value = code;
     option.selected = code === activeCurrencyCode;
     select.append(option);
@@ -341,7 +347,14 @@ function readRawInputs(form, definition) {
   return inputs;
 }
 
+const inputPanelSize = typeof ResizeObserver === 'function'
+  ? new ResizeObserver(([entry]) => {
+    entry.target.style.setProperty('--input-panel-height', entry.borderBoxSize[0].blockSize + 'px');
+  })
+  : null;
+
 function renderCalculatorPage(definition, runtime) {
+  inputPanelSize?.disconnect();
   currentCalculation = null;
   const restoration = takeSessionValue('nexora.restore.v1');
   const workflowPayload = takeSessionValue('nexora.pending-workflow.v1');
@@ -452,6 +465,7 @@ function renderCalculatorPage(definition, runtime) {
   resultCard.setAttribute('aria-label', 'Calculation result');
   resultCard.append(renderEmptyResult());
   runtime.append(formCard, resultCard);
+  inputPanelSize?.observe(formCard, { box: 'border-box' });
 
   watchCalculationInputs(form, definition.inputs, () => {
     if (currentCalculation || !error.hidden) {
