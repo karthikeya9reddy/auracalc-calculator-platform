@@ -413,7 +413,7 @@ function renderCatalog() {
     favorite.setAttribute('aria-label', saved ? 'Remove ' + definition.title + ' from saved tools' : 'Save ' + definition.title);
     if (card !== grid.children[index]) grid.insertBefore(card, grid.children[index] || null);
   });
-  if (!CSS.supports('animation-timeline:view()') && 'IntersectionObserver' in window) {
+  if (matchMedia('(prefers-reduced-motion:no-preference)').matches && 'IntersectionObserver' in window) {
     printObserver = new IntersectionObserver(entries => {
       for (const entry of entries) {
         if (!entry.isIntersecting) continue;
@@ -624,9 +624,6 @@ function setMenuExpanded(expanded, focusFirst = false) {
   nav.classList.toggle('open', expanded);
   nav.inert = !expanded;
   const header = nav.closest('.opening-header');
-  const planes = header.querySelector('.menu-planes');
-  const sweeping = planes.getAnimations?.({ subtree: true }).some(animation => animation.pending || animation.playState === 'running');
-  header.classList.toggle('is-menu-reversing', Boolean(sweeping));
   header.classList.toggle('is-menu-open', expanded);
   document.documentElement.classList.toggle('home-menu-open', expanded);
   document.querySelector('main').inert = expanded;

@@ -1814,6 +1814,13 @@ browserCheck('desktop wheel momentum stays lazy and stops for reduced motion', a
   assert.equal(await evaluate("document.documentElement.classList.contains('lenis')"), false);
   await evaluate("window.dispatchEvent(new PointerEvent('pointermove', { pointerType: 'mouse' }))");
   await waitFor(() => evaluate("document.documentElement.classList.contains('lenis')"), 'desktop wheel enhancement');
+  const precisionGesture = await evaluate(`(() => {
+    const wheel = deltaY => dispatchEvent(new WheelEvent('wheel', { deltaY, cancelable: true }));
+    return [wheel(6.25), wheel(64), document.documentElement.classList.contains('lenis-smooth')];
+  })()`);
+  assert.deepEqual(precisionGesture, [true, true, false]);
+  await delay(180);
+
   const result = await evaluate(`new Promise(resolve => {
     const start = scrollY;
     let intermediate = false;
