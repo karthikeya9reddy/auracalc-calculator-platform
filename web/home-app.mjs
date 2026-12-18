@@ -616,17 +616,17 @@ function clearSearch() {
   input?.focus();
 }
 
+const sweepingMenuSheets = new Set();
+
 function setMenuExpanded(expanded, focusFirst = false) {
   const button = document.querySelector('#mobile-menu-button');
   const nav = document.querySelector('#main-navigation');
+  const header = nav.closest('.opening-header');
   button.setAttribute('aria-expanded', String(expanded));
   button.setAttribute('aria-label', expanded ? 'Close navigation menu' : 'Open navigation menu');
   nav.classList.toggle('open', expanded);
   nav.inert = !expanded;
-  const header = nav.closest('.opening-header');
-  const planes = header.querySelector('.menu-planes');
-  const sweeping = planes.getAnimations?.({ subtree: true }).some(animation => animation.pending || animation.playState === 'running');
-  header.classList.toggle('is-menu-reversing', Boolean(sweeping));
+  header.classList.toggle('is-menu-reversing', sweepingMenuSheets.size > 0);
   header.classList.toggle('is-menu-open', expanded);
   document.documentElement.classList.toggle('home-menu-open', expanded);
   document.querySelector('main').inert = expanded;
@@ -645,6 +645,16 @@ function focusCatalogSearch() {
 function setupNavigation() {
   const button = document.querySelector('#mobile-menu-button');
   const nav = document.querySelector('#main-navigation');
+  const planes = nav.closest('.opening-header').querySelector('.menu-planes');
+  // Transform events track reversals without asking the browser to flush styles on tap.
+  planes.addEventListener('transitionrun', event => {
+    if (event.propertyName === 'transform' && event.target.parentElement === planes) sweepingMenuSheets.add(event.target);
+  });
+  function finishSweep(event) {
+    if (event.propertyName === 'transform') sweepingMenuSheets.delete(event.target);
+  }
+  planes.addEventListener('transitionend', finishSweep);
+  planes.addEventListener('transitioncancel', finishSweep);
   button?.addEventListener('click', event => setMenuExpanded(button.getAttribute('aria-expanded') !== 'true', event.detail === 0));
   nav?.addEventListener('click', event => {
     if (event.target.closest('a')) setMenuExpanded(false);
