@@ -420,6 +420,7 @@
 .home-page .opening-header.is-menu-open::after {content:none}
 .opening-header.is-menu-open .menu-planes i {transform:rotate(0deg)}
 .opening-header .header-actions,.opening-header .brand{z-index:3}
+.home-page .opening-header.is-menu-open .brand {color:#fff2d4}
 .opening-header .nav-links {
   display:grid;
   align-content:start;
