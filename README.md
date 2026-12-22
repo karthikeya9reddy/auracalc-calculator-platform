@@ -112,6 +112,6 @@ The development record covers the post-Aegis baseline, the Eclipse interface and
 
 Use the homepage feedback form to report an issue or suggest an improvement. The email option opens a draft for the visitor to review and send.
 
-For contributions, reproduce the issue through its public page and run the relevant checks. Keep synced files in `sources/` read-only. Consult the [assurance policy](calculation-assurance-policy.md) when a change affects a mathematical method or its limits.
+For contributions, reproduce the issue through its public page and run the relevant checks. Keep synced files in `sources/` read-only. Consult the [assurance policy](calculation-assurance-policy.md) when a change affects a mathematical method or its limits. Use the [calculation issue reporting checklist](docs/CALCULATION-ISSUE-REPORT.md) for a reproducible example and evidence template.
 
 Project and third-party assets have separate license terms. [Project license](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)
